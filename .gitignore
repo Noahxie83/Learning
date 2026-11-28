@@ -69,6 +69,7 @@ Thumbs.db
 
 # Temporary PDF rendering and text-extraction artifacts stay local
 /Paper/tmp/
+**/.staged-reading-state/
 
 # Local Obsidian-only navigation files stay local (GitHub uses README.md / Readme.md)
 **/*导航.md
@@ -85,6 +86,9 @@ Thumbs.db
 
 # FLUX preprint (standard arXiv non-exclusive license) stays local
 /Paper/Generative-Models/Diffusion-and-Flow/PDFs/FLUX_2506.15742v2.pdf
+
+# Local paper-37143-pdfs folder and nested git repo stay local
+/Paper/Generative-Models/Inverse-Problems/paper-37143-pdfs/
 
 # Third-party copyrighted textbooks stay local (never redistribute on GitHub)
 /电路与电子学/电路与电子学基础 (唐胜安, 刘晔) (z-library.sk, 1lib.sk, z-lib.sk).pdf

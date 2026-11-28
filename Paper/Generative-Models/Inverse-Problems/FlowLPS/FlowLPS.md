@@ -25,593 +25,304 @@ tags:
 # First Time
 
 ## 1.Title & Authors
-论文原标题：FlowLPS: Langevin-Proximal Sampling for Flow-based Inverse Problem Solvers。
-自然中文译法：FlowLPS：面向流模型逆问题求解器的朗之万—近端采样。
-把标题里的关键词拆开，整篇论文的骨架立刻一目了然：
-- Inverse Problem Solvers（逆问题求解器）：手里只有一张被“拍坏”的观测图（例如重度模糊、12 倍降采样马赛克、中间挖掉一大块或随机丢掉 70% 像素），任务是把原本清晰的图像推回原样。因为退化丢掉了大量信息，满足同一张观测图的合理原图不止一张，求解器必须同时抓住“像自然照片（先验）”和“对得上观测（测量一致性）”两头。
-- Flow-based（基于流模型）：本文直接调用预训练的潜空间流匹配大模型（实验主骨干为 Stable Diffusion 3.5-Medium），零重新训练，把大模型的速度场当成现成的强图像先验。
-- Langevin-Proximal Sampling（朗之万—近端采样）：<font color="#ff0000">标题最核心的主张是把“带噪声的朗之万探索（Langevin）”和“确定性的局部近端优化（Proximal）”串成接力赛——每一步先用少量 Langevin 迭代把起点晃进更好的候选谷底，再用近端优化快速沉底拉紧观测一致性，同时保留采样随机性。</font>
-作者按原文顺序列出：Jonghyun Park、Jong Chul Ye，两人均来自韩国科学技术院（KAIST），原文未标注共同第一作者或贡献分工。从论文参考文献 [6]、[10]、[14]、[23] 可知，Jong Chul Ye 团队正是扩散/流模型逆问题求解领域的核心主力之一，先后提出过经典的 DPS、MCG、DDS 与 FlowDPS；本篇 FlowLPS 正是该团队将有限步求解思路推进到潜空间流匹配（SD3）上的最新力作。
+原题名为 *FlowLPS: Langevin-Proximal Sampling for Flow-based Inverse Problem Solvers*，可自然译为《FlowLPS：面向基于流模型的逆问题求解器的朗之万-近端采样》。标题属于“提出具体方法并界定适用范式”的类型，直接给出算法简称 FlowLPS 及其核心组合机制（Langevin-Proximal Sampling，即朗之万采样与近端优化的串行混合），并将研究对象锁定在基于预训练流模型（Flow-based models，本文主实验采用隐空间校正流 Stable Diffusion 3.5-Medium，补充实验扩展至像素空间 Rectified Flow）的零样本/免训练成像逆问题求解器（Inverse Problem Solvers）。标题中的“Langevin-Proximal Sampling”在文中并非指追求渐近精确后验分布的经典近端朗之万 MCMC，而是落地为一个面向有限逆向步数预算（40 NFE、每步 15 次内层更新）的工程化两阶段机制：先用少量朗之万更新做面向后验的随机初始化，再接局部 MAP 风格的近端细化以快速逼近测量一致性，并辅以受控 pCN 风格再加噪维持轨迹连贯性。
+作者按原文顺序为 Jonghyun Park（KAIST，`jhpark99@kaist.ac.kr`）与 Jong Chul Ye（KAIST，`jong.ye@kaist.ac.kr`），论文首页未标注共同第一作者、等贡献或随机排序脚注，符合第一作者执行核心研究、资深作者指导的常规署名结构。依据论文参考文献中可直接核实的一手工作，Jong Chul Ye 课题组在扩散与流模型逆问题求解领域形成了连续的方法谱系，包括 MCG（Manifold Constraints，NeurIPS 2022）、DPS（Diffusion Posterior Sampling，ICLR 2023）、DDS（Decomposed Diffusion Sampler，ICLR 2024）以及 FlowDPS（ICCV 2025）；本文正是在上述后验引导与分解/优化修正脉络之上，针对隐空间流模型在有限计算预算下的探索-细化权衡提出的混合求解框架。
 
-## <font color="#ff0000">2.Abstract</font>
-摘要的逻辑非常紧扣工程痛点，按“大模型落地困境 → 两派极端的短板 → FlowLPS 三步组合拳 → 实验成绩”四拍推进，下面按语义单元逐句拆解：
-1. 背景与现实约束：深度生成模型为成像逆问题提供了极强的图像先验，但在潜空间流模型上做免训练（training-free）推理时，实际面临一个棘手的有限步数权衡（finite-step trade-off）。
-   这里“免训练”指不微调预训练大模型权重，只在推理阶段靠计算梯度反复更新潜变量；而现实推理只能给有限的步数预算（本文主实验固定 40 NFE、每步 15 次内部更新），算法好不好用，全看这有限的预算怎么花。
-2. 偏重优化派（optimization-heavy）的痛点：这类方法靠反复最小化测量误差，能很快让重建图贴合观测；但在高度非线性的 VAE 潜空间里，优化地形布满局部山谷，结果严重依赖局部细化的起点，容易掉进过平滑或带伪影的谷底，拉低感知真实感。
-3. 偏重随机采样派（stochastic sampling）的痛点：这类方法靠持续注入随机噪声保留了后验探索能力，不容易被固定起点锁死；但代价是收敛慢，在有限迭代步数内还没来得及收敛出清晰锐利、严格符合观测的图像，预算就已经花完了。
-4. 提出主方案（FlowLPS）：为打通这两派之间的断层，作者提出基于 Langevin-Proximal Sampling 的免训练潜空间流逆问题求解器 FlowLPS。
-5. 第一招——少量 Langevin 初始化（Phase 1）：在每个逆向时间步里，先对流模型预测出的干净潜估计施加少量 Langevin 更新，沿后验方向施加带随机性的扰动，为接下来的局部细化提供多样且受观测引导的随机起点。
-   <font color="#ff0000">全篇最巧的观念转换就在这里：FlowLPS 不指望 Langevin 跑几百步去严格收敛到真实后验，而是把它当成一个轻巧的“探路器 / 随机初始化器”</font>，花 4–6 步把优化起点从平庸的默认预测里晃出来。
-6. 第二招——局部 MAP 风格近端细化（Phase 2）：紧接着从 Langevin 探出来的这个新起点出发，做局部最大后验（MAP）风格的近端优化，关掉随机噪声、专心把测量一致性快速拉到位。
-   一探一收，把每一步 15 次内部更新分成“先探索找好谷底、再优化快速沉底”两段接力。
-7. 第三招——受控 pCN 风格重新加噪（Phase 3）：把干净估计修好后，还要重新混回噪声推进到下一时间步。作者引入受控的 pCN（preconditioned Crank-Nicolson）风格噪声刷新，在注入适量随机探索的同时保留流模型原有的噪声方向，稳住整条逆向生成轨迹的连贯性。
-8. 实验范围与结论：在 FFHQ（人脸）和 DIV2K（自然场景）两大数据集、五种线性成像逆问题（高斯去模糊、运动去模糊、12 倍超分、块状修补、随机修补）上，FlowLPS 在测量保真度与感知质量之间取得了强平衡；附录进一步将方法扩展到了像素空间流模型和非线性的相位恢复（phase retrieval）任务。
-把摘要浓缩为四要素总览：
+## 2.Abstract
+摘要共 8 句，按“有限步数权衡提出 → 两类极端机制缺陷 → 本文方案与三步机制 → 实验验证范围”的清晰主线展开，以下逐句精读：
+1. <font color="#ff0000">背景与核心矛盾：</font> Deep generative models are powerful priors for imaging inverse problems, but training-free solvers for latent flow models face a practical finite-step trade-off. 本句先肯定深度生成模型作为成像逆问题先验的能力，随即点出本文要解决的现实缺口——面向隐空间流模型（latent flow models）的免训练求解器在有限推理步数下面临“实用有限步权衡（practical finite-step trade-off）”。免训练（training-free）指不针对特定退化算子重新训练或微调生成主干，仅在推理期利用预训练流模型完成重建。
+2. <font color="#ff0000">优化主导型方法的瓶颈：</font> Optimization-heavy methods quickly improve measurement consistency, but in highly nonlinear latent spaces, their results can depend strongly on where local refinement is initialized, often degrading perceptual realism. 承接上句的权衡，本句剖析第一类极端（优化主导型方法，如 DDS、FLAIR、Flower）：它们能迅速压低测量残差、提升测量一致性（measurement consistency），但在高度非线性的隐空间（由 VAE 解码器非线性引入）中，局部细化强烈依赖初始点位置，容易偏离先验流形或陷入过平滑局部解，从而损害感知真实感（perceptual realism）。
+3. <font color="#ff0000">采样主导型方法的瓶颈：</font> In contrast, stochastic sampling methods better preserve posterior exploration, but often require many iterations to obtain sharp, measurement-consistent reconstructions. 与第 2 句形成对照，剖析第二类极端（随机采样主导型方法，如基于朗之万采样的 DAPS）：它们较好地保留了后验探索能力与随机性，但在有限迭代预算下难以快速收敛到锐利且严格满足测量约束的重建结果，通常需要大量迭代步数。
+4. <font color="#ff0000">方法命名与定位：</font> To address this trade-off, we propose FlowLPS, a training-free latent flow inverse solver based on Langevin-Proximal Sampling. 针对前两句指出的双极端缺口，正式提出免训练隐空间流逆问题求解器 FlowLPS，其核心范式为朗之万-近端采样（Langevin-Proximal Sampling）。
+5. <font color="#ff0000">核心机制第一阶段（朗之万随机初始化）：</font> At each reverse step, FlowLPS uses a few Langevin updates to perturb the model-predicted clean estimate in posterior-oriented directions, providing stochastic initializations for local refinement. 具体交代每个逆向时间步的第一项操作：不再把朗之万动力学当作长程渐近后验采样器，而是仅执行少量朗之万更新，将流模型预测的干净隐变量估计沿面向后验（posterior-oriented）的方向施加随机扰动，为后续局部细化提供更优的随机初始点。
+6. <font color="#ff0000">核心机制第二阶段（局部 MAP 近端细化）：</font> It then applies local MAP-style proximal refinement to rapidly improve measurement consistency from the Langevin-updated estimate. 承接第 5 句的随机初始点，执行局部最大后验（MAP）风格的近端细化（proximal refinement），利用二次正则与数据保真项的局部优化，从朗之万更新后的位置迅速拉近测量一致性。
+7. <font color="#ff0000">核心机制第三阶段（受控 pCN 风格再加噪）：</font> We additionally use controlled pCN-style re-noising to stabilize the reverse trajectory while retaining trajectory coherence. 补充跨时间步推进的关键稳定化组件：借鉴预条件 Crank-Nicolson（pCN）更新形式，在返回下一噪声层级时进行受控再加噪，既引入适度随机刷新以稳定逆向轨迹，又保留模型预测噪声中的轨迹连贯性（trajectory coherence）。
+8. <font color="#ff0000">实验验证范围与主结论：</font> Experiments on FFHQ and DIV2K across five linear inverse problems show that FlowLPS achieves a strong balance between measurement fidelity and perceptual quality, with additional experiments on pixel-space inverse problems and phase retrieval. 交代实证范围：主实验在 FFHQ（1k）和 DIV2K（0.8k）两个数据集的五类线性逆问题（框修复、随机修复、高斯去模糊、运动去模糊、12 倍超分辨）上展开，结论是 FlowLPS 在测量保真度（PSNR/SSIM）与感知质量（FID/LPIPS）之间取得了良好平衡；同时明确标注了延伸实验范围，包括像素空间逆问题（CelebA-HQ 1k 上的 Rectified Flow）及非线性相位恢复（phase retrieval）。注意本句未给出具体数值提升幅度，具体比较协议（SD3.5-Medium 同主干、40 NFE、每步 15 次内层更新）与基线强弱留待 Section 5 与附录展开。
 
-| 要素 | 本文核心内容 |
+| 要素 | 核心内容 |
 |---|---|
-| 问题 | 潜空间流模型做免训练逆问题求解时，有限计算预算下“偏重优化（易受起点困住、纹理发糊）”与“偏重采样（探索够但收敛慢、难聚焦）”存在尖锐矛盾。 |
-| 方法 | 提出 FlowLPS：每个逆向步先跑少量 Langevin 更新做后验引导的随机初始化，再做局部 MAP 风格近端细化快速拉齐测量一致性，最后用受控 pCN 风格刷新噪声推进轨迹。 |
-| 结果 | 在 FFHQ 1k 和 DIV2K 0.8k 的五种线性逆问题上（40 NFE、15 次内部更新），10 组评测中全部拿下 LPIPS 最优、8 组拿下 FID 最优，同时保持有竞争力的 PSNR/SSIM，并在像素空间和相位恢复上保持同样优势。 |
-| 意义 | 跳出“非采样即优化”的二选一思维，把 Langevin 探索重新定位为局部近端优化的随机初始化，在有限推理预算下实现了探索与聚焦的高效分工。 |
+| 问题 | 隐空间流模型（如 Stable Diffusion 3.5）的免训练逆问题求解器在有限推理步数预算下面临探索-细化权衡：重优化方法对非线性隐空间初始点敏感、易损感知真实感；重随机采样方法在有限步内难以集中到锐利且测量一致的解。 |
+| 方法 | 提出 FlowLPS，将已知的流匹配后验均值分解、未调整朗之万更新（ULA）、MAP 等价近端优化与 pCN 风格方差保持更新重新组合为三步有限步推理机制：少量朗之万更新充当面向后验的随机初始化 + 局部 MAP 近端细化 + 以模型预测噪声为起点的单步受控 pCN 再加噪。 |
+| 结果 | 在 FFHQ 1k 与 DIV2K 0.8k（768×768、噪声标准差 0.03、SD3.5-Medium、40 NFE）的五类线性逆问题上，相较 6 个同主干基线在失真指标（PSNR/SSIM）与感知指标（FID/LPIPS）间实现更优权衡；并在 CelebA-HQ 1k 像素空间线性任务及非线性相位恢复上验证了原理可迁移性。 |
+| 意义 | 作者主张该工作从“有限步计算预算如何在随机探索与局部细化之间分配”的操作视角统一审视了隐空间逆问题求解器，给出在可比算力下兼顾高感知质量、测量有效性与样本多样性的实用方案（属于作者主张，有主实验、局部理论分析与多组消融支撑，但受限于预训练先验边界与单图耗时）。 |
 
-## <font color="#ff0000">3.Conclusion</font>
-原文第 6 节是独立的 Conclusion，精炼地由一段工作总结和一段 Limitations 组成：
-1. 工作总结段——完整收束全篇证据链：
-   - 方法定性：FlowLPS 是一个免训练的潜空间流逆问题求解器，把后验引导的 Langevin 初始化与局部测量一致的近端细化组合进每个逆向步骤。
-   - 机制与证据：这一设计直指随机探索与确定性细化在有限步数下的预算权衡，正文既给出了局部分析（Proposition 2 与 Lemma 1，对比进入同一局部邻域后确定性收缩与持续加噪的方差差异），又通过固定总步数的 $N_L$ 消融实验（Fig4、Fig5）验证了中间配比的优势。
-   - 轨迹衔接与总效果：配合受控 pCN 风格重新加噪稳住生成轨迹，方法在多类逆问题上取得了测量保真度与感知真实感之间的良好平衡。
-2. Limitations 段——作者直白交代的关键应用边界：
-   - 依赖预训练先验的风险：FlowLPS 高度依赖预训练骨干模型（SD3.5）的图像先验。面对远离训练分布（out-of-distribution）的输入，模型可能产生伪影，或者“脑补”出观测数据本身并未支持的虚假细节（hallucinated details）。
-   - 高风险场景警示：因此，在医学成像、司法取证、科学成像等要求每个细节都有严格物理依据的高风险领域使用时必须格外谨慎。
-原文结论部分未单独列出未来研究路线，整体陈述与摘要和实验结论严丝合缝。
-
-## 4.Analogy
-可以把潜空间逆问题求解想象成“蒙着半层雾，在一片连绵起伏的山谷里找最像原图的那处宝藏洼地”：
-- 整片地形是 VAE 解码器撑起来的非线性潜空间，海拔越低代表图像越同时满足“像自然照片”和“对得上模糊观测 $\mathbf{y}$”。你在每个推理时间步只有 15 分钟的固定体力预算（对应 $N_T=15$ 次内部更新），流模型先用空投把你扔在一个大概靠谱的落点（$\hat{\mathbf{z}}_{0\mid t}$）。
-- <font color="#ff0000">偏重优化派（如 Flower、DDS）：</font>一落地就埋头顺着下坡狂奔 15 分钟。它确实能飞快冲到脚下那个小坑的最底端（测量误差降得很快、PSNR 很高），但如果空投落点恰好掉进了一个平庸、发糊的浅坑里，再怎么埋头冲刺也跳不出这个坑，修出来的脸容易像磨皮过度的假人。
-- <font color="#ff0000">偏重采样派（如 DAPS）：</font>全程 15 分钟都在一边看下坡指南针、一边随机乱跳探索周围地形（每步都加 Langevin 噪声）。它不容易被死坑困住，但直到第 15 分钟闹钟响了，脚下还在晃荡着没踩稳，最后交出来的画总带着未收敛的毛躁与噪点。
-- <font color="#ff0000">FlowLPS 的接力打法：</font>把 15 分钟劈成两半——前 5 分钟带着随机跳跃大胆探路（Langevin 初始化），趁机跳出平庸浅坑、闯进旁边更深更清晰的优质山谷；闹钟一到立刻关掉随机跳跃，后 10 分钟稳扎稳打沿着坡度一路滑到新山谷的最深处（局部近端细化），既找对了好谷底又踩得严严实实！
-- <font color="#ff0000">pCN 风格重新加噪像什么？</font>每轮修完准备进入下一关时，你得重新蒙上一层薄雾继续演化。如果把上一关好不容易摸清的风向（模型预测噪声 $\hat{\mathbf{z}}_{1\mid t}$）全扔掉重抽（$\rho_t=0$），下一关连贯的发丝和轮廓容易断档；FlowLPS 用 $\rho_t=\sqrt{1-t}$ 精巧地“保留一部分旧风向 + 吹入一部分新风”——早期雾浓时多吹新风放手探索，后期快成图时紧守旧风向稳住细节。
-这个类比的边界很明确：真实算法是在高维连续潜空间里用梯度和 SGD 迭代完成的，并不会显式列出或比较多个山谷；同时地形本身由预训练流模型和解码器定死，如果真实图像超出了模型见过的数据分布，再好的搜索策略也找不到地形之外的细节。
+## 3.Conclusion
+原文 Section 6（Conclusion）由两段构成：第一段总结方法、理论与实证贡献，第二段以显式段落标题 `Limitations.` 交代局限与高风险场景边界。
+第一段分三层收束全篇：首先重申 FlowLPS 作为免训练隐空间流逆问题求解器的核心定位——将面向后验的朗之万初始化与局部测量一致的近端细化相结合；其次强调其瞄准“随机探索与确定性细化之间的实用有限步权衡”，并指出正文中的局部有限步分析（Section 4.3 的 Proposition 2 与 Lemma 1）及消融实验（Section 5.3 与 Appendix C）共同支撑这一机制设计；最后总结配合受控 pCN 风格再加噪后，FlowLPS 在多样化逆问题上实现了测量保真度与感知真实感的良好平衡。核对摘要与结论：结论严格停留在摘要所界定的主线主张之内，未将局部强凸分析夸大为全局收敛保证，也未宣称在所有失真指标上全面超越重优化基线（如 Flower 在多项任务的 PSNR/SSIM 仍居首位），表述克制且与正文证据口径一致。
+第二段 `Limitations.` 明确承认了一项核心边界：FlowLPS 依赖预训练主干网络的先验分布，因此当输入图像高度偏离训练分布（out-of-distribution，OOD）时，重建结果可能出现伪影或生成与真实信号不符的幻觉细节（hallucinated details）；作者据此提醒，在医疗成像、法证分析与科学成像等高风险领域应用时必须保持谨慎。需要补充说明的是，原文在 Conclusion 中未显式列举未来工作方向，也未在此处重申若干正文与附录已暴露的工程限制（以下为讲解者基于正文与附录证据的边界梳理）：其一，标准 SD3 Large VAE 下的单图推理耗时仍达约 264.5 秒（RTX 3090，Appendix B.3 Table 6），依赖蒸馏版 Tiny VAE 才可降至约 31.65 秒（Appendix C.2 Table 10，但原文未在 Tiny VAE 上报告完整画质退化评估）；其二，关键超参数（如每任务 $N_L$、截断偏移 $\alpha$、近端优化器学习率与衰减策略）仍需按任务调节（Appendix B.1 Table 4）；其三，Section 4.3 的理论分析仅刻画“进入单一局部强凸吸引盆后的局部收敛速度与方差下界”，并未证明朗之万初始化在全局非凸景观中必然选中更优吸引盆。
+<font color="#ff0000">核心机制类比：</font> 可将每个逆向时间步的求解想象为在浓雾笼罩的连绵山谷中寻找“既符合真实地貌（数据先验流形）又落在指定等高线（测量约束）上的最佳落脚点”。若直接从当前粗略定位点一路沿最陡坡度死冲（重优化型，如 Flower/DDS），一旦初始位置偏在错误的浅沟里，很容易被困在生硬平滑的假山谷中；若只靠蒙眼随机游走（重采样型，如 DAPS），在步数有限时总在谷底附近晃荡而难以踩准观测线。FlowLPS 的做法是先借助带方向感的少量随机迈步（Phase 1 朗之万初始化）跨出狭隘的局部死角、移入合理山谷的吸引域，再立即切换为几步果断的局部下坡（Phase 2 近端细化）稳稳落到谷底与观测线的交汇处，最后借由保留上一程方向记忆的温和扰动（Phase 3 pCN 再加噪）迈向下一层更清晰的地形。需注意该类比的适用边界：三维山地无法完全体现高维隐空间经非凸 VAE 解码器映射后的复杂扭曲几何，且论文局部理论仅能刻画“进入同一山谷后的收缩对比”，并未从数学上保证少量随机迈步总能越过任意高的山脊进入全局最优谷区。
 
 # Second Time
 
-## 1.Notation & Parameters
-全文公式围绕四件事展开：“观测退化 → 潜流端点分解 → Langevin 探路与近端细化 → 局部收敛界与 pCN 噪声刷新”。下表汇总读懂主线必需的核心记号，完全保留论文原写法。
+## 1.Introduction
+原文 Section 1（Introduction）承担建立问题定义、切换分析视角（从“名义类别”转向“有限步算力分配的操作状态”）、引出 FlowLPS 机制并列举四点贡献的职责，全文推理与实验均以此章提出的探索-细化权衡为总纲。
+<font color="#ff0000">逆问题定义与公式 Eq. (1) 推导解析：</font> 论文开篇以含噪前向观测模型界定成像逆问题，目标是从含噪观测 $\mathbf{y}$ 中恢复未知真实信号 $\mathbf{x}_0$：
+$$
+\mathbf{y} = \mathcal{A}(\mathbf{x}_0) + \mathbf{n} \tag{1}
+$$
+按六步剖析 Eq. (1)（定义式）：（1）定位与目的：位于 Section 1 开篇，用于统一刻画后文涉及的五类线性图像复原任务（框修复、随机修复、高斯去模糊、运动去模糊、12 倍超分辨）及附录 B.4 的非线性相位恢复。（2）直觉与符号：$\mathbf{x}_0$ 为待恢复的真实干净图像信号（主实验为 $768\times 768$ RGB 图像），$\mathcal{A}$ 为已知前向退化/测量算子，$\mathbf{n}\sim\mathcal{N}(\mathbf{0},\sigma_n^2\mathbf{I})$ 为各向同性零均值高斯测量噪声（标准差 $\sigma_n = 0.03$），$\mathbf{y}$ 为实际观测到的退化图像；其中 $\mathbf{x}_0$ 是未知推断目标，$\mathbf{y}$、$\mathcal{A}$、$\sigma_n$ 在推理时已知，$\mathbf{n}$ 为随机量。（3）数学含义与推论：由 $\mathbf{n} = \mathbf{y} - \mathcal{A}(\mathbf{x}_0)\sim\mathcal{N}(\mathbf{0},\sigma_n^2\mathbf{I})$ 立即导出测量似然的精确形式 $p(\mathbf{y}\mid\mathbf{x}_0) = \mathcal{N}(\mathbf{y};\mathcal{A}(\mathbf{x}_0),\sigma_n^2\mathbf{I}) \propto \exp(-\frac{\|\mathbf{y}-\mathcal{A}(\mathbf{x}_0)\|^2}{2\sigma_n^2})$，此式是后文 Section 4.1 朗之万似然梯度与 Section 4.2 Proposition 1 二次数据保真项的直接源头。（4）维度与条件：$\mathcal{A}$ 的输出维度与 $\mathbf{y}$ 一致；对线性任务 $\mathcal{A}$ 为欠定线性算子（信息丢失），对相位恢复 $\mathcal{A}$ 为非线性幅值测量；需假设加性高斯白噪声且 $\sigma_n > 0$ 已知。（5）核心作用：因为算子欠定或非单射，满足 Eq. (1) 的解不唯一，即逆问题具有病态性（ill-posedness），因此求解目标不能仅最小化观测残差，而必须同时对齐真实数据先验分布与测量约束。（6）边界说明：当把该观测模型嵌入隐空间生成模型（如 SD3.5-Medium）时，真实信号需经预训练 VAE 解码器近似表示为 $\mathbf{x}_0 \approx \mathcal{D}(\mathbf{z}_0)$，这也引入了后文反复强调的解码器非线性与隐空间编码重建误差边界。
+<font color="#ff0000">从名义方法分类转向有限步操作视角：</font> 作者先简要归纳预训练扩散与流模型逆问题求解的两条既有主线——后验引导推理（posterior-guided inference，近似测量条件后验）与基于优化的修正（optimization-based correction，通过变分目标、显式优化或近端步强制测量一致性）。随即话锋一转，提出本文的核心观察：在隐空间生成模型（如 Stable Diffusion）与有限逆向时间步预算下，求解器的实际表现往往不只由其名义分类决定，更取决于其如何将有限计算量分配于“随机后验探索”与“测量驱动的局部细化”之间。原因在于 VAE 解码器的强非线性使每逆向步仅做一次单步测量修正往往不够，促使 ReSample、FlowDPS、FLAIR 等近期工作都在每个逆向步内叠加多步强化测量约束。
+<font color="#ff0000">两类极端操作状态与核心权衡：</font> 基于上述有限步操作视角，作者将隐空间求解器归纳为两类典型状态，并配合 [Fig2 精读](#fig2) 给出直观几何对照：其一是细化主导型（refinement-dominant）求解器（如 DDS、FLAIR、Flower），它们通过反复局部修正迅速压低测量误差，但在非线性隐空间中高度依赖细化初值位置，激进的确定性修正可能扰动先验支撑轨迹，导致过度平滑、伪影或感知真实感退化；其二是采样主导型（sampling-dominant）求解器（如基于朗之万采样的 DAPS），它们能较好保留随机后验探索与先验保真度，但在有限步数预算下难以迅速收敛到锐利且测量一致的解。两者在实用有限预算下暴露出“随机探索 vs. 局部测量一致细化”的核心张力。
+<font color="#ff0000">FlowLPS 方案概述与贡献边界：</font> 为弥合两类状态之间的有限步鸿沟，本文提出免训练隐空间流求解器 FlowLPS，将朗之万更新重新定位为“面向后验的随机初始化机制”而非长程渐近采样器：每个逆向步先做少量朗之万更新扰动模型预测的干净隐变量估计，再从该随机初始化点执行局部 MAP 风格近端细化以快速逼近测量一致性，最后以受控 pCN 风格再加噪刷新噪声分量并保留轨迹连贯性。论文首页 [Fig1 精读](#fig1) 提前展示了 FlowLPS 在五类线性逆问题上的代表性重建视觉效果。Section 1 末尾列出四项核心贡献：（1）提出结合朗之万初始化与局部近端细化的免训练隐空间流求解器 FlowLPS；（2）给出解释两阶段互补作用的局部理论分析，并以朗之万步数消融验证；（3）引入兼顾随机性与轨迹连贯性的受控 pCN 风格再加噪；（4）在 FFHQ 与 DIV2K 上验证测量保真度与感知质量的平衡，并在像素空间逆问题与相位恢复上检验可迁移性。需明确区分：此处四项贡献属于作者主张，其中理论分析的严格性限于单一局部强凸吸引盆（Section 4.3），实证优势需结合 Section 5 与附录的匹配预算协议与单图运行开销共同评估。本章承上启下，为 Section 2 的文献定位奠定“操作状态”分类框架。
 
-| 符号/参数 | 含义与作用 | 关键设定/约束 |
-|---|---|---|
-| $\mathbf{x}_0$、$\mathbf{y}$ | 待恢复的真实清晰图像、拿到的含噪退化观测 | 满足式（1）$\mathbf{y}=\mathcal{A}(\mathbf{x}_0)+\mathbf{n}$；主实验分辨率 $768\times 768$ |
-| $\mathcal{A}$、$\mathcal{D}$ | 已知正向退化算子、预训练 VAE 解码器 | 主实验为五类线性退化；潜空间求解中测量残差经 $\mathcal{A}(\mathcal{D}(\mathbf{z}))$ 计算 |
-| $\mathbf{n}$、$\sigma_n$ | 观测加性高斯噪声及其标准差 | $\mathbf{n}\sim\mathcal{N}(\mathbf{0},\sigma_n^2\mathbf{I})$；全篇主实验与像素扩展均设 $\sigma_n=0.03$ |
-| $\mathbf{z}_0$、$\mathbf{z}_t$、$\mathbf{z}_1$ | 干净潜端点、时刻 $t$ 的中间带噪潜状态、源高斯噪声端点 | 逆向生成从 $t=1$（纯噪声）走向 $t=0$（干净图）；$\mathbf{z}_t\in\mathbb{R}^d$ |
-| $t$、$\Delta t$ | 当前连续时间、离散逆向步长 | 一步推进至 $t-\Delta t$；实际推理采用截断时间网格，不走到 $t=0$ |
-| $p_1=p$、$p_0=q$、$p_t$ | 源噪声分布、目标数据分布、中间边缘分布 | 注意这里的 $q$ 是目标分布名，与第 10 节局部收缩因子 $q=1-\tau\mu$ 同形异义 |
-| $\mathbf{v}_t(\mathbf{z}_t)$、$\mathbf{v}_t^\theta$ | 理想边缘速度场、预训练参数化速度场网络 | 推理全程冻结 $\theta$；主实验采用 Stable Diffusion 3.5-Medium |
-| $\hat{\mathbf{z}}_{0\mid t}$、$\hat{\mathbf{z}}_{1\mid t}$ | 由流速度一步推算出的干净端点预测与噪声端点预测 | 式（5）：$\hat{\mathbf{z}}_{0\mid t}=\mathbf{z}_t-t\mathbf{v}_t(\mathbf{z}_t)$，$\hat{\mathbf{z}}_{1\mid t}=\mathbf{z}_t+(1-t)\mathbf{v}_t(\mathbf{z}_t)$ |
-| $p(\mathbf{z}_0\mid\mathbf{z}_t,\mathbf{y})$ | 给定当前带噪状态与观测后的干净潜变量条件后验 | 借助式（9）的局部高斯近似 $p(\mathbf{z}_0\mid\mathbf{z}_t)\approx\mathcal{N}(\hat{\mathbf{z}}_{0\mid t},s_t^2\mathbf{I})$ 实现可计算 |
-| $s_t^2$ | 条件干净先验分布的启发式近似方差 | 决定近端正则权重 $\sigma_n^2/s_t^2$；Appendix B.1 统一设为 $s_t^2=t$ |
-| $\eta_t$、$\zeta_t$ | Langevin 阶段步长（正文与附录两种记号） | 正文式（11）与 Algorithm 1 记作 $\eta_t$，Appendix B.1 与 Table 4 记作 $\zeta_t=10^{-4}$ |
-| $N_L$、$N_P$、$N_T$ | Langevin 更新步数、近端优化步数、两者总预算 | 满足 $N_T=N_L+N_P$；主实验固定 $N_T=15$，按任务分配（$N_L\in\{4,5,6\}$） |
-| $\hat{\mathbf{z}}_{0\mid t}^{(j)}$、$\mathbf{z}_{0\mid t}^*$ | 第 $j$ 步 Langevin 后的干净潜估计、近端细化后的干净潜估计 | 从 $\hat{\mathbf{z}}_{0\mid t}^{(0)}=\hat{\mathbf{z}}_{0\mid t}$ 跑 $N_L$ 步得 $\hat{\mathbf{z}}_{0\mid t}^{(N_L)}$，再跑 $N_P$ 步 SGD 逼近 $\mathbf{z}_{0\mid t}^*$ |
-| $\rho_t$、$\hat{\boldsymbol{\epsilon}}_{1\mid t}$ | pCN 刷新中的旧噪声保留系数、Algorithm 1 刷新后的噪声端点 | 正文第 4.4 节设 $\rho_t=\sqrt{1-t}$；Algorithm 1 在 $t-\Delta t$ 处取值 |
-| $\Phi$、$\mathbf{z}_B^\star$、$\Omega_B$ | 负对数条件后验、局部极小点及其凸邻域 | $\Phi(\mathbf{z}_0):=-\log p(\mathbf{z}_0\mid\mathbf{z}_t,\mathbf{y})$；仅用于局部光滑强凸分析 |
-| $\mu$、$L$、$\tau$ | 局部强凸下界、光滑上界、理论分析步长 | 满足 $0<\mu\le L$ 与 $0<\tau\le 1/L$ |
-| $q$、$R_N$ | 局部单步收缩因子、连续 $N$ 步确定性梯度细化映射 | $q=1-\tau\mu<1$；与前述数据分布符号 $q$ 按上下文区分 |
+## 2.Related Work
+原文 Section 2（Related Work）由两小节构成，先按传统方法论脉络梳理扩散与流逆问题求解器，再按本文提出的“有限步操作状态”重新划分隐空间求解器谱系，从而为 FlowLPS 建立直接的继承与对照坐标。
+<font color="#ff0000">扩散与流模型逆问题求解器（含 Section 2 无编号公式第 1 项解析）：</font> 第一部分 `Diffusion and Flow-Based Inverse Solvers.` 沿用 Section 1 的两条主线展开技术细节。在后验引导推理方向，求解器通过近似条件得分来牵引逆向生成轨迹，文中给出段内无编号公式（Section 2 无编号公式第 1 项）：
+$$
+\nabla_{\mathbf{z}_t} \log p(\mathbf{z}_t \mid \mathbf{y}) = \nabla_{\mathbf{z}_t} \log p(\mathbf{z}_t) + \nabla_{\mathbf{z}_t} \log p(\mathbf{y} \mid \mathbf{z}_t)
+$$
+按六步剖析此式（引用标准结果）：（1）定位与目的：位于 Section 2 第一段，用于说明后验引导类求解器的统一数学出发点及核心计算瓶颈。（2）直觉与符号：$\mathbf{z}_t$ 为时间 $t$ 的中间噪声隐变量，$\mathbf{y}$ 为含噪观测；左端是测量条件后验得分，右端第一项 $\nabla_{\mathbf{z}_t}\log p(\mathbf{z}_t)$ 为预训练生成模型提供的先验得分，第二项 $\nabla_{\mathbf{z}_t}\log p(\mathbf{y}\mid\mathbf{z}_t)$ 为引导轨迹匹配观测的测量似然得分。（3）推导依据：由贝叶斯定理 $p(\mathbf{z}_t\mid\mathbf{y}) = \frac{p(\mathbf{y}\mid\mathbf{z}_t)p(\mathbf{z}_t)}{p(\mathbf{y})}$ 两端取对数并对 $\mathbf{z}_t$ 求梯度，因边缘似然 $\log p(\mathbf{y})$ 与 $\mathbf{z}_t$ 无关，其梯度为零，立得上式精确恒等式。（4）条件与困难：精确成立仅需各密度在 $\mathbf{z}_t$ 处正且可微；但测量模型只定义在干净信号 $\mathbf{z}_0$ 上，导致 $p(\mathbf{y}\mid\mathbf{z}_t) = \int p(\mathbf{y}\mid\mathbf{z}_0)p(\mathbf{z}_0\mid\mathbf{z}_t)d\mathbf{z}_0$ 通常不可解析计算。（5）方法演化用途：DPS、$\Pi$GDM、PSLD 与 OT-ODE 等工作使用一步去噪估计或对 $p(\mathbf{z}_0\mid\mathbf{z}_t)$ 做高斯近似来逼近该似然项，但这往往需对去噪网络求雅可比矩阵反向传播，计算昂贵；后续方法（如 MPGD、DDS、DAPS、FlowChef、FlowDPS）改用直接更新一步去噪估计 $\hat{\mathbf{z}}_{0|t}$ 作为后验引导的实用替代，大幅降低了穿过主干网络的求导开销。（6）与本文衔接及边界：FlowLPS 继承了“在 $\hat{\mathbf{z}}_{0|t}$ 空间而非直接对 $\mathbf{v}_t^\theta$ 反传更新”的实用路线，避免穿过大型流模型主干求梯度，但在隐空间仍需穿过 VAE 解码器 $\mathcal{D}$ 求梯度。在优化修正方向，作者综述了通过显式优化、变分目标或近端修正强制测量一致性的工作（RED-Diff、DiffPIR、RLSD、PnP-Flow、FLAIR、DCDP、Flower），指出这类方法在每步叠加多步细化时可极快压低测量残差，但在隐空间中受 VAE 解码器非线性影响，细化优化面高度非凸，激进的局部修正对初值敏感且可能拉低感知真实感。
+<font color="#ff0000">隐空间求解器的操作状态重新定位：</font> 第二部分 `Operating Regimes in Latent-Space Solvers.` 超越“后验引导 vs. 优化修正”的名义边界，从有限步运行行为将代表性基线归入两个操作极端：（1）细化主导型求解器：以 DDS（多步 Krylov/CG 风格细化）、FLAIR（解耦精确一致性优化）与 Flower（强近端/一致性更新）为代表；其特点是测量残差下降快，但确定性局部细化易受初始点牵制，在非线性隐空间中可能偏离先验流形。需区分作者评价与后文实证：作者在 Table 1 与 Appendix D.1 中用具体数值与视觉案例印证了 Flower 的高 PSNR/低感知（过平滑）以及 FLAIR 在强先验下的语义偏移（但注意在随机修复任务上 FLAIR 甚至出现大幅崩塌，PSNR 仅 14.09，属于实证发现）。（2）采样主导型求解器：以 DAPS 为代表，通过在每个退火步利用朗之万动力学从 $p(\mathbf{z}_0\mid\mathbf{z}_t,\mathbf{y})$ 采样来维持随机性与先验忠实度，但在匹配预算（40 NFE 甚至 Appendix B.3 的 120 NFE）下往往迭代不足，难以稳定收束到锐利且测量一致的解。
+本节最后将 FlowLPS 精确定位于两极之间的“探索-细化混合状态（exploration-refinement hybrid）”，并自然衔接 Section 3 所需的两大数学预备知识：整流流匹配与朗之万+修正框架。
 
-<font color="#ff0000">三处原文细节差异先拎在台面上，后文逐一对照：</font>一是正文式（12）的近端锚点写在 $\hat{\mathbf{z}}_{0\mid t}$，而 Algorithm 1 改写成了 Langevin 末值 $\hat{\mathbf{z}}_{0\mid t}^{(N_L)}$；二是正文 pCN 系数用当前时刻 $\rho_t=\sqrt{1-t}$，而 Algorithm 1 用了下一时刻 $\sqrt{1-(t-\Delta t)}$；三是 Langevin 步长正文写 $\eta_t$、附录写 $\zeta_t$。阅读时顺着各自原式区分，就不会被绊倒。
-
-## 2.Introduction
-对应原文 Section 1。引言直奔主题：今天大家手里的生成先验（SD3 这类潜空间流模型）已经很强了，那为什么用它解逆问题还是顾此失彼？作者顺着四步把病灶点透：
-1. 写清任务起点——公式（1）：
+## 3.Preliminaries
+原文 Section 3（Preliminaries）分两部分建立本文方法直接调用的数学基础：一是整流流匹配（Rectified Flow Matching）的 ODE 采样、后验均值恒等式与欧拉离散化，对应 Eq. (2)–(6)；二是“朗之万+修正（Langevin+correction）”的通用迭代抽象，对应 Eq. (7)–(8)。本节对全部独立数学关系逐一完成六步严谨推导。
+<font color="#ff0000">流匹配逆向 ODE 与 Eq. (2) 解析：</font> 流模型通过逆向常微分方程沿时间依赖的概率路径 $p_t$ 将源分布 $p_1 = p$ 传输至目标数据分布 $p_0 = q$：
 $$
-\mathbf{y}=\mathcal{A}(\mathbf{x}_0)+\mathbf{n},
-\qquad
-\mathbf{n}\sim\mathcal{N}(\mathbf{0},\sigma_n^2\mathbf{I}).
+d\mathbf{z}_t = \mathbf{v}_t(\mathbf{z}_t)dt, \qquad \mathbf{z}_1 \sim p_1 = p \tag{2}
 $$
-真实清晰图像 $\mathbf{x}_0$ 经已知正向退化算子 $\mathcal{A}$（如模糊卷积、12 倍降采样、区域遮挡）并叠加各向同性高斯噪声 $\mathbf{n}$ 后，得到手里仅有的观测 $\mathbf{y}$。由于退化不可逆，同一张 $\mathbf{y}$ 对应无数张可能原图，因此必须引入预训练扩散或流模型作为先验，去寻找同时契合数据分布与观测的解。
-2. 打破老分类，换用“有限步运行状态”看问题：
-   传统文献常把生成式逆问题求解器分成“后验引导派（posterior-guided）”和“优化校正派（optimization-based）”。作者敏锐指出：在潜空间大模型（如 Stable Diffusion）与有限推理预算下，真正决定画质的不是名义上的派别标签，而是<font color="#ff0000">算法把宝贵的计算预算如何分配在“随机后验探索”和“测量驱动的局部细化”之间</font>。尤其经过高度非线性的 VAE 解码器后，每步只做一次轻飘飘的测量修正根本不够（因此 ReSample、FlowDPS、FLAIR 纷纷强化每步的多步测量优化）。
-3. 精准画出两大极端运行状态（对应 [Fig2 精读](#fig2)）：
-   - 细化占优状态（Refinement-dominant，如 DDS、FLAIR、Flower）：把预算全砸在反复局部测量校正上。好处是观测残差掉得飞快；坏处是在高度非凸的潜空间里严重依赖初始落点，而且强行大力拉扯容易偏离先验流形，导致局部过平滑、假纹理或伪影。
-   - 采样占优状态（Sampling-dominant，如基于 Langevin 的 DAPS）：把预算全花在随机后验探索上。好处是多样性好、不死板；坏处是在有限步数预算内还没来得及收束到清晰、严丝合缝的测量一致解，预算就烧光了。
-4. 亮出 FlowLPS 的破局思路：
-   借鉴经典的 Langevin+correction 视角，把 Langevin 更新从“漫长的全后验采样器”重新定位为<font color="#ff0000">局部细化的随机初始化机制</font>：每步先跑少量 Langevin 迭代沿后验方向探出更好的随机起点，再切入局部 MAP 风格近端细化快速拉紧测量一致性，最后用受控 pCN 风格重新加噪把轨迹平稳送进下一时间步。
-引言末尾的四个贡献正好对应后文四根支柱：混合推理框架、局部有限步理论分析与 $N_L$ 消融、受控 pCN 重新加噪、以及覆盖 FFHQ/DIV2K 五种线性任务（[Fig1 精读](#fig1) 展示直观效果）外加像素空间与相位恢复的实验验证。
-
-## 3.Related Work
-对应原文 Section 2，按“方法构造轴”和“有限步运行状态轴”两条线索梳理相关工作：
-1. 方法构造轴（Diffusion and Flow-Based Inverse Solvers）：
-   - 后验引导路线：从贝叶斯定理直接写出中间状态的后验 score 分解（原文无编号核心式）：
+按六步剖析 Eq. (2)（定义式）：（1）定位与目的：Section 3 第一式，定义预训练流模型在隐空间中的无条件确定性生成动力学。（2）直觉与符号：$\mathbf{z}_t\in\mathbb{R}^d$ 为时刻 $t\in[0,1]$ 的隐变量状态，$\mathbf{z}_1\sim p_1=p$ 为标准噪声源分布采样，$\mathbf{v}_t:[0,1]\times\mathbb{R}^d\to\mathbb{R}^d$ 为驱动概率路径 $p_t$ 的边际速度场。（3）方向与微分约定：原文采用“$t=1$ 为纯噪声、$t=0$ 为干净数据”的反向时间轴（与 SD3/Rectified Flow 的常见实现一致，注意在生成方向时间由 $1$ 递减至 $0$，故 $dt\lt 0$）。（4）正则性条件：保证 ODE 存在唯一解且生成正确边缘分布 $p_t$ 需 $\mathbf{v}_t$ 关于 $\mathbf{z}_t$ 满足局部 Lipschitz 连续并与 $p_t$ 满足连续性方程，原文未显式列出这些标准 ODE 正则假设。（5）推理用途：预训练阶段学习参数网络 $\mathbf{v}_t^\theta\approx\mathbf{v}_t$，推理阶段离散积分该 ODE 生成样本；FlowLPS 的外层循环正是对其离散步进行条件改造。（6）边界说明：Eq. (2) 描述无条件先验生成路径，尚未引入观测 $\mathbf{y}$。
+<font color="#ff0000">整流流线性插值与 Eq. (3) 解析：</font> 在整流流（rectified flow）设定下，状态 $\mathbf{z}_t$ 由干净隐变量与源端噪声做线性凸组合得到：
 $$
-\nabla_{\mathbf{z}_t}\log p(\mathbf{z}_t\mid\mathbf{y})
-=\nabla_{\mathbf{z}_t}\log p(\mathbf{z}_t)
-+\nabla_{\mathbf{z}_t}\log p(\mathbf{y}\mid\mathbf{z}_t).
+\mathbf{z}_t = t\mathbf{z}_1 + (1-t)\mathbf{z}_0 \tag{3}
 $$
-   推导一步到位：由 $p(\mathbf{z}_t\mid\mathbf{y})=p(\mathbf{y}\mid\mathbf{z}_t)p(\mathbf{z}_t)/p(\mathbf{y})$ 两边取对数并对 $\mathbf{z}_t$ 求梯度，分母 $\log p(\mathbf{y})$ 与 $\mathbf{z}_t$ 无关自动消去。第一项是预训练生成模型的先验 score，第二项是把轨迹拉向观测的似然 score。真正的拦路虎在于 $\mathbf{z}_t$ 还是带噪状态，似然 $p(\mathbf{y}\mid\mathbf{z}_t)$ 没法直接算。于是 DPS 等方法用去噪预测或高斯假设近似它；后续工作（如 DDS、DAPS、FlowChef、FlowDPS）更进一步，直接围绕当前预测出的干净估计 $\hat{\mathbf{z}}_{0\mid t}$ 施加后验更新，省去了反复对整个速度网络求导的沉重开销。
-   - 优化校正路线：通过显式优化、变分目标或近端更新（如 PnP-Flow、RLSD、FLAIR、Flower）直接把测量误差按下去，每步多跑几次迭代就能快速收紧残差；但在潜空间里，解码器带来的剧烈非凸性让强优化极易陷入糟糕的局部极小，损伤自然纹理。
-2. 有限步运行状态轴（Operating Regimes in Latent-Space Solvers）：
-   这才是真正把 FlowLPS 放到地图正中央的坐标系（对应 [Fig2 精读](#fig2)）：
-   - 细化占优端：DDS（多步共轭梯度细化）、FLAIR（解耦精确一致性优化）、Flower（强近端更新）——速度快、失真低，但对起点敏感、易偏离自然细节。
-   - 采样占优端：DAPS（用 Langevin 动力学从 $p(\mathbf{z}_0\mid\mathbf{z}_t,\mathbf{y})$ 采样）——随机探索足、保真先验强，但相同预算下难快速聚拢出锐利细节。
-   - 混合中间带（FlowLPS）：让少量 Langevin 探索专门服务于随后的局部近端细化，把两端的长处拼在同一个有限步预算里。
-
-## 4.Preliminaries
-对应原文 Section 3，由两块简洁的数学基石组成：第一块把 Flow Matching 的速度场翻成“干净端点 + 噪声端点”的直观接口（直接决定 FlowLPS 怎么改图、怎么加噪）；第二块介绍经典的 Langevin+correction 算子分解思想，交代 FlowLPS 的灵感来源。
-
-## 5.Flow Matching
-对应原文 Section 3 的 Flow Matching 部分。这一节所有推导的目标只有一个：证明“在 Rectified Flow 里，只要调一次速度网络，就能同时抠出当前时刻对干净图 $\hat{\mathbf{z}}_{0\mid t}$ 和纯噪声 $\hat{\mathbf{z}}_{1\mid t}$ 的预测，而且下一步状态恰好是两者的直线加权！”
-1. 生成常微分方程——公式（2）：
-   流模型沿着时间依赖的边缘分布路径 $p_t$，把易采样的源噪声分布 $p_1=p$ 搬运到目标数据分布 $p_0=q$，由逆向时间 ODE 驱动：
+其中 $(\mathbf{z}_0,\mathbf{z}_1)$ 采自独立耦合 $\pi(\mathbf{z}_0,\mathbf{z}_1) = q(\mathbf{z}_0)p(\mathbf{z}_1)$。按六步剖析 Eq. (3)（定义式）：（1）定位与目的：Section 3 第二式，定义整流流的前向直线传输轨迹，从而将任意时刻隐变量与两端点线性绑定。（2）直觉与符号：$t\in[0,1]$ 控制噪声权重与信号权重，$t=0$ 时 $\mathbf{z}_0$ 为纯干净隐变量，$t=1$ 时 $\mathbf{z}_1$ 为纯噪声。（3）统计含义：独立耦合 $\pi(\mathbf{z}_0,\mathbf{z}_1)=q(\mathbf{z}_0)p(\mathbf{z}_1)$ 表明 $\mathbf{z}_0$ 与 $\mathbf{z}_1$ 边缘独立，这是后文构造仿射再加噪的理论原型。（4）维度与定义域：$\mathbf{z}_0,\mathbf{z}_1,\mathbf{z}_t\in\mathbb{R}^d$，$t\in[0,1]$。（5）用途：既用于预训练阶段构造监督目标，也是推理阶段反推一步去噪估计 $\hat{\mathbf{z}}_{0|t}$ 与一步噪声估计 $\hat{\mathbf{z}}_{1|t}$ 的代数根基。（6）边界说明：在独立耦合下，连接 $\mathbf{z}_0$ 与 $\mathbf{z}_1$ 的条件轨迹是直线，但不同样本对的直线相交，使得边际 ODE 轨迹本身仍可能弯曲。
+<font color="#ff0000">边际速度场的条件期望分解与 Eq. (4) 推导：</font> 对应 Eq. (3) 的边际速度场满足：
 $$
-d\mathbf{z}_t=\mathbf{v}_t(\mathbf{z}_t)dt,
-\qquad
-\mathbf{z}_1\sim p_1=p,
+\mathbf{v}_t(\mathbf{z}_t) = \mathbb{E}[\mathbf{z}_1 - \mathbf{z}_0 \mid \mathbf{z}_t] = \mathbb{E}[\mathbf{z}_1 \mid \mathbf{z}_t] - \mathbb{E}[\mathbf{z}_0 \mid \mathbf{z}_t] \tag{4}
 $$
-   其中 $\mathbf{v}_t:[0,1]\times\mathbb{R}^d\to\mathbb{R}^d$ 是边缘速度场。生成时时间从 $t=1$ 倒走到 $t=0$，离散时间步增量为负，因此微分方程本身保持正号即可。
-2. 线性插值路径——公式（3）与边缘速度场——公式（4）：
-   对于 Rectified Flow，给定按独立耦合 $\pi(\mathbf{z}_0,\mathbf{z}_1)=q(\mathbf{z}_0)p(\mathbf{z}_1)$ 抽取的数据端点 $\mathbf{z}_0$ 与噪声端点 $\mathbf{z}_1$，中间状态直接拉直线插值（式 3）：
+按六步严谨推导 Eq. (4)：（1）定位与目的：Section 3 第三式，将神经网络预测的速度场与干净/噪声两端的后验期望关联起来。（2）直觉与符号：给定当前混合状态 $\mathbf{z}_t$，经过该点的所有直线路径瞬时速度都是 $\mathbf{z}_1 - \mathbf{z}_0$，故边际速度场等于所有经过 $\mathbf{z}_t$ 的直线速度的条件均值。（3）逐步推导：起点为 Eq. (3) 对时间 $t$ 求全导数得条件路径速度 $\frac{d\mathbf{z}_t}{dt} = \mathbf{z}_1 - \mathbf{z}_0$；根据流匹配与整流流的标准定理（Lipman et al.、Liu et al.），令边际速度场取条件速度在给定 $\mathbf{z}_t$ 下的条件期望 $\mathbf{v}_t(\mathbf{z}_t)=\mathbb{E}[\mathbf{z}_1-\mathbf{z}_0\mid\mathbf{z}_t]$ 时，所得 ODE Eq. (2) 与插值路径 Eq. (3) 诱导完全相同的边缘密度 $p_t$（亦即条件流匹配最小二乘回归目标 $\mathbb{E}\|\mathbf{v}_t^\theta(\mathbf{z}_t)-(\mathbf{z}_1-\mathbf{z}_0)\|^2$ 的精确极小化解）；随后由条件期望的线性性直接拆分为 $\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t] - \mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t]$，两步均为精确等式。（4）隐含假设：需 $\mathbf{z}_0,\mathbf{z}_1$ 具有有限一阶矩（对图像隐变量与标准高斯均成立），且实际推理时用训练好的 $\mathbf{v}_t^\theta(\mathbf{z}_t)$ 近似精确边际速度场 $\mathbf{v}_t(\mathbf{z}_t)$。（5）用途：使模型只需单次前向评估 $\mathbf{v}_t^\theta(\mathbf{z}_t)$ 即可同时解出干净端与噪声端的后验均值。（6）边界说明：若 $\mathbf{v}_t^\theta$ 存在近似误差或叠加 CFG 引导，则由此导出的估计与真实无条件后验均值存在偏差。
+<font color="#ff0000">干净与噪声后验均值闭式表达与 Eq. (5) 两式推导：</font> 原文 Eq. (5) 在同一行内定义了两个独立的闭式恒等式，分别记作干净端后验均值（Eq. (5) 项一）与噪声端后验均值（Eq. (5) 项二）：
 $$
-\mathbf{z}_t=t\mathbf{z}_1+(1-t)\mathbf{z}_0.
+\hat{\mathbf{z}}_{0|t} := \mathbb{E}[\mathbf{z}_0 \mid \mathbf{z}_t] = \mathbf{z}_t - t\mathbf{v}_t(\mathbf{z}_t), \qquad \hat{\mathbf{z}}_{1|t} := \mathbb{E}[\mathbf{z}_1 \mid \mathbf{z}_t] = \mathbf{z}_t + (1-t)\mathbf{v}_t(\mathbf{z}_t) \tag{5}
 $$
-   对式（3）关于时间 $t$ 求导，单条直线路径的瞬时速度恒为 $\mathbf{z}_1-\mathbf{z}_0$。由于很多条不同端点对的直线都可能穿过同一个中间点 $\mathbf{z}_t$，边缘速度场就是所有经过 $\mathbf{z}_t$ 的路径速度的条件期望（式 4）：
-$$
-\mathbf{v}_t(\mathbf{z}_t)
-=\mathbb{E}[\mathbf{z}_1-\mathbf{z}_0\mid\mathbf{z}_t]
-=\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]-\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t].
-$$
-   第二步仅用到条件期望的线性性，但它把速度场精准拆成了“噪声期望减干净图期望”。
-3. 一步反解两大端点预测——公式（5）：
-   这是整个 FlowLPS 的核心接口。把式（3）两边对 $\mathbf{z}_t$ 取条件期望，立刻得到关于两个未知期望的二元一次方程组：
-$$
-\begin{cases}
-\mathbf{z}_t = t\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]+(1-t)\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t], \\
-\mathbf{v}_t(\mathbf{z}_t) = \mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]-\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t].
-\end{cases}
-$$
-   消元只需两行中学代数：
-   - 用第一式减去 $t$ 倍第二式，正好消掉 $\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]$，剩下 $(1-t+t)\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t]=\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t]$；
-   - 用第一式加上 $(1-t)$ 倍第二式，正好消掉 $\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t]$，剩下 $(t+1-t)\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]=\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]$。
-   于是直接得到干净图条件均值预测 $\hat{\mathbf{z}}_{0\mid t}$ 和噪声条件均值预测 $\hat{\mathbf{z}}_{1\mid t}$（式 5）：
-$$
-\hat{\mathbf{z}}_{0\mid t}:=\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t]=\mathbf{z}_t-t\mathbf{v}_t(\mathbf{z}_t),
-\qquad
-\hat{\mathbf{z}}_{1\mid t}:=\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]=\mathbf{z}_t+(1-t)\mathbf{v}_t(\mathbf{z}_t).
-$$
-   <font color="#ff0000">这两个式子的妙处在于没有任何除以时间步的分母</font>（不含 $1/t$ 或 $1/(1-t)$），数值极其稳健；而且一次前向调用速度网络，干净端和噪声端一箭双雕全拿到了！
-4. 把 Euler 步改写成端点加权——公式（6）：
-   从 $t$ 倒退一步 $\Delta t$ 到 $t-\Delta t$，式（2）的显式 Euler 步是 $\mathbf{z}_{t-\Delta t}=\mathbf{z}_t-\Delta t\,\mathbf{v}_t(\mathbf{z}_t)$。把式（4）代入，再把其中的 $\mathbf{z}_t$ 换成上面的条件期望插值 $t\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]+(1-t)\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t]$，合并同类项：
+按六步严谨推导 Eq. (5) 的两个独立关系：（1）定位与目的：Section 3 第四式，直接构造 FlowLPS 在每个逆向步的“Phase 1 朗之万初始点 $\hat{\mathbf{z}}_{0|t}$”与“Phase 3 pCN 初始噪声 $\hat{\mathbf{z}}_{1|t}$”。（2）直觉与符号：$\hat{\mathbf{z}}_{0|t}\in\mathbb{R}^d$ 是由当前状态 $\mathbf{z}_t$ 沿速度场一步外推到 $t=0$ 的干净隐变量预测；$\hat{\mathbf{z}}_{1|t}\in\mathbb{R}^d$ 是沿速度场外推到 $t=1$ 的噪声隐变量预测。（3）逐步推导：起点为 Eq. (3) 与 Eq. (4)。首先对 Eq. (3) 两端取给定 $\mathbf{z}_t$ 的条件期望，利用 $\mathbb{E}[\mathbf{z}_t\mid\mathbf{z}_t]=\mathbf{z}_t$ 与线性性得到线性方程一：$\mathbf{z}_t = t\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t] + (1-t)\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t]$；再联立 Eq. (4) 作为线性方程二：$\mathbf{v}_t(\mathbf{z}_t) = \mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t] - \mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t]$。为消去 $\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]$，将方程二乘以 $t$ 后从方程一减去，得 $\mathbf{z}_t - t\mathbf{v}_t(\mathbf{z}_t) = t\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t] + (1-t)\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t] - t\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t] + t\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t] = \mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t]$，即得干净端恒等式 $\hat{\mathbf{z}}_{0|t} = \mathbf{z}_t - t\mathbf{v}_t(\mathbf{z}_t)$（精确等式）。为消去 $\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t]$，将方程二乘以 $(1-t)$ 后与方程一相加，得 $\mathbf{z}_t + (1-t)\mathbf{v}_t(\mathbf{z}_t) = t\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t] + (1-t)\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t] + (1-t)\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t] - (1-t)\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t] = \mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]$，即得噪声端恒等式 $\hat{\mathbf{z}}_{1|t} = \mathbf{z}_t + (1-t)\mathbf{v}_t(\mathbf{z}_t)$（精确等式）。（4）边界校验：在 $t=0$ 时，前式给出 $\hat{\mathbf{z}}_{0|0}=\mathbf{z}_0$，符合边界；在 $t=1$ 时，后式给出 $\hat{\mathbf{z}}_{1|1}=\mathbf{z}_1$，符合边界；两者相减恰好还原 $\hat{\mathbf{z}}_{1|t}-\hat{\mathbf{z}}_{0|t}=\mathbf{v}_t(\mathbf{z}_t)$。（5）推理用途：与扩散模型中的 Tweedie 公式完全对应，FlowLPS 借由前式在数据/干净隐空间执行测量一致更新（无需反传经过 $\mathbf{v}_t^\theta$），借由后式在噪声端获取含轨迹方向信息的初始噪声。（6）边界说明：在高噪声早期（$t$ 接近 $1$），$\hat{\mathbf{z}}_{0|t}$ 是多模态后验的均值，往往模糊失真，这正是为何需要后文朗之万探索与近端细化。
+<font color="#ff0000">ODE 欧拉离散化的仿射重构与 Eq. (6) 推导：</font> 沿逆向时间推进步长 $\Delta t > 0$（从 $t$ 到 $t-\Delta t$），Eq. (2) 的欧拉离散化可写为：
 $$
 \begin{aligned}
-\mathbf{z}_{t-\Delta t}
-&=\mathbf{z}_t-\Delta t\bigl(\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]-\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t]\bigr) \\
-&=t\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]+(1-t)\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t]-\Delta t\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]+\Delta t\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t] \\
-&=\bigl(1-(t-\Delta t)\bigr)\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t]+(t-\Delta t)\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t].
+\mathbf{z}_{t-\Delta t} &= \mathbf{z}_t - \Delta t \left(\mathbb{E}[\mathbf{z}_1 \mid \mathbf{z}_t] - \mathbb{E}[\mathbf{z}_0 \mid \mathbf{z}_t]\right) \\
+&= \big(1 - (t-\Delta t)\big)\mathbb{E}[\mathbf{z}_0 \mid \mathbf{z}_t] + (t-\Delta t)\mathbb{E}[\mathbf{z}_1 \mid \mathbf{z}_t]
+\end{aligned} \tag{6}
+$$
+按六步严谨推导 Eq. (6)：（1）定位与目的：Section 3 第五式，证明标准欧拉 ODE 步本质上就是“用新的时间权重 $t-\Delta t$ 重新线性组合干净后验均值与噪声后验均值”，为 Section 4.4 将干净端替换为 $\mathbf{z}_{0|t}^*$、将噪声端替换为受控 pCN 噪声 $\hat{\boldsymbol{\epsilon}}_{1|t}$ 铺平道路。（2）直觉与符号：$\Delta t \gt 0$ 为当前逆向离散步长，满足 $0\le t-\Delta t \lt t\le 1$。（3）逐步推导：起点为对 Eq. (2) 做一阶前向欧拉近似（由于逆向时间增量是 $-\Delta t$），得 $\mathbf{z}_{t-\Delta t} = \mathbf{z}_t - \Delta t \mathbf{v}_t(\mathbf{z}_t)$；代入 Eq. (4) 即得第一行 $\mathbf{z}_t - \Delta t(\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t] - \mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t])$。再把由 Eq. (3) 取条件期望得到的精确恒等式 $\mathbf{z}_t = (1-t)\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t] + t\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]$ 代入第一行，合并同类项得系数：$\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t]$ 的系数为 $(1-t) + \Delta t = 1 - (t-\Delta t)$，$\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]$ 的系数为 $t - \Delta t$，精确化简为第二行。（4）离散误差条件：第一行到第二行是精确代数恒等式，而第一步欧拉离散引入了 $O(\Delta t^2)$ 局部截断误差；当 $t-\Delta t = 0$（最后一步）时，第二行自然坍缩为 $\mathbf{z}_0 = \mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_{\Delta t}]$。（5）方法衔接：如果直接按 Eq. (6) 仅替换干净端为 $\mathbf{z}_{0|t}^*$ 而不刷新噪声端，路径完全确定且可能放大局部偏差；若把噪声端完全换为独立高斯 $\boldsymbol{\epsilon}$，即得到 Eq. (18)；FlowLPS 折中地用 pCN 刷新后的 $\hat{\boldsymbol{\epsilon}}_{1|t}$ 替换 $\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]$，构成 Algorithm 1 的最终状态更新。（6）边界说明：该等价性依赖整流流的线性插值系数 $t$ 与 $1-t$；对于非线性噪声调度（如一般扩散 SDE），需使用对应的调度权重替换。
+<font color="#ff0000">朗之万+修正统一抽象与 Eq. (7)–(8) 解析：</font> Section 3 第二部分 `Langevin+correction viewpoint.` 将多种后验采样器抽象为“随机朗之万探索 + 确定性修正”的两步分裂迭代：
+$$
+\tilde{\mathbf{z}}^{k+1} = \mathbf{z}^k - \gamma\nabla f(\mathbf{z}^k) + \sqrt{2\gamma}\,\epsilon^k, \qquad \epsilon^k \sim \mathcal{N}(\mathbf{0}, \mathbf{I}) \tag{7}
+$$
+$$
+\mathbf{z}^{k+1} = \mathcal{C}_\gamma(\tilde{\mathbf{z}}^{k+1}) \tag{8}
+$$
+按六步剖析 Eq. (7) 与 Eq. (8)（引用标准框架）：（1）定位与目的：Section 3 第六、七式，为 FlowLPS 的“Phase 1 朗之万探索 + Phase 2 近端修正”设计提供概念源头，并同时澄清本文与经典近端朗之万 MCMC 的目标差异。（2）直觉与符号：$\mathbf{z}^k$ 为第 $k$ 步状态，$\tilde{\mathbf{z}}^{k+1}$ 为朗之万探索后的中间态，$\gamma \gt 0$ 为步长，$f$ 为平滑负对数密度势函数，$\epsilon^k\sim\mathcal{N}(\mathbf{0},\mathbf{I})$ 为独立高斯扰动，$\mathcal{C}_\gamma$ 为确定性修正算子。（3）数学来源与特例：Eq. (7) 来源于过阻尼朗之万随机微分方程（漂移项为 $-\nabla f$，扩散系数为 $\sqrt{2}$）以步长 $\gamma$ 做的欧拉-丸山（Euler-Maruyama）离散化，其不变分布近似正比于 $\exp(-f(\mathbf{z}))$；Eq. (8) 在随机步之后施加确定性校正算子 $\mathcal{C}_\gamma$。按原文所述，取 $\mathcal{C}_\gamma = \mathrm{Id}$（恒等算子）即还原未调整朗之万算法（ULA）；取 $\mathcal{C}_\gamma = \Pi_{\mathcal{C}}$（向凸集投影）即还原投影朗之万算法；取 $\mathcal{C}_\gamma = \mathrm{prox}_{\gamma g}$（对非光滑/约束项 $g$ 的近端映射）即还原近端朗之万类更新。（4）适用条件与差异：经典近端朗之万理论（如 Salim & Richtárik、Ehrhardt et al.、Renaud et al.）通常在全局光滑、对数凹或特定耗散条件下研究 $k\to\infty$ 的渐近后验收敛，且每一步单次朗之万后即接一次近端步；而 FlowLPS 明确声明不追求经典设定下的渐近精确后验收敛，而是将该操作结构迁移至有限逆向步的隐空间流推理中——每个逆向时间步 $t$ 内先连续运行 $N_L$ 步朗之万初始化，再接多步（$N_P$ 步）梯度近似求解近端 MAP 问题。（5）结构作用：该抽象将“探索负责走出固定初值陷阱、修正负责快速拉近约束”的分工提炼出来，直接指导 Section 4 的三阶段架构。（6）边界说明：因 FlowLPS 采用多步连续朗之万接多步连续近端优化，且位于外层流匹配退火循环内部，不能直接套用 Eq. (7)–(8) 对应经典文献的渐近遍历性定理。
+
+## <font color="#ff0000">4.Method</font>
+原文 Section 4（Method）是全篇最核心的技术章节，分四小节完整阐述 FlowLPS 的三阶段单步机制（Section 4.1 面向后验的朗之万初始化、Section 4.2 局部 MAP 风格近端细化、Section 4.4 受控 pCN 风格再加噪）以及解释探索-细化互补分工的局部有限步理论分析（Section 4.3），最后以 [Algorithm1 精读](#algorithm1) 给出端到端伪代码。整体与操作状态机制的直观几何对照见 [Fig2 精读](#fig2)。
+<font color="#ff0000">Section 4.1 Phase 1 面向后验的朗之万初始化（Eq. (9)–(11) 推导）：</font> 在每个逆向时间步 $t$，为避免在整条隐空间流模型上直接计算不可处理的条件后验，FlowLPS 沿用 $\Pi$GDM、DAPS、OT-ODE 等既有工作，对条件干净分布 $p(\mathbf{z}_0\mid\mathbf{z}_t)$ 施加各向同性局部高斯近似（Eq. (9)）：
+$$
+p(\mathbf{z}_0 \mid \mathbf{z}_t) \approx \mathcal{N}(\hat{\mathbf{z}}_{0|t}, s_t^2\mathbf{I}) \tag{9}
+$$
+按六步剖析 Eq. (9)（定义/近似假设）：（1）定位与目的：Section 4.1 第一式，为条件后验提供解析可微的局部先验密度。（2）直觉与符号：均值取自 Eq. (5) 的流模型一步预测 $\hat{\mathbf{z}}_{0|t}$，方差由启发式标量参数 $s_t^2 \gt 0$ 控制（Appendix B.1 设 $s_t^2 = t$，直观含义是时间 $t$ 越大、剩余噪声越高，干净预测的不确定性半径越大）。（3）性质与依据：这是经验高斯替代而非精确分布——真实 $p(\mathbf{z}_0\mid\mathbf{z}_t)$ 在大 $t$ 时呈多模态且沿流形呈各向异性分布。（4）维度与条件：$\hat{\mathbf{z}}_{0|t}\in\mathbb{R}^d$，$s_t^2\mathbf{I}\in\mathbb{R}^{d\times d}$，$s_t^2 \gt 0$（注意当 $t\to 0$ 时若 $s_t^2 = t$ 则 $1/s_t^2\to\infty$，这从另一侧面解释了 Appendix B.1 采用截断时间表避免 $t$ 过小发散的必要性）。（5）用途：直接给出可解析求导的对数先验梯度 $\nabla_{\mathbf{z}_0}\log p(\mathbf{z}_0\mid\mathbf{z}_t) \approx -\frac{\mathbf{z}_0 - \hat{\mathbf{z}}_{0|t}}{s_t^2}$。（6）边界说明：当 $t$ 较大时单峰各向同性高斯会低估真实后验结构，仅作局部先验锚定使用。
+在 Eq. (9) 基础上，原文给出条件后验梯度的贝叶斯分解（Eq. (10)）：
+$$
+\nabla_{\mathbf{z}_0}\log p(\mathbf{z}_0 \mid \mathbf{z}_t, \mathbf{y}) = \nabla_{\mathbf{z}_0}\log p(\mathbf{y} \mid \mathbf{z}_0) + \nabla_{\mathbf{z}_0}\log p(\mathbf{z}_0 \mid \mathbf{z}_t) \tag{10}
+$$
+按六步严谨推导 Eq. (10)：（1）定位与目的：Section 4.1 第二式，构建 Phase 1 朗之万采样所需的漂移向量场。（2）直觉与符号：左端为在给定当前中间态 $\mathbf{z}_t$ 与观测 $\mathbf{y}$ 下关于干净隐变量 $\mathbf{z}_0$ 的对数后验梯度；右端第一项拉向测量一致，第二项拉向模型预测的干净流形局部先验。（3）逐步推导：起点为贝叶斯定理 $p(\mathbf{z}_0\mid\mathbf{z}_t,\mathbf{y}) = \frac{p(\mathbf{y}\mid\mathbf{z}_0,\mathbf{z}_t)p(\mathbf{z}_0\mid\mathbf{z}_t)}{p(\mathbf{y}\mid\mathbf{z}_t)}$；利用前向测量过程的马尔可夫条件独立性——观测 $\mathbf{y}$ 仅由干净信号决定，给定 $\mathbf{z}_0$ 后与加噪中间态 $\mathbf{z}_t$ 条件独立，即 $p(\mathbf{y}\mid\mathbf{z}_0,\mathbf{z}_t) = p(\mathbf{y}\mid\mathbf{z}_0)$（精确等式，详见 Appendix A）；两端取对数得 $\log p(\mathbf{z}_0\mid\mathbf{z}_t,\mathbf{y}) = \log p(\mathbf{y}\mid\mathbf{z}_0) + \log p(\mathbf{z}_0\mid\mathbf{z}_t) - \log p(\mathbf{y}\mid\mathbf{z}_t)$；对 $\mathbf{z}_0$ 求梯度，因 $\log p(\mathbf{y}\mid\mathbf{z}_t)$ 与 $\mathbf{z}_0$ 无关而消失，即得 Eq. (10)。（4）展开形式与可微性条件：在隐空间模型中代入高斯测量似然 $p(\mathbf{y}\mid\mathbf{z}_0)=\mathcal{N}(\mathbf{y};\mathcal{A}(\mathcal{D}(\mathbf{z}_0)), \sigma_n^2\mathbf{I})$ 与局部先验 Eq. (9)，可得具体计算形式 $-\frac{1}{2\sigma_n^2}\nabla_{\mathbf{z}_0}\|\mathbf{y}-\mathcal{A}(\mathcal{D}(\mathbf{z}_0))\|^2 - \frac{1}{s_t^2}(\mathbf{z}_0 - \hat{\mathbf{z}}_{0|t})$；要求 $\mathcal{A}$ 与 VAE 解码器 $\mathcal{D}$ 关于 $\mathbf{z}_0$ 可微，但完全不需要对流主干 $\mathbf{v}_t^\theta$ 反向传播。（5）推理作用：提供每步朗之万迭代的确定性后验漂移方向。（6）边界说明：因 Eq. (9) 为近似分布，实际代入计算的是近似后验得分而非真实边际后验得分。
+基于 Eq. (10)，从模型一步预测 $\hat{\mathbf{z}}_{0|t}^{(0)} = \hat{\mathbf{z}}_{0|t}$ 出发，FlowLPS 运行 $N_L$ 步朗之万更新（Eq. (11)）：
+$$
+\hat{\mathbf{z}}_{0|t}^{(j+1)} = \hat{\mathbf{z}}_{0|t}^{(j)} + \eta_t\nabla_{\hat{\mathbf{z}}_{0|t}^{(j)}}\log p(\hat{\mathbf{z}}_{0|t}^{(j)} \mid \mathbf{z}_t, \mathbf{y}) + \sqrt{2\eta_t}\,\boldsymbol{\epsilon}_j, \qquad \boldsymbol{\epsilon}_j \sim \mathcal{N}(\mathbf{0}, \mathbf{I}) \tag{11}
+$$
+其中 $j = 0, \dots, N_L - 1$。按六步剖析 Eq. (11)（算法更新定义）：（1）定位与目的：Section 4.1 第三式，实现 Phase 1 的核心——在有限步内沿面向后验的方向施加受控随机扰动，为 Phase 2 生成多样且更接近高概率区域的初始化点 $\hat{\mathbf{z}}_{0|t}^{(N_L)}$。（2）直觉与符号：$\eta_t \gt 0$ 为朗之万步长（Appendix B.1 与 Table 4 记作 $\zeta_t = 10^{-4}$），漂移项取正号是因为求的是对数后验的梯度（梯度上升，对应 Eq. (7) 中取 $f = -\log p$ 时的 $-\nabla f$），扩散噪声幅值为 $\sqrt{2\eta_t}$，$\boldsymbol{\epsilon}_j\sim\mathcal{N}(\mathbf{0},\mathbf{I})$（Algorithm 1 中记作 $Z_j$）。（3）与 Eq. (7) 的对应关系：将 Eq. (7) 中的势函数设为 $f(\mathbf{z}) = -\log p(\mathbf{z}\mid\mathbf{z}_t,\mathbf{y})$、步长设为 $\gamma = \eta_t$、修正算子设为 $\mathcal{C}_\gamma = \mathrm{Id}$，立得 Eq. (11)。（4）迭代与资源条件：每一步迭代均需一次 VAE 解码器 $\mathcal{D}$ 的前向与反向传播（以及 $\mathcal{A}$ 的前向/转置运算），因此 $N_L$ 直接计入每逆向步的总更新预算 $N_T = N_L + N_P$。（5）控制行为：当 $N_L$ 适中（主实验取 4–6）时，随机噪声可帮助状态跳出固定初始化点 $\hat{\mathbf{z}}_{0|t}$ 对应的窄平滑局部极小域，而不会因迭代过多而丧失后续细化预算。（6）边界说明：作者明确强调此处不要求 $N_L$ 步 ULA 达到平稳分布，且未加入 Metropolis-Hastings 接受-拒绝校准步骤，故存在离散化偏差与步长敏感性。
+<font color="#ff0000">Section 4.2 Phase 2 局部 MAP 风格近端细化（Proposition 1 / Eq. (12) 推导与 Algorithm 1 细微差异核实）：</font> 有限步朗之万更新虽提供面向后验的探索，但在小 $N_L$ 下难以产出测量高度一致的干净估计。因此 FlowLPS 将条件最大后验（MAP）问题改写为局部近端优化目标，构成 Proposition 1（Eq. (12)）：
+$$
+\mathbf{z}_{0|t}^* = \arg\max_{\mathbf{z}_0} \log p(\mathbf{z}_0 \mid \mathbf{z}_t, \mathbf{y}) = \arg\min_{\mathbf{z}_0} \|\mathbf{y} - \mathcal{A}(\mathbf{z}_0)\|^2 + \frac{\sigma_n^2}{s_t^2}\|\mathbf{z}_0 - \hat{\mathbf{z}}_{0|t}\|^2 \tag{12}
+$$
+按六步严谨推导 Proposition 1（Eq. (12)，对应 Appendix A 完整证明）：（1）定位与目的：Section 4.2 核心命题，将条件后验众数估计等价转化为“测量数据保真项 + 二次近端正则项”的优化目标，使 Phase 2 可以直接用确定性梯度下降快速压低测量残差。（2）直觉与符号：第一项 $\|\mathbf{y}-\mathcal{A}(\mathbf{z}_0)\|^2$ 迫使重建吻合观测，第二项 $\frac{\sigma_n^2}{s_t^2}\|\mathbf{z}_0-\hat{\mathbf{z}}_{0|t}\|^2$ 作为信赖域锚点防止隐变量远离先验支撑区；权衡系数 $\frac{\sigma_n^2}{s_t^2}$ 由测量噪声方差与局部先验方差之比决定——噪声 $\sigma_n$ 越大或逆向后期 $s_t^2 = t$ 越小时，先验锚定权重自动增强。（3）逐步推导：起点为命题的两项显式假设：$p(\mathbf{z}_0\mid\mathbf{z}_t) = \mathcal{N}(\hat{\mathbf{z}}_{0|t}, s_t^2\mathbf{I})$（原文命题叙述中写为 $s_t^2 I$）以及测量噪声 $\mathbf{n}\sim\mathcal{N}(\mathbf{0},\sigma_n^2\mathbf{I})$ 诱导的似然 $p(\mathbf{y}\mid\mathbf{z}_0) = \mathcal{N}(\mathbf{y};\mathcal{A}(\mathbf{z}_0),\sigma_n^2\mathbf{I})$。第一步，由贝叶斯定理与马尔可夫性 $p(\mathbf{y}\mid\mathbf{z}_0,\mathbf{z}_t)=p(\mathbf{y}\mid\mathbf{z}_0)$，得 $p(\mathbf{z}_0\mid\mathbf{z}_t,\mathbf{y}) = \frac{p(\mathbf{y}\mid\mathbf{z}_0)p(\mathbf{z}_0\mid\mathbf{z}_t)}{p(\mathbf{y}\mid\mathbf{z}_t)} \propto p(\mathbf{y}\mid\mathbf{z}_0)p(\mathbf{z}_0\mid\mathbf{z}_t)$（精确比例，比例因子与 $\mathbf{z}_0$ 无关）。第二步，两端取对数并舍去与 $\mathbf{z}_0$ 无关的高斯归一化常数及 $-\log p(\mathbf{y}\mid\mathbf{z}_t)$，将 $\arg\max_{\mathbf{z}_0}\log p(\mathbf{z}_0\mid\mathbf{z}_t,\mathbf{y})$ 等价改写为 $\arg\max_{\mathbf{z}_0}\left(-\frac{\|\mathbf{y}-\mathcal{A}(\mathbf{z}_0)\|^2}{2\sigma_n^2} - \frac{\|\mathbf{z}_0-\hat{\mathbf{z}}_{0|t}\|^2}{2s_t^2}\right)$（精确等价）。第三步，将目标函数乘以负常数 $-2\sigma_n^2 \lt 0$，极大化转为极小化且最优解集不变，精确得到 $\arg\min_{\mathbf{z}_0} \|\mathbf{y}-\mathcal{A}(\mathbf{z}_0)\|^2 + \frac{\sigma_n^2}{s_t^2}\|\mathbf{z}_0-\hat{\mathbf{z}}_{0|t}\|^2$。（4）维度、假设与关键实现核实：推导要求 $\sigma_n \gt 0$、$s_t \gt 0$ 且精确满足高斯假设；此处须重点指出正文 Eq. (12) 与 Algorithm 1 第 11 行（后文独立记作 `Alg1_Prox`）之间的两处实质差异：第一，Eq. (12) 省略了隐空间解码器 $\mathcal{D}$，而 Algorithm 1 显式写为 $\mathcal{A}(\mathcal{D}(\mathbf{z}))$；第二，Eq. (12) 的二次正则中心是原始模型预测 $\hat{\mathbf{z}}_{0|t}$，且 Section 4.2 正文文字称“以 $\hat{\mathbf{z}}_{0|t}^{(N_L)}$ 为初值优化该目标”，但在 Algorithm 1 第 11 行中，不仅初始值设为 $\mathbf{z}\leftarrow\hat{\mathbf{z}}_{0|t}^{(N_L)}$，连二次近端正则中心本身也替换为了朗之万更新后的点 $\hat{\mathbf{z}}_{0|t}^{(N_L)}$：
+$$
+\mathbf{z}_{0|t}^* \leftarrow \arg\min_{\mathbf{z}} \|\mathbf{y} - \mathcal{A}(\mathcal{D}(\mathbf{z}))\|^2 + \frac{\sigma_n^2}{s_t^2}\|\mathbf{z} - \hat{\mathbf{z}}_{0|t}^{(N_L)}\|^2
+$$
+这一中心替换在工程上意义重大：若仍以原始 $\hat{\mathbf{z}}_{0|t}$ 为正则中心，近端项会把朗之万探索出的偏置重新拉回原模型预测附近；改为以 $\hat{\mathbf{z}}_{0|t}^{(N_L)}$ 为中心则真正实现了“以朗之万输出为锚点的局部近端映射 $\mathrm{prox}$”，与 Section 3 的 Eq. (8) 精神吻合，但这也意味着实际 Phase 2 最小化的目标函数与 Phase 1 采样的目标函数在正则中心上不再完全相同。（5）操作状态插值意义：按原文指出，令 $N_P = 0$（去掉近端阶段）退化为类似 DAPS 的采样主导求解器，令 $N_L = 0$（去掉朗之万阶段）退化为类似 Flower 的细化主导求解器，FlowLPS 借由 $(N_L, N_P)$ 分配在两者间连续插值。（6）边界说明：实际执行中并非精确求解非凸 $\arg\min$，而是用有限 $N_P$ 步 SGD（带步进学习率衰减，Appendix B.1）近似下降，仅保证局部测量残差改善。
+<font color="#ff0000">Section 4.3 局部有限步理论分析（Section 4.3 无编号公式第 1 项、Proposition 2 Eq. (13)–(15) 与 Lemma 1 Eq. (16)–(17) 完整推导）：</font> 作者先明确界定本节理论的适用范围——它是局部的、解释性的“吸引盆内（within-basin）收敛集中度分析”，关注的是“朗之万阶段已经将状态送入一个良好局部吸引盆之后，为何切换为确定性近端细化能比继续跑朗之万更快集中到局部极小点”，而不声称证明全局吸引盆选择。为此原文先给出段内无编号定义式（Section 4.3 无编号公式第 1 项）：
+$$
+\Phi(\mathbf{z}_0) := -\log p(\mathbf{z}_0 \mid \mathbf{z}_t, \mathbf{y})
+$$
+按六步剖析该定义式：（1）定位与目的：Section 4.3 开篇，为确定性梯度细化与未调整朗之万算法（ULA）建立共同的局部目标函数。（2）直觉与符号：$\Phi(\mathbf{z}_0)$ 为负对数条件后验势函数；最大化条件后验即等价于最小化 $\Phi$。（3）与 Eq. (12) 的精确关系：在 Section 4.1 局部高斯近似 Eq. (9) 与高斯测量似然下，$\Phi(\mathbf{z}_0) = \frac{1}{2\sigma_n^2}\left(\|\mathbf{y}-\mathcal{A}(\mathbf{z}_0)\|^2 + \frac{\sigma_n^2}{s_t^2}\|\mathbf{z}_0-\hat{\mathbf{z}}_{0|t}\|^2\right) + \text{常数}$，故与 Eq. (12) 目标函数仅差加性常数与正缩放因子 $\frac{1}{2\sigma_n^2}$。（4）条件与细微缺口：此等价关系严格对应 Eq. (12)（以 $\hat{\mathbf{z}}_{0|t}$ 为中心），未计入 Algorithm 1 第 11 行将中心改为 $\hat{\mathbf{z}}_{0|t}^{(N_L)}$ 所带来的势函数微移，且本节对确定性细化与 ULA 采用统一标量步长 $\tau$ 进行同口径对比。（5）用途：作为 Proposition 2 与 Lemma 1 的共同分析对象。（6）边界说明：实际隐空间中因 VAE 解码器 $\mathcal{D}$ 非线性，$\Phi$ 全局高度非凸，故下文仅在某个局部极小点 $\mathbf{z}_B^\star$ 的凸邻域 $\Omega_B$ 内分析。
+下面按六步严谨推导 **Proposition 2** 及其推论（Eq. (13)–(15)，并核对 Appendix A 的完整证明链）：设 $\Phi$ 在局部极小点 $\mathbf{z}_B^\star$ 的凸邻域 $\Omega_B$ 上二阶可微，并满足局部强凸与局部光滑条件（Eq. (13)）：
+$$
+\mu\mathbf{I} \preceq \nabla^2\Phi(\mathbf{z}) \preceq L\mathbf{I}, \qquad \forall \mathbf{z}\in\Omega_B \tag{13}
+$$
+其中 $0 \lt \mu \le L$。记 $R_N$ 为步长满足 $0 \lt \tau \le \frac{1}{L}$ 的 $N$ 步梯度细化映射，并假设全部迭代点保持在 $\Omega_B$ 内。则令 $q = 1 - \tau\mu \lt 1$，有几何收缩界（Eq. (14)）：
+$$
+\|R_N(\mathbf{z}) - \mathbf{z}_B^\star\| \le q^N \|\mathbf{z} - \mathbf{z}_B^\star\| \tag{14}
+$$
+进而对任意满足 $B_{r/q^N} \subset \Omega_B$ 的闭球 $B_r = \{\mathbf{z} : \|\mathbf{z} - \mathbf{z}_B^\star\| \le r\}$，有前像扩张包含关系（Eq. (15)）：
+$$
+B_{r/q^N} \subseteq R_N^{-1}(B_r) \tag{15}
+$$
+对 Eq. (13)–(15) 逐式完成六步推导：（1）定位与目的：Section 4.3 Proposition 2 及其推论，定量刻画 $N$ 步确定性近端梯度细化的指数级局部收缩能力与“有效细化前捕获区域”的放大倍数 $q^{-N}$。（2）直觉与符号：Eq. (13) 中的 $\mu\mathbf{I}\preceq\nabla^2\Phi(\mathbf{z})\preceq L\mathbf{I}$ 表示黑塞矩阵在 $\Omega_B$ 内全部特征值落在 $[\mu, L]$，几何上意味着该局部盆地既不过平（保证至少 $\mu$ 曲率拉回极小点）也不过陡（保证步长 $\tau\le 1/L$ 不致震荡发散）；$R_N$ 为单步梯度算子复合 $N$ 次；$B_r$ 为围绕局部极小点半径为 $r$ 的目标高精度邻域，$R_N^{-1}(B_r)$ 为经 $N$ 步细化后能落入 $B_r$ 的所有初始点集合。（3）完整逐步推导（核对 Appendix A Eq. (20)–(26)）：定义单步梯度映射 $T(\mathbf{z}) = \mathbf{z} - \tau\nabla\Phi(\mathbf{z})$（Appendix A 记号），于是 $R_N$ 即 $T$ 的 $N$ 重复合。因 $\mathbf{z}_B^\star$ 是 $\Omega_B$ 内点局部极小点且 $\Phi$ 二阶可微，必有驻点条件 $\nabla\Phi(\mathbf{z}_B^\star) = \mathbf{0}$。对任意 $\mathbf{z}\in\Omega_B$，因 $\Omega_B$ 是凸集，连接 $\mathbf{z}_B^\star$ 与 $\mathbf{z}$ 的整条线段 $\mathbf{z}_B^\star + s(\mathbf{z}-\mathbf{z}_B^\star)$（$s\in[0,1]$）均包含于 $\Omega_B$ 内；由向量微积分基本定理（Appendix A Eq. (22)–(23)）精确写出：
+$$
+\begin{aligned}
+T(\mathbf{z}) - \mathbf{z}_B^\star &= \mathbf{z} - \mathbf{z}_B^\star - \tau\big(\nabla\Phi(\mathbf{z}) - \nabla\Phi(\mathbf{z}_B^\star)\big) \\
+&= \left[\mathbf{I} - \tau\int_0^1 \nabla^2\Phi\big(\mathbf{z}_B^\star + s(\mathbf{z} - \mathbf{z}_B^\star)\big)\,ds\right](\mathbf{z} - \mathbf{z}_B^\star)
 \end{aligned}
 $$
-   看这最终形态（式 6）：往回走一步 Euler，本质上就是把“当前预测的干净图”和“当前预测的噪声”按新时间 $t-\Delta t$ 重新按比例混合！这就为 FlowLPS 打开了一扇极清爽的大门——只要把这里的干净端 $\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t]$ 替换成经观测精修后的 $\mathbf{z}_{0\mid t}^*$，再把噪声端 $\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]$ 做一次受控刷新，就能丝滑推进整条条件生成轨迹。
+由 Eq. (13) 对每个 $s\in[0,1]$ 均有 $\mu\mathbf{I}\preceq\nabla^2\Phi(\mathbf{z}_B^\star+s(\mathbf{z}-\mathbf{z}_B^\star))\preceq L\mathbf{I}$，对 $s\in[0,1]$ 积分保持半正定序，故积分平均黑塞矩阵为对称矩阵且其特征值全位于 $[\mu, L]$。因为 $0 \lt \tau \le 1/L$，方括号内对称矩阵的特征值全位于 $[1 - \tau L, 1 - \tau\mu]$，而 $1 - \tau L \ge 0$ 且 $1 - \tau\mu \lt 1$，因此该对称矩阵的谱范数（欧氏算子范数）精确不超过 $q = 1 - \tau\mu \in [0, 1)$。由算子范数次相容性立得单步收缩 $\|T(\mathbf{z}) - \mathbf{z}_B^\star\| \le q\|\mathbf{z} - \mathbf{z}_B^\star\|$（精确不等式）。由于命题假设全部迭代保持在 $\Omega_B$ 内，递归应用 $N$ 次即得 Eq. (14)：$\|R_N(\mathbf{z}) - \mathbf{z}_B^\star\| \le q^N\|\mathbf{z} - \mathbf{z}_B^\star\|$。接着推导 Eq. (15)：任取 $\mathbf{z}\in B_{r/q^N}$，由球定义有 $\|\mathbf{z}-\mathbf{z}_B^\star\| \le r/q^N$；又因前提 $B_{r/q^N}\subset\Omega_B$，且由单步收缩可知每一步迭代距离局部极小点按因子 $q \lt 1$ 单调不增，从而所有中间迭代自动留在 $B_{r/q^N}\subset\Omega_B$ 内（这是比一般点更强的自保持性，讲解者补充核验）；代入 Eq. (14) 得 $\|R_N(\mathbf{z})-\mathbf{z}_B^\star\| \le q^N(r/q^N) = r$，即 $R_N(\mathbf{z})\in B_r$，等价于 $\mathbf{z}\in R_N^{-1}(B_r)$，证毕 $B_{r/q^N}\subseteq R_N^{-1}(B_r)$。（4）维度与隐含条件核查：需要 $\mathbf{z}_B^\star$ 为 $\Omega_B$ 的内点（保证 $\nabla\Phi(\mathbf{z}_B^\star)=\mathbf{0}$）；对 Eq. (14) 成立的 $B_{r/q^N}\subset\Omega_B$ 条件表明放大倍数 $q^{-N}$ 不能超过凸强凸邻域 $\Omega_B$ 的几何半径边界。（5）理论作用：表明 Phase 1 朗之万初始化不必精确落入目标极小邻域 $B_r$，只需落入半径放大 $q^{-N}$ 倍的宽广捕获球 $B_{r/q^N}$ 内，Phase 2 的 $N$ 步近端细化即可指数级压缩误差将其拉进 $B_r$。（6）证据边界：该界依赖精确梯度与常数步长 $\tau\le 1/L$，而实际隐空间中 $\mu, L$ 未知且未实测，细化使用的是带衰减学习率的 SGD 近似。
+接下来按六步严谨推导 **Lemma 1**（Eq. (16)–(17)，核对 Appendix A Eq. (27)–(33)）：在 Proposition 2 相同局部强凸光滑假设下，考虑同样步长 $\tau$ 的未调整朗之万更新（Eq. (16)）：
+$$
+\mathbf{z}_{k+1} = \mathbf{z}_k - \tau\nabla\Phi(\mathbf{z}_k) + \sqrt{2\tau}\boldsymbol{\xi}_k, \qquad \boldsymbol{\xi}_k \sim \mathcal{N}(\mathbf{0}, \mathbf{I}_d) \tag{16}
+$$
+假设迭代序列保持在 $\Omega_B$ 内，则 $N$ 步后的期望平方误差满足（Eq. (17)）：
+$$
+\mathbb{E}\|\mathbf{z}_N - \mathbf{z}_B^\star\|^2 \le q^{2N}\|\mathbf{z}_0 - \mathbf{z}_B^\star\|^2 + 2\tau d\,\frac{1-q^{2N}}{1-q^2}, \qquad q = 1 - \tau\mu \tag{17}
+$$
+对 Eq. (16)–(17) 逐式完成六步推导：（1）定位与目的：Section 4.3 Lemma 1，与 Proposition 2 形成同条件对照，定量解释为何在有限步内继续跑纯朗之万采样会受到加性方差下界拖累而保持弥散（diffuse）。（2）直觉与符号：Eq. (16) 与 Phase 1 Eq. (11) 同构（$\Phi=-\log p$ 使 $-\nabla\Phi=+\nabla\log p$），$\boldsymbol{\xi}_k\sim\mathcal{N}(\mathbf{0},\mathbf{I}_d)$ 为 $d$ 维独立标准高斯噪声；Eq. (17) 右端第一项 $q^{2N}\|\mathbf{z}_0-\mathbf{z}_B^\star\|^2$ 是与确定性细化完全相同的漂移指数收缩项，第二项 $2\tau d\frac{1-q^{2N}}{1-q^2}$ 是由每步注入随机噪声累积产生的不可消除方差项。（3）完整逐步推导（核对 Appendix A Eq. (27)–(33)）：沿用单步梯度映射 $T(\mathbf{z})=\mathbf{z}-\tau\nabla\Phi(\mathbf{z})$，由 Proposition 2 已知 $\|T(\mathbf{z})-\mathbf{z}_B^\star\|\le q\|\mathbf{z}-\mathbf{z}_B^\star\|$。由 Eq. (16) 减去 $\mathbf{z}_B^\star$ 得 $\mathbf{z}_{k+1}-\mathbf{z}_B^\star = (T(\mathbf{z}_k)-\mathbf{z}_B^\star) + \sqrt{2\tau}\boldsymbol{\xi}_k$。两端取欧氏范数平方并展开得 $\|\mathbf{z}_{k+1}-\mathbf{z}_B^\star\|^2 = \|T(\mathbf{z}_k)-\mathbf{z}_B^\star\|^2 + 2\sqrt{2\tau}\langle T(\mathbf{z}_k)-\mathbf{z}_B^\star, \boldsymbol{\xi}_k\rangle + 2\tau\|\boldsymbol{\xi}_k\|^2$。给定 $\mathbf{z}_k$ 取条件期望，因 $\boldsymbol{\xi}_k\sim\mathcal{N}(\mathbf{0},\mathbf{I}_d)$ 独立于 $\mathbf{z}_k$ 且满足 $\mathbb{E}[\boldsymbol{\xi}_k]=\mathbf{0}$、$\mathbb{E}\|\boldsymbol{\xi}_k\|^2 = d$，交叉内积项的条件期望精确为零，立得：
+$$
+\mathbb{E}\big[\|\mathbf{z}_{k+1} - \mathbf{z}_B^\star\|^2 \mid \mathbf{z}_k\big] = \|T(\mathbf{z}_k) - \mathbf{z}_B^\star\|^2 + 2\tau d \le q^2\|\mathbf{z}_k - \mathbf{z}_B^\star\|^2 + 2\tau d
+$$
+再由全期望公式对 $\mathbf{z}_k$ 取期望，令 $a_k = \mathbb{E}\|\mathbf{z}_k-\mathbf{z}_B^\star\|^2$（Appendix A 记号），得一阶线性递推不等式 $a_{k+1} \le q^2 a_k + 2\tau d$。递归展开 $N$ 步（因 $q^2\ge 0$ 保持不等号方向）得 $a_N \le q^{2N}a_0 + 2\tau d\sum_{\ell=0}^{N-1}q^{2\ell}$；利用 $0\le q \lt 1$ 的等比数列求和公式 $\sum_{\ell=0}^{N-1}q^{2\ell} = \frac{1-q^{2N}}{1-q^2}$，精确证得 Eq. (17)（若初始点 $\mathbf{z}_0$ 确定，则 $a_0 = \|\mathbf{z}_0-\mathbf{z}_B^\star\|^2$）。（4）关键假设与维度缩放核查：证明严格依赖“全部 ULA 迭代停留在 $\Omega_B$ 内”的假设，但高斯噪声 $\boldsymbol{\xi}_k$ 支撑集无界，严格而言在有限半径 $\Omega_B$ 上存在正概率逃逸（因此该假设属于理想化局部盆地模型）；此外当 $N\to\infty$ 时，方差项趋近非零稳态噪声底 $\frac{2\tau d}{1-q^2} = \frac{2\tau d}{\tau\mu(2-\tau\mu)} \approx \frac{d}{\mu}$，随隐空间维度 $d$ 线性增长，而在高维潜变量空间中 $d$ 很大（例如 SD3 对应 $768\times 768$ 图像的 16 通道 $96\times 96$ 潜张量维度超 $10^5$），凸显纯 ULA 难以在有限步聚焦到尖锐解。（5）对 $N_L$ 预算分配的理论指导：合并 Proposition 2 与 Lemma 1，作者推演出受 $N_L$ 控制的定性权衡——$N_L$ 过小使细化被锁死在原始预测初值附近，$N_L$ 过大则使总预算 $N_T$ 中留给近端细化的步数不足且受 ULA 方差项拖累；该定性预言将在 Section 5.3.1 的 [Fig5 精读](#fig5)、[Fig4 精读](#fig4) 及 Appendix C.1 中接受实证检验。（6）证据边界：Eq. (17) 给出的是期望平方误差上界而非下界；理论上上界更大并不严格等价于实际误差必然更大，只是直观揭示了随机注入项对局部收缩的持续扰动机制。
+<font color="#ff0000">Section 4.4 受控 pCN 风格再加噪与多样性（Eq. (18)–(19) 及 Algorithm 1 离散式解析）：</font> 得到局部测量一致的干净隐变量估计 $\mathbf{z}_{0|t}^*$ 后，需推进到下一更低噪声时刻 $t-\Delta t$。标准随机再加噪做法直接采样全新独立标准高斯噪声（Eq. (18)）：
+$$
+\mathbf{z}_{t-\Delta t} = \big(1 - (t-\Delta t)\big)\mathbf{z}_{0|t}^* + (t-\Delta t)\boldsymbol{\epsilon}, \qquad \boldsymbol{\epsilon}\sim\mathcal{N}(\mathbf{0}, \mathbf{I}) \tag{18}
+$$
+按六步剖析 Eq. (18)（引用常见做法）：（1）定位与目的：Section 4.4 第一式，作为对照基线说明直接用独立高斯噪声推进逆向步的常规做法。（2）直觉与符号：该式把 Eq. (6) 欧拉步中的干净端 $\mathbb{E}[\mathbf{z}_0\mid\mathbf{z}_t]$ 替换为细化结果 $\mathbf{z}_{0|t}^*$，把噪声端 $\mathbb{E}[\mathbf{z}_1\mid\mathbf{z}_t]$ 替换为全新独立噪声 $\boldsymbol{\epsilon}\sim\mathcal{N}(\mathbf{0},\mathbf{I})$。（3）来源：对应整流流前向插值 Eq. (3) 在 $t-\Delta t$ 时刻的独立重采样，完全抹去了上一步预测噪声 $\hat{\mathbf{z}}_{1|t}$ 携带的轨迹方向信息。（4）边界条件：当 $t-\Delta t = 0$ 时 $\mathbf{z}_0 = \mathbf{z}_{0|t}^*$。（5）缺点：在有限步预算下，每步重抽全新独立噪声会削弱轨迹连贯性，Section 5.3.2 的 [Table2 精读](#table2)（对应 $\rho_t = 0$ 行）与 [Table3 精读](#table3) 显示此做法虽可能略微抬高 PSNR，但 FID/LPIPS 显著劣化。（6）衔接：引出本文的受控 pCN 风格刷新。
+为在“引入随机刷新以稳定轨迹”与“保留模型预测噪声中的结构连贯性”之间折中，FlowLPS 引入预条件 Crank-Nicolson（pCN）风格的噪声更新（Eq. (19)）：
+$$
+\hat{\mathbf{z}}_{1|t}^{(i+1)} = \rho_t\hat{\mathbf{z}}_{1|t}^{(i)} + \sqrt{1 - \rho_t^2}\,\boldsymbol{\epsilon}, \qquad \boldsymbol{\epsilon}\sim\mathcal{N}(\mathbf{0}, \mathbf{I}) \tag{19}
+$$
+按六步剖析 Eq. (19)（设计更新式）：（1）定位与目的：Section 4.4 第二式，以方差保持的线性混合对噪声分量做可控随机刷新，随后代入 Eq. (18) 的噪声槽位推进轨迹。（2）直觉与符号：$\hat{\mathbf{z}}_{1|t}^{(i)}$ 为第 $i$ 步噪声状态，$\rho_t\in[0,1]$ 为随时间变化的混合系数（控制旧噪声方向保留比例），$\sqrt{1-\rho_t^2}$ 控制全新独立高斯噪声 $\boldsymbol{\epsilon}$ 的注入比例。（3）数学性质与推导：若理想前提 $\hat{\mathbf{z}}_{1|t}^{(i)}\sim\mathcal{N}(\mathbf{0},\mathbf{I})$ 成立且与 $\boldsymbol{\epsilon}$ 独立，因两者均为零均值高斯且协方差满足 $\rho_t^2\mathbf{I} + (1-\rho_t^2)\mathbf{I} = \mathbf{I}$，故 $\hat{\mathbf{z}}_{1|t}^{(i+1)}\sim\mathcal{N}(\mathbf{0},\mathbf{I})$ 精确保持标准正态边缘分布；在 Appendix C.3.1 Eq. (34) 中作者进一步验证该高斯提议核对标准正态目标的 Metropolis-Hastings 接受率恒为 $1$。（4）实用初始化权衡与调度核查：作者坦承实践中有意牺牲精确标准正态边缘保持性以换取轨迹连贯性——将刷新起点设为模型预测噪声 $\hat{\mathbf{z}}_{1|t}^{(0)} = \hat{\mathbf{z}}_{1|t} = \mathbf{z}_t + (1-t)\mathbf{v}_t(\mathbf{z}_t)$（它依赖于 $\mathbf{z}_t$，边缘并非精确 $\mathcal{N}(\mathbf{0},\mathbf{I})$），并默认仅执行单步 pCN 更新，混合系数取自适应调度 $\rho_t = \sqrt{1-t}$。检视时间边界行为：在逆向早期（$t\to 1$，不确定性高），$\rho_t\to 0$、$\sqrt{1-\rho_t^2}=\sqrt{t}\to 1$，注入更多新鲜随机性以辅助全局探索；在逆向后期（$t\to 0$，结构定型），$\rho_t\to 1$、$\sqrt{1-\rho_t^2}\to 0$，高度保留模型预测噪声方向以保护高频细节与语义连续性（见 [Table2 精读](#table2) 与 Appendix C.3.2 Fig. 10）。（5）与 Algorithm 1 第 6 行、第 12 行的精确核对（记作 `Alg1_pCN` 与 `Alg1_Prox` 后半步）：在 Algorithm 1 第 6 行中，单步 pCN 更新具体写为：
+$$
+\hat{\boldsymbol{\epsilon}}_{1|t} \leftarrow \sqrt{1 - (t-\Delta t)}\,\hat{\mathbf{z}}_{1|t} + \sqrt{t - \Delta t}\,\boldsymbol{\epsilon}, \qquad \boldsymbol{\epsilon}\sim\mathcal{N}(\mathbf{0}, \mathbf{I})
+$$
+并随后在第 12 行执行仿射流推进 $\mathbf{z}_{t-\Delta t} \leftarrow \big(1 - (t-\Delta t)\big)\mathbf{z}_{0|t}^* + (t-\Delta t)\hat{\boldsymbol{\epsilon}}_{1|t}$。核对可见：Algorithm 1 将混合系数计算在目标下一时刻 $t-\Delta t$ 上（即用 $\sqrt{1-(t-\Delta t)}$ 而非正文文字所写的 $\sqrt{1-t}$），当 $t-\Delta t = 0$ 时 $\sqrt{t-\Delta t}=0$ 且整个噪声项系数 $(t-\Delta t)=0$，保证了离散终点边界的平滑一致性；其细节在 [Algorithm1 精读](#algorithm1) 中逐行展开。（6）多样性机制与边界：Section 4.4 末尾 `Diversity.` 段指出，尽管 Phase 2 的近端细化会对单条轨迹局部收束，但 FlowLPS 通过 Phase 1 朗之万初始化与 Phase 3 pCN 再加噪两个独立随机源，使不同随机种子可落入不同局部测量一致解，从而保持解空间多样性而非坍缩为确定性单解（定量与定性证据在 Appendix D.2 Table 13 与 Fig. 12 中给出）。
+至此，正文全部非实验核心章节（Section 1–4，及 First Time 已精读的 Section 6 Conclusion）已按原序完成五步精读与公式推导；下一节集中按原文出现顺序对正文全部 8 项图表（含实验章）展开六步详解，随后集中完成 Algorithm 1 五步逐行详解，再进入实验章剩余内容与全部附录精读。
 
-## 6.Langevin+correction viewpoint
-对应原文 Section 3 的同名部分。在进入 FlowLPS 具体公式前，作者先给出一个统摄全局的二步算子抽象——“先朗之万随机走一步，再加一个确定性校正算子”：
-1. 朗之万随机探索步——公式（7）：
-$$
-\tilde{\mathbf{z}}^{k+1}=\mathbf{z}^k-\gamma\nabla f(\mathbf{z}^k)+\sqrt{2\gamma}\,\epsilon^k,
-\qquad
-\epsilon^k\sim\mathcal{N}(\mathbf{0},\mathbf{I}).
-$$
-   其中 $f$ 是势函数（对应负对数目标密度），$\gamma>0$ 是离散步长，$k$ 是迭代编号。负梯度 $-\gamma\nabla f(\mathbf{z}^k)$ 把点往低势能（高概率密度）拉，随机项 $\sqrt{2\gamma}\,\epsilon^k$ 注入协方差为 $2\gamma\mathbf{I}$ 的布朗扰动防止卡死在局部极小，这正是经典未调整朗之万算法（ULA）的离散形式。
-2. 确定性校正步——公式（8）：
-$$
-\mathbf{z}^{k+1}=\mathcal{C}_\gamma(\tilde{\mathbf{z}}^{k+1}).
-$$
-   换上不同的校正算子 $\mathcal{C}_\gamma$，就能统领一整族经典采样算法：
-   - $\mathcal{C}_\gamma=\mathrm{Id}$（恒等映射）：探索完原样不动，退化为普通 ULA；
-   - $\mathcal{C}_\gamma=\Pi_{\mathcal{C}}$（投影算子）：把跑出可行域的点投影回约束集合，对应投影朗之万（Projected Langevin）；
-   - $\mathcal{C}_\gamma=\operatorname{prox}_{\gamma g}$（近端算子）：把随机点 $\tilde{\mathbf{z}}^{k+1}$ 当作局部锚点，求解带距离惩罚的局部优化问题，对应近端朗之万（Proximal Langevin）。按近端算子的标准定义展开即为：
-$$
-\operatorname{prox}_{\gamma g}(\tilde{\mathbf{z}}^{k+1})
-=\arg\min_{\mathbf{z}}\left\{g(\mathbf{z})+\frac{1}{2\gamma}\|\mathbf{z}-\tilde{\mathbf{z}}^{k+1}\|^2\right\}.
-$$
-作者把定位说得很直白：经典的近端朗之万理论追求的是无限步后的渐近后验收敛，而 FlowLPS 借用的是这套“探索 → 校正”的实战骨架，服务于潜空间流模型的有限步推理——先用少量 Langevin 步找到好起点，再用近端优化快速集中出清晰且贴合观测的图像。
-
-## <font color="#ff0000">7.Method</font>
-对应原文 Section 4 总述。FlowLPS 全程冻结预训练速度场网络 $\mathbf{v}_t^\theta$ 和 VAE 解码器 $\mathcal{D}$，不做任何模型微调。在每个逆向时间步 $t$ 里，它沿着清晰的三步接力推进：
-1. 端点拆解：调用一次预训练速度模型 $\mathbf{v}_t^\theta(\mathbf{z}_t)$，用式（5）同时抠出干净潜预测 $\hat{\mathbf{z}}_{0\mid t}$ 和噪声预测 $\hat{\mathbf{z}}_{1\mid t}$。
-2. Phase 1 + Phase 2（精修干净端）：从 $\hat{\mathbf{z}}_{0\mid t}$ 出发，先跑 $N_L$ 步后验引导的 Langevin 更新得到随机起点 $\hat{\mathbf{z}}_{0\mid t}^{(N_L)}$，再从这个起点跑 $N_P$ 步局部 MAP 风格近端细化得到测量一致的干净估计 $\mathbf{z}_{0\mid t}^*$。
-3. Phase 3（刷新噪声端并前进）：用单步受控 pCN 风格更新把模型预测噪声 $\hat{\mathbf{z}}_{1\mid t}$ 与独立高斯噪声 $\boldsymbol{\epsilon}$ 按 $\rho_t$ 混合，再把精修好的 $\mathbf{z}_{0\mid t}^*$ 和刷新后的噪声端按式（6）的仿射权重拼成下一时刻状态 $\mathbf{z}_{t-\Delta t}$。
-下面用 Mermaid 流程图把完整的数据流画清（省略具体截断时间数组、CFG 负向提示词与 SGD 学习率衰减细节；图中并行画出了 pCN 刷新分支与干净端精修分支的真实数据依赖，这与 Algorithm 1 把 pCN 提前放在 Langevin 循环之前的写法完全一致）：
-```mermaid
-flowchart TD
-    A["输入: 观测 y, 退化算子 A, 冻结解码器 D, 冻结速度网络 v_t^θ"] --> B["初始化纯高斯潜状态 z_1 ~ N(0, I)"]
-    B --> C["当前时间步 t: 调一次速度网络 v_t = v_t^θ(z_t)"]
-    C --> D["式 (5) 拆解端点: 干净预测 ẑ_0|t 与噪声预测 ẑ_1|t"]
-    D --> E["Phase 1: 从 ẑ_0|t 出发跑 N_L 步 Langevin 探索得 ẑ_0|t^(N_L)"]
-    A --> E
-    E --> F["Phase 2: 以 ẑ_0|t^(N_L) 为起点跑 N_P 步局部近端优化得 z*_0|t"]
-    A --> F
-    D --> G["Phase 3: 单步 pCN 混合 ẑ_1|t 与新鲜高斯噪声 ε 得刷新噪声 ε̂_1|t"]
-    F --> H["仿射组合推进到下一时刻 z_(t-Δt) = (1-(t-Δt)) z*_0|t + (t-Δt) ε̂_1|t"]
-    G --> H
-    H --> I{"到达截断时间网格终点?"}
-    I -->|"否, 时间 t 递减"| C
-    I -->|"是"| J["解码最终精修潜变量 D(z*_0|t) 输出重建图像"]
-```
-算法全貌对比见 [Fig2 精读](#fig2)，完整逐行伪代码见 [Algorithm1 精读](#algorithm1)。接下来第 8–11 节把每个模块和公式逐一讲透。
-
-## <font color="#ff0000">8.Phase 1: Posterior-Oriented Langevin Initialization</font>
-对应原文 Section 4.1。这一步的任务很纯粹：别直接拿着流模型猜出来的粗糙起点 $\hat{\mathbf{z}}_{0\mid t}$ 死磕优化，先用几步带观测指引的 Langevin 随机更新在附近“晃一晃”，把它送进更有希望的局部吸引域。
-1. 条件干净先验的局部高斯近似——公式（9）：
-   给定当前带噪状态 $\mathbf{z}_t$，真实的干净潜变量条件分布 $p(\mathbf{z}_0\mid\mathbf{z}_t)$ 往往是多峰且复杂的，没法直接写解析式。沿用 $\Pi$GDM、DAPS 等经典做法，作者用围绕当前干净均值预测 $\hat{\mathbf{z}}_{0\mid t}$ 的各向同性高斯分布来近似它：
-$$
-p(\mathbf{z}_0\mid\mathbf{z}_t)\approx\mathcal{N}(\hat{\mathbf{z}}_{0\mid t},s_t^2\mathbf{I}),
-$$
-   其中方差 $s_t^2$ 启发式设定（Appendix B.1 简单而直接地取 $s_t^2=t$：早期噪声大时容许干净估计在更宽的范围里活动，后期靠近成图时收紧在 $\hat{\mathbf{z}}_{0\mid t}$ 周围）。
-2. 条件后验梯度分解——公式（10）：
-   想在给定当前状态 $\mathbf{z}_t$ 和观测 $\mathbf{y}$ 的条件下采样干净潜变量 $\mathbf{z}_0$，利用贝叶斯定理和马尔可夫条件独立性（一旦真实干净图 $\mathbf{z}_0$ 确定，观测 $\mathbf{y}$ 就只取决于 $\mathbf{z}_0$ 而不再额外依赖带噪状态 $\mathbf{z}_t$，即 $p(\mathbf{y}\mid\mathbf{z}_0,\mathbf{z}_t)=p(\mathbf{y}\mid\mathbf{z}_0)$）：
-$$
-p(\mathbf{z}_0\mid\mathbf{z}_t,\mathbf{y})
-=\frac{p(\mathbf{y}\mid\mathbf{z}_0,\mathbf{z}_t)p(\mathbf{z}_0\mid\mathbf{z}_t)}{p(\mathbf{y}\mid\mathbf{z}_t)}
-\propto p(\mathbf{y}\mid\mathbf{z}_0)p(\mathbf{z}_0\mid\mathbf{z}_t).
-$$
-   两边取对数再对 $\mathbf{z}_0$ 求梯度，去掉与 $\mathbf{z}_0$ 无关的归一化项 $\log p(\mathbf{y}\mid\mathbf{z}_t)$，得到式（10）：
-$$
-\nabla_{\mathbf{z}_0}\log p(\mathbf{z}_0\mid\mathbf{z}_t,\mathbf{y})
-=\nabla_{\mathbf{z}_0}\log p(\mathbf{y}\mid\mathbf{z}_0)
-+\nabla_{\mathbf{z}_0}\log p(\mathbf{z}_0\mid\mathbf{z}_t).
-$$
-   把式（1）的高斯观测似然和式（9）的高斯条件先验直接代入求导，两项拉力的物理意义一清二楚：
-   - 观测似然拉力：按潜空间完整前向路径 $\mathcal{A}(\mathcal{D}(\mathbf{z}_0))$（正文理论简记为 $\mathcal{A}(\mathbf{z}_0)$），对数似然梯度为
-$$
-\nabla_{\mathbf{z}_0}\log p(\mathbf{y}\mid\mathbf{z}_0)
-=-\frac{1}{2\sigma_n^2}\nabla_{\mathbf{z}_0}\|\mathbf{y}-\mathcal{A}(\mathcal{D}(\mathbf{z}_0))\|^2,
-$$
-     负责把潜变量往减小观测误差的方向拽；
-   - 条件先验拉力：对式（9）的高斯对数密度 $-\frac{1}{2s_t^2}\|\mathbf{z}_0-\hat{\mathbf{z}}_{0\mid t}\|^2$ 求导，得到
-$$
-\nabla_{\mathbf{z}_0}\log p(\mathbf{z}_0\mid\mathbf{z}_t)
-=-\frac{\mathbf{z}_0-\hat{\mathbf{z}}_{0\mid t}}{s_t^2},
-$$
-     像一根橡皮筋，把候选拉回到流模型预测的 $\hat{\mathbf{z}}_{0\mid t}$ 附近，防止探索跑出合理流形。
-3. 少量朗之万更新——公式（11）：
-   把起点设为当前流预测 $\hat{\mathbf{z}}_{0\mid t}^{(0)}=\hat{\mathbf{z}}_{0\mid t}$，连续跑 $j=0,\dots,N_L-1$ 共 $N_L$ 步：
-$$
-\hat{\mathbf{z}}_{0\mid t}^{(j+1)}
-=\hat{\mathbf{z}}_{0\mid t}^{(j)}
-+\eta_t\nabla_{\hat{\mathbf{z}}_{0\mid t}^{(j)}}\log p(\hat{\mathbf{z}}_{0\mid t}^{(j)}\mid\mathbf{z}_t,\mathbf{y})
-+\sqrt{2\eta_t}\,\boldsymbol{\epsilon}_j,
-\qquad
-\boldsymbol{\epsilon}_j\sim\mathcal{N}(\mathbf{0},\mathbf{I}).
-$$
-   这里沿对数后验密度做梯度上升（等价于沿负对数后验做梯度下降），同时每步注入方差为 $2\eta_t\mathbf{I}$ 的标准高斯噪声 $\boldsymbol{\epsilon}_j$。注意整个内循环期间，当前状态 $\mathbf{z}_t$ 和先验中心 $\hat{\mathbf{z}}_{0\mid t}$ 全都钉死不变，迭代对象只有干净潜估计本身。跑完短短 4–6 步后，我们拿到一个既嗅到了观测方向、又带了随机扰动的新起点 $\hat{\mathbf{z}}_{0\mid t}^{(N_L)}$，立刻交棒给下一阶段！实证步数权衡见 [Fig4 精读](#fig4) 和 [Fig5 精读](#fig5)。
-
-## <font color="#ff0000">9.Phase 2: Local MAP-Style Proximal Refinement</font>
-对应原文 Section 4.2。仅仅跑完 4–6 步带噪 Langevin 后，候选点虽然跳进了更有潜力的区域，但因为一直有噪声晃动，图像还不够清晰、观测误差也没彻底压下去。于是第二阶段关掉噪声，切入确定性的局部近端优化。
-1. Proposition 1 与近端 MAP 等价目标——公式（12）：
-   在式（9）的局部高斯条件先验 $p(\mathbf{z}_0\mid\mathbf{z}_t)=\mathcal{N}(\hat{\mathbf{z}}_{0\mid t},s_t^2 I)$ 与式（1）的高斯观测噪声 $\mathbf{n}\sim\mathcal{N}(\mathbf{0},\sigma_n^2\mathbf{I})$ 假设下，最大后验估计（MAP）直接化简为经典的近端测量细化目标（式 12）：
-$$
-\mathbf{z}_{0\mid t}^{*}
-=\arg\max_{\mathbf{z}_0}\log p(\mathbf{z}_0\mid\mathbf{z}_t,\mathbf{y})
-=\arg\min_{\mathbf{z}_0}\left\{\|\mathbf{y}-\mathcal{A}(\mathbf{z}_0)\|^2+\frac{\sigma_n^2}{s_t^2}\|\mathbf{z}_0-\hat{\mathbf{z}}_{0\mid t}\|^2\right\}.
-$$
-   结合 Appendix A 的证明，推导只需三步，极其干净：
-   - 第一步，由贝叶斯规则与 $p(\mathbf{y}\mid\mathbf{z}_0,\mathbf{z}_t)=p(\mathbf{y}\mid\mathbf{z}_0)$，最大化 $\log p(\mathbf{z}_0\mid\mathbf{z}_t,\mathbf{y})$ 等价于最大化 $\log p(\mathbf{y}\mid\mathbf{z}_0)+\log p(\mathbf{z}_0\mid\mathbf{z}_t)$；
-   - 第二步，代入两个高斯分布的对数密度，扔掉与 $\mathbf{z}_0$ 无关的常数项，得到：
-$$
-\max_{\mathbf{z}_0}\left\{-\frac{\|\mathbf{y}-\mathcal{A}(\mathbf{z}_0)\|^2}{2\sigma_n^2}-\frac{\|\mathbf{z}_0-\hat{\mathbf{z}}_{0\mid t}\|^2}{2s_t^2}\right\};
-$$
-   - 第三步，把最大化负号目标翻成最小化正号目标，再整体乘以正常数 $2\sigma_n^2$（不改变极小点位置），立刻得到式（12）！
-   看清目标里两个项的拔河机制：
-   - 第一项 $\|\mathbf{y}-\mathcal{A}(\mathbf{z}_0)\|^2$（潜空间实现中完整写为 $\|\mathbf{y}-\mathcal{A}(\mathcal{D}(\mathbf{z}))\|^2$）是数据保真项，拼命拉紧测量一致性；
-   - 第二项 $\frac{\sigma_n^2}{s_t^2}\|\mathbf{z}_0-\hat{\mathbf{z}}_{0\mid t}\|^2$ 是近端锚定项，系数 $\sigma_n^2/s_t^2$ 完美编码了“信噪比权衡”——当观测噪声 $\sigma_n$ 越大（照片越不可靠）或时间越晚 $s_t^2=t$ 越小（流预测已经很准）时，锚定权重越大，防止优化盲目拟合观测噪声！
-   （顺便看清一个数值边界：取 $s_t^2=t$ 时，一旦 $t\to 0$ 权重 $\sigma_n^2/t$ 会发散到无穷大，这也是 Appendix B.1 采用截断时间网格、绝不跑到 $t=0$ 的直接数学原因之一。）
-2. 统一两端运行状态的滑动开关：
-   在总步数 $N_T=N_L+N_P$ 固定时，FlowLPS 成了连接两派极端的连续桥梁：
-   - 设 $N_P=0$（砍掉近端细化）：全程只跑 Langevin，行为落回类似 DAPS 的采样占优状态；
-   - 设 $N_L=0$（砍掉 Langevin 初始化）：直接从 $\hat{\mathbf{z}}_{0\mid t}$ 做纯近端优化，行为落回类似 Flower 的细化占优状态。
-3. <font color="#ff0000">精读核查出的一个重要原文差异（式 12 vs Algorithm 1）：</font>
-   仔细对照第 4.2 节文字与 [Algorithm1 精读](#algorithm1) 会发现一个关键差别：
-   - 在正文式（12）里，二次锚定项的中心仍然是原始流预测 $\hat{\mathbf{z}}_{0\mid t}$，而 Langevin 末值 $\hat{\mathbf{z}}_{0\mid t}^{(N_L)}$ 只充当梯度优化的初始起点（即“换个更好的起点去优化同一个固定条件 MAP 能量”）；
-   - 但在 Algorithm 1 里，二次锚定项的中心被写成了 $\hat{\mathbf{z}}_{0\mid t}^{(N_L)}$，即 $\operatorname*{argmin}_{\mathbf{z}}\|\mathbf{y}-\mathcal{A}(\mathcal{D}(\mathbf{z}))\|^2+\frac{\sigma_n^2}{s_t^2}\|\mathbf{z}-\hat{\mathbf{z}}_{0\mid t}^{(N_L)}\|^2$——这在数学上相当于把 Langevin 输出本身当成近端算子 $\operatorname{prox}_{\gamma g}(\tilde{\mathbf{z}})$ 的锚定中心（恰好贴合第 6 节式 8 的古典近端朗之万形式），不仅换了起点，也平移了局部二次惩罚的中心。原文未解释为何两处写法不同，复现代码时需明确核对具体采用哪一版本。
-
-## 10.Local Finite-Step Analysis
-对应原文 Section 4.3（并结合 Appendix A 的完整证明式 20–33）。这一节回答一个非常自然的追问：“既然 Langevin 自己也有后验梯度，为什么不能一竿子跑完 15 步 Langevin，非要在后半程关掉噪声切到确定性近端优化？”
-作者坦率限定了分析的舞台：这里不讨论全局怎么跨山谷选吸引域，而是假设 Phase 1 已经帮我们把点放进了一个好山谷的局部凸邻域 $\Omega_B$ 里，来看看在同样有限的 $N$ 步内，“确定性梯度细化”和“继续跑 ULA 朗之万”谁能更快、更稳地收束到谷底 $\mathbf{z}_B^\star$！
-1. 局部强凸光滑地形假设——公式（13）：
-   定义局部能量函数 $\Phi(\mathbf{z}_0):=-\log p(\mathbf{z}_0\mid\mathbf{z}_t,\mathbf{y})$。在式（9）的高斯近似下，$\Phi$ 与式（12）的近端目标只差一个正放缩因子和加法常数，极小点完全重合。假设 $\Phi$ 在局部极小点 $\mathbf{z}_B^\star$ 的凸邻域 $\Omega_B$ 上二阶可微，且 Hessian 矩阵的特征值上下有界（式 13）：
-$$
-\mu\mathbf{I}\preceq\nabla^2\Phi(\mathbf{z})\preceq L\mathbf{I},
-\qquad
-\forall\mathbf{z}\in\Omega_B,
-$$
-   其中 $0<\mu\le L$（$\mu$ 是最小曲率/强凸常数，$L$ 是最大曲率/光滑常数），理论步长满足 $0<\tau\le\frac{1}{L}$，且分析假定迭代点全程留在 $\Omega_B$ 内。
-2. <font color="#ff0000">Proposition 2（确定性近端细化的指数级收缩与“漏斗放大”效应）——公式（14）与（15）：</font>
-   令 $R_N$ 表示步长为 $\tau$ 的连续 $N$ 步梯度细化，记单步收缩因子 $q=1-\tau\mu<1$。Proposition 2 给出两条漂亮的不等式：
-$$
-\|R_N(\mathbf{z})-\mathbf{z}_B^\star\|\le q^N\|\mathbf{z}-\mathbf{z}_B^\star\|,
-$$
-$$
-B_{r/q^N}\subseteq R_N^{-1}(B_r),
-\qquad
-B_r=\{\mathbf{z}:\|\mathbf{z}-\mathbf{z}_B^\star\|\le r\},\ B_{r/q^N}\subset\Omega_B.
-$$
-   沿用 Appendix A 的原符号 $T(\mathbf{z})=\mathbf{z}-\tau\nabla\Phi(\mathbf{z})$（式 21），四行就能彻底推穿：
-   - 第一步，利用局部极小点梯度为零 $\nabla\Phi(\mathbf{z}_B^\star)=\mathbf{0}$，写出单步误差（式 22）：
-$$
-T(\mathbf{z})-\mathbf{z}_B^\star
-=\mathbf{z}-\mathbf{z}_B^\star-\tau\bigl(\nabla\Phi(\mathbf{z})-\nabla\Phi(\mathbf{z}_B^\star)\bigr);
-$$
-   - 第二步，因为 $\Omega_B$ 是凸集，连接 $\mathbf{z}_B^\star$ 和 $\mathbf{z}$ 的整条线段 $\mathbf{z}_B^\star+s(\mathbf{z}-\mathbf{z}_B^\star)$（$s\in[0,1]$）全落在 $\Omega_B$ 里，由微积分基本定理把梯度差写成线段上的平均 Hessian 积分（式 23）：
-$$
-T(\mathbf{z})-\mathbf{z}_B^\star
-=\left[\mathbf{I}-\tau\int_0^1\nabla^2\Phi\bigl(\mathbf{z}_B^\star+s(\mathbf{z}-\mathbf{z}_B^\star)\bigr)\,ds\right](\mathbf{z}-\mathbf{z}_B^\star);
-$$
-   - 第三步，由式（13），路径上每一点的 Hessian 特征值都在 $[\mu,L]$ 之间，因此平均 Hessian 的特征值仍在 $[\mu,L]$ 之间。乘以 $\tau$ 再被 $\mathbf{I}$ 减去后，括号里对称矩阵的全部特征值落在 $[1-\tau L,1-\tau\mu]$。由于 $0<\tau\le 1/L$，下界 $1-\tau L\ge 0$，因此该对称矩阵的谱范数（最大特征值绝对值）不超过 $q=1-\tau\mu<1$（式 24），于是单步严格收缩 $\|T(\mathbf{z})-\mathbf{z}_B^\star\|\le q\|\mathbf{z}-\mathbf{z}_B^\star\|$（式 25）；
-   - 第四步，反复套用 $N$ 次即得式（14）的几何收缩界 $\|R_N(\mathbf{z})-\mathbf{z}_B^\star\|\le q^N\|\mathbf{z}-\mathbf{z}_B^\star\|$（式 26）。反过来读式（14）：只要细化前的起点落在半径扩大了 $q^{-N}$ 倍的大球 $B_{r/q^N}$ 里（$q>0$ 时），经过 $N$ 步近端细化就会被乖乖吸进半径为 $r$ 的小球 $B_r$ 里，这正是式（15）的集合原像包含关系 $B_{r/q^N}\subseteq R_N^{-1}(B_r)$！
-   <font color="#ff0000">几何直觉瞬间通透：</font>近端细化就像在谷底架起了一只半径放大 $q^{-N}$ 倍的“超级漏斗”——前一步的 Langevin 根本不需要自己精准命中针尖大小的谷底 $B_r$，只要把起点晃进宽阔得多的漏斗口 $B_{r/q^N}$ 里，剩下的确定性细化就会指数级把它吸入谷底！
-3. <font color="#ff0000">Lemma 1（如果死磕纯 Langevin 会怎样？）——公式（16）与（17）：</font>
-   在完全相同的局部地形 $\Omega_B$ 里，假如不关掉噪声，继续跑 $N$ 步 ULA 朗之万迭代（式 16）：
-$$
-\mathbf{z}_{k+1}=\mathbf{z}_k-\tau\nabla\Phi(\mathbf{z}_k)+\sqrt{2\tau}\,\boldsymbol{\xi}_k,
-\qquad
-\boldsymbol{\xi}_k\sim\mathcal{N}(\mathbf{0},\mathbf{I}_d),
-$$
-   （注意此处局部迭代起点 $\mathbf{z}_0$ 与前文流时间 0 的干净端复用同一字母，按语境区分），Lemma 1 给出均方误差上界（式 17）：
-$$
-\mathbb{E}\|\mathbf{z}_N-\mathbf{z}_B^\star\|^2
-\le q^{2N}\|\mathbf{z}_0-\mathbf{z}_B^\star\|^2
-+2\tau d\frac{1-q^{2N}}{1-q^2},
-\qquad
-q=1-\tau\mu.
-$$
-   沿用 Appendix A 的记号 $T(\mathbf{z})=\mathbf{z}-\tau\nabla\Phi(\mathbf{z})$ 与 $a_k=\mathbb{E}\|\mathbf{z}_k-\mathbf{z}_B^\star\|^2$（式 27–33），四步推完：
-   - 第一步，把式（16）写成 $\mathbf{z}_{k+1}-\mathbf{z}_B^\star=T(\mathbf{z}_k)-\mathbf{z}_B^\star+\sqrt{2\tau}\,\boldsymbol{\xi}_k$（式 29）；
-   - 第二步，两边求平方范数展开，并在给定 $\mathbf{z}_k$ 下取条件期望。因为新鲜噪声 $\boldsymbol{\xi}_k\sim\mathcal{N}(\mathbf{0},\mathbf{I}_d)$ 与 $\mathbf{z}_k$ 独立，交叉项 $2\sqrt{2\tau}\,\langle T(\mathbf{z}_k)-\mathbf{z}_B^\star,\mathbb{E}[\boldsymbol{\xi}_k]\rangle=0$，而噪声平方范数期望 $\mathbb{E}\|\boldsymbol{\xi}_k\|^2=d$，于是直接得（式 30–31）：
-$$
-\mathbb{E}\bigl[\|\mathbf{z}_{k+1}-\mathbf{z}_B^\star\|^2\mid\mathbf{z}_k\bigr]
-=\|T(\mathbf{z}_k)-\mathbf{z}_B^\star\|^2+2\tau d
-\le q^2\|\mathbf{z}_k-\mathbf{z}_B^\star\|^2+2\tau d;
-$$
-   - 第三步，两边再取总期望，得到简洁的一阶线性递推 $a_{k+1}\le q^2 a_k+2\tau d$（式 32）；
-   - 第四步，从 $k=0$ 展开 $N$ 步并用等比级数求和（式 33）：
-$$
-a_N\le q^{2N}a_0+2\tau d\sum_{\ell=0}^{N-1}q^{2\ell}
-=q^{2N}a_0+2\tau d\frac{1-q^{2N}}{1-q^2}.
-$$
-4. 一眼看穿两者的核心对比与理论边界：
-   把式（14）平方后的 $q^{2N}\|\mathbf{z}_0-\mathbf{z}_B^\star\|^2$ 和式（17）并排摆在一起，答案立刻跃然纸上：
-   - 确定性近端细化只有第一项，误差随步数 $N$ 指数衰减直奔 0；
-   - 持续 ULA 虽然漂移项有着完全一样的收缩率 $q^{2N}$，但后面永远拖着一个正的<font color="#ff0000">随机噪声地板项</font> $2\tau d\frac{1-q^{2N}}{1-q^2}$——维度 $d$ 越高，这层持续抖动的“弥散云”就越厚，有限步内根本聚不紧！
-   这就从理论上解释了为什么固定总预算 $N_T=15$ 下存在最佳中间分配 $N_L$：$N_L$ 太小（靠近 0），探索不够、起点被死死锁在初始预测的浅谷里；$N_L$ 太大（靠近 15），留给近端细化的漏斗收口步数不够，图像带着未消除的噪声尾巴。
-   同时也要看清这一理论的明确边界：它刻画的是“进入凸邻域 $\Omega_B$ 之后、且迭代始终不出界”的局部收敛对比，并未对高度非凸潜空间里的全局跨谷概率或高维高斯扰动留在 $\Omega_B$ 内的概率给出证明；而且理论步长 $\tau$ 对应未放缩的 $\Phi$，与实际 SGD 针对式（12）缩放目标的学习率之间差了一个常数倍率。
-
-## <font color="#ff0000">11.Controlled pCN-Style Re-Noising</font>
-对应原文 Section 4.4。经过 Phase 1 和 Phase 2，我们手里已经拿到了既清晰又贴合观测的新干净潜估计 $\mathbf{z}_{0\mid t}^*$。现在要把这个好结果送进下一时刻 $t-\Delta t$ 的带噪潜状态 $\mathbf{z}_{t-\Delta t}$。怎么加回噪声，其实藏着决定画质连贯性的大玄机！
-1. 标准独立重新加噪的毛病——公式（18）：
-   套用式（3）的线性插值比例，最偷懒的做法是每次都重新抽一份完全独立的标准高斯噪声 $\boldsymbol{\epsilon}\sim\mathcal{N}(\mathbf{0},\mathbf{I})$ 拌回去（式 18）：
-$$
-\mathbf{z}_{t-\Delta t}=\bigl(1-(t-\Delta t)\bigr)\mathbf{z}_{0\mid t}^{*}+(t-\Delta t)\boldsymbol{\epsilon},
-\qquad
-\boldsymbol{\epsilon}\sim\mathcal{N}(\mathbf{0},\mathbf{I}).
-$$
-   问题在于，原本速度网络在式（5）里预测出的噪声方向 $\hat{\mathbf{z}}_{1\mid t}=\mathbf{z}_t+(1-t)\mathbf{v}_t(\mathbf{z}_t)$ 里，其实携带着整条生成轨迹的全局结构连贯性（比如跨过遮挡框的发丝走向和光影朝向）。每步都把旧噪声全盘推倒重抽，相当于反复打断生成轨迹的连贯记忆。
-2. 受控 pCN 风格噪声刷新——公式（19）：
-   为了兼顾“注入新鲜随机性”和“保住旧轨迹方向”，FlowLPS 借鉴无限维 MCMC 中著名的 pCN（preconditioned Crank-Nicolson）提议形式，对噪声端做保方差球面混合（式 19）：
-$$
-\hat{\mathbf{z}}_{1\mid t}^{(i+1)}
-=\rho_t\hat{\mathbf{z}}_{1\mid t}^{(i)}+\sqrt{1-\rho_t^2}\,\boldsymbol{\epsilon},
-\qquad
-\boldsymbol{\epsilon}\sim\mathcal{N}(\mathbf{0},\mathbf{I}),
-$$
-   其中 $i$ 是刷新次数，保留系数满足 $\rho_t\in[0,1]$。
-   为什么选这对系数 $(\rho_t,\sqrt{1-\rho_t^2})$？算一下方差立刻懂：在理想情形下，若旧噪声 $\hat{\mathbf{z}}_{1\mid t}^{(i)}\sim\mathcal{N}(\mathbf{0},\mathbf{I})$ 且与新抽的 $\boldsymbol{\epsilon}$ 独立，那么线性组合仍为零均值高斯，且协方差为
-$$
-\rho_t^2\mathbf{I}+\bigl(1-\rho_t^2\bigr)\mathbf{I}=\mathbf{I},
-$$
-   完美保持标准高斯边缘分布不变（Appendix C.3.1 式 34 进一步展示其对应 Metropolis-Hastings 接受率恒为 1）。
-3. 实战中的两项关键设定（起点与自适应日程）：
-   - 刷新起点（无编号式）：FlowLPS 特意不从纯独立高斯起步，而是以流模型预测噪声作为起点 $\hat{\mathbf{z}}_{1\mid t}^{(0)}=\mathbf{z}_t+(1-t)\mathbf{v}_t(\mathbf{z}_t)$。作者坦承这是一笔有意识的务实交换：条件均值预测并非严格独立标准高斯，放弃严格的边缘分布不变性，换来极宝贵的轨迹连贯性（[Table3 精读](#table3) 证实此举让块修补 FID 从 48.69 骤降至 37.40！）。
-   - 单步刷新与平方根时间日程：作者只做 $1$ 次刷新（多次刷新反而稀释掉预测噪声里的结构线索，见 Appendix C.3.1），并选定自适应保留系数
-$$
-\rho_t=\sqrt{1-t},
-\qquad
-\sqrt{1-\rho_t^2}=\sqrt{t}.
-$$
-   看这组权重的节奏感多舒服：
-   - 采样早期（$t\approx 1$）：旧噪声保留权重 $\sqrt{1-t}\approx 0$，新鲜噪声权重 $\sqrt{t}\approx 1$，趁着轮廓未定大胆注入新随机性去探索；
-   - 采样后期（$t\to 0$）：旧噪声保留权重 $\sqrt{1-t}\to 1$，新鲜噪声权重 $\sqrt{t}\to 0$，牢牢锁住已经成型的细腻纹理，不再胡乱抖动！
-   正文 [Table2 精读](#table2) 对比了 $\rho_t\in\{0, 0.5, 1-t, \sqrt{1-t}\}$ 四种日程，验证了 $\sqrt{1-t}$ 带来最优的 FID 与 LPIPS。
-   顺手核对一处与伪代码的微小差异：正文用当前时刻的 $\rho_t=\sqrt{1-t}$，而 [Algorithm1 精读](#algorithm1) 实际把刷新写成下一时刻的版本 $\hat{\boldsymbol{\epsilon}}_{1\mid t}\leftarrow\sqrt{1-(t-\Delta t)}\,\hat{\mathbf{z}}_{1\mid t}+\sqrt{t-\Delta t}\,\boldsymbol{\epsilon}$；有限步长下两者数值略有差别，复现时应按统一约定写清。
-4. 后验多样性（Diversity）：
-   虽然 Phase 2 用确定性近端优化把单条轨迹拉紧了，但整个 FlowLPS 在 Phase 1（Langevin 噪声 $\boldsymbol{\epsilon}_j$）和 Phase 3（pCN 刷新噪声 $\boldsymbol{\epsilon}$）两处都持续注入了随机性。换不同随机种子运行，依然能生成多张既严格满足观测、又在遮挡区呈现不同合理表情与纹理的多样化重建结果（定量 DINO 多样性与有效样本率分析见 Appendix D.2）。
-
-## 12.Figure & Table
-正文共 5 张图、3 张表，合计 8 项，以下严格按正文出现顺序逐项精读。
+## 5.Figure & Table
+本节按原文版面出现顺序混排并六步精读正文全部 8 项图表（5 幅图、3 张表，含实验章图表），覆盖全部子图、曲线坐标、表格加粗下划线及统计边界；其中选定 [Fig2 精读](#fig2) 为全篇最核心图示并标红。
 <a id="fig1"></a>
 #### Fig1:
-位置与目的：排在首页标题与摘要之间，作为视觉门面直观展示 FlowLPS 在五种典型成像逆问题上的高质量恢复效果。
-画面布局与逐项观察：
-- 上排四幅图用竖线左右分割，左半为严重退化的输入观测，右半为 FlowLPS 重建结果：（a）运动去模糊，将横向拖影严重的女性面部恢复出锐利的眼睫毛、发丝与手部轮廓；（b）高斯去模糊，将重度散焦的情侣侧面像还原出清晰五官、胡须与衬衫格纹；（c）12 倍超分辨率，从极低分辨率马赛克里恢复出清晰立体的男性面部五官与胡茬；（d）随机修补，在随机遮蔽 70% 像素、几乎一片灰噪的输入上完整重构出笑容自然的儿童面庞。
-- 下排两幅图并排对比输入与重建：（e）和（f）均为块状修补，灰色大方块把画面正中的整张人脸（眼睛、鼻子、嘴巴）彻底挖空，FlowLPS 依据外围轮廓、发际线与肤色光照，补出了表情自然、边界无缝融合的完整五官。
-阅读定位：这张门面图建立对任务难度和视觉上限的直观感受，与各基线的公平横向对比则交由后续 Table1 与 Fig3 完成。
+<font color="#ff0000">位置与目的：</font> 原题为 *Qualitative results of FlowLPS*，位于论文首页标题与摘要之间，作为开篇视觉展示图（teaser）回答“FlowLPS 在五类高难度线性成像逆问题上的直观视觉复原效果如何”。
+<font color="#ff0000">读法：</font> 全图分上下两行、共 6 个编号面板 (a)–(f)，全部取材自 FFHQ 人脸图像。上行 (a)–(d) 采用竖直中线左右分屏对比（左侧为退化观测 $\mathbf{y}$，右侧为 FlowLPS 重建结果）；下行 (e)–(f) 为框修复任务，因需完整展示大面积中心遮挡后的全脸补全效果，改为左右并排双图展示（左为带灰色方框掩码的退化观测，右为 FlowLPS 重建图）。
+<font color="#ff0000">逐子图展开：</font> (a) 运动去模糊（Motion deblurring）：左侧女性人像存在明显方向性拖影，右侧 FlowLPS 恢复出清晰眼神、发丝边缘与毛衣纹理；(b) 高斯去模糊（Gaussian deblurring）：左侧情侣侧脸严重模糊，右侧恢复出清晰面部轮廓、胡须颗粒与发饰细节；(c) 12 倍超分辨（Super-resolution, $\times 12$）：左侧男性正面像呈明显低分辨率马赛克块，右侧重建出自然的五官、肤质与背景字样轮廓；(d) 随机修复（Random inpainting，70% 像素缺失）：左侧女童图像被重度灰噪遮盖几乎难辨细节，右侧清晰还原出皮肤光泽、睫毛与发卡色彩；(e) 与 (f) 框修复（Box inpainting，FFHQ 为 $384\times 384$ 大中心方框）：(e) 中蓝色栏杆后男童被整块遮盖的眼鼻口被自然补全且与栏杆及周边光照衔接平滑，(f) 中女性面部的眼睛、鼻梁与嘴唇在无伪影边界下自然生成。
+<font color="#ff0000">趋势与异常：</font> 图示直观呈现了跨五类线性退化的高清晰度纹理恢复能力；但作为首页展示图，全图未给出真实原图（Ground Truth）或任何基线对照，尤其在 (e)–(f) 这类大面积遮挡的高病态框修复中，单看该图无法判断补全的身份特征与真实原图有多接近，也未展示自然场景 DIV2K 样例。
+<font color="#ff0000">正文对应：</font> 对应 Section 1 提出的任务覆盖范围与 Section 5.1 设定的五类线性任务（$768\times 768$、$\sigma_n = 0.03$），完整带基线与真值对照的视觉证据落在 [Fig3 精读](#fig3) 及 Appendix D.3（Fig. 13–17）。
+<font color="#ff0000">结论与边界：</font> 本图仅提供 FlowLPS 可在五类线性逆问题上生成视觉锐利人脸图像的初步定性例证，不构成相对基线更优或保持身份精确一致的独立证据。
 <a id="fig2"></a>
 #### <font color="#ff0000">Fig2:</font>
-<font color="#ff0000">这是全篇最核心的一张正文图</font>，位于第 1 节与第 2 节之间，用三幅极简几何示意图一图点破整篇论文的研究动机、两派对手的死穴以及 FlowLPS 的核心创新，回看全文思路时只要盯住这三列就够了。
-画面元素与统一图例：三列从上往下画出随噪声递减的一叠弯曲流形曲面 $\mathcal{M}_t,\mathcal{M}_{t-1},\mathcal{M}_{t-2},\dots,\mathcal{M}_0$（底部的 $\mathcal{M}_0$ 代表干净图像流形），黑色轨迹点标示中间状态 $\boldsymbol{x}_t,\boldsymbol{x}_{t-1},\boldsymbol{x}_{t-2}$ 及其投向干净流形的预测 $\hat{\boldsymbol{x}}_{0\mid t},\hat{\boldsymbol{x}}_{0\mid t-1}$（注意示意图采用像素/通用状态符号 $\boldsymbol{x}$ 辅助直观理解，正文潜空间算法操作于 $\mathbf{z}$）；贯穿右侧的粉色直线代表测量一致性约束平面 $y=\mathcal{A}x$；蓝色箭头代表确定性测量校正（CG/PnP 或近端优化），红色折线代表随机 Langevin 动力学探索。
-逐列看清三种有限步运行状态的本质差异：
-- （a）DDS/PnP（细化占优状态）：从干净预测 $\hat{\boldsymbol{x}}_{0\mid t}$ 出发，蓝色箭头一口气沿直线大跨步冲向粉色约束线 $y=\mathcal{A}x$。虽然冲得快，但因为起点固定且步幅刚硬，在弯曲流形上这一大步直接戳出了干净流形 $\mathcal{M}_0$ 之外（画面右下角蓝色箭头明显偏离弧线），直观对应“起点敏感、偏离先验、容易过平滑或出伪影”。
-- （b）DAPS（采样占优状态）：从 $\hat{\boldsymbol{x}}_{0\mid t}$ 出发，红色折线沿着流形曲面 $\mathcal{M}_0$ 来回曲折震荡（多步 Langevin 探索）。它贴着流形走、探索面广，但来回抖动耗掉了大量步数，在有限预算里始终在附近打转，迟迟没能干脆利落地落到与粉色约束线 $y=\mathcal{A}x$ 的精准交点上。
-- （c）Ours（FlowLPS 混合接力状态）：先把红色折线缩短为短短几步 Langevin 探索，沿着流形轻轻挪到一个更贴近约束线的新落点；紧接着拉出一根短而精准的蓝色近端优化箭头，稳稳把点收进 $\mathcal{M}_0$ 与 $y=\mathcal{A}x$ 的交汇处！
-回看要点：把（c）图和正文第 8–10 节连起来读——短红线对应 Phase 1 探路（式 11），短蓝线对应 Phase 2 漏斗收口（式 12 与 Proposition 2 的 $q^N$ 收缩），一图就把“先探索找好谷底、再优化精准沉底”讲活了。
+<font color="#ff0000">核心图选择理由与回看重点：</font> 本文选定 Fig2 为全篇最核心图示。它直接将论文的“研究问题（有限步下重细化与重采样的操作鸿沟）”、“核心机制（Phase 1 朗之万短程随机初始化 + Phase 2 近端局部收束）”以及“Section 4.3 局部收缩与噪声底分析的几何直觉”串联在同一幅对比示意图中。复盘全篇时应重点回看三处几何对比：(a) 中蓝色长箭头从 $\hat{\mathbf{x}}_{0|t}$ 出发直接大幅偏离弯曲流形 $\mathcal{M}_0$ 射向测量超平面；(b) 中红色折线在 $\mathcal{M}_0$ 上持续震荡却未能精准收束到交点；(c) 中先用短程红色折线沿 $\mathcal{M}_0$ 探索到更佳初始邻域，再用短程蓝色箭头精准收敛到 $\mathcal{M}_0$ 与 $y=\mathcal{A}x$ 的交汇处。
+<font color="#ff0000">位置与目的：</font> 原题为 *Practical finite-step operating regimes for inverse solvers*，位于 Section 2 开篇上方、由 Section 1 与 Section 2 共同呼应，旨在几何直观地回答“在有限逆向步数预算下，细化主导、采样主导与 FlowLPS 混合状态三类求解器的迭代轨迹行为有何本质差异”。
+<font color="#ff0000">读法与符号核对：</font> 全图由 (a) DDS/PnP、(b) DAPS、(c) Ours 三个并列子图组成。每个子图内部包含：自上而下逐层收束的灰色弧线，代表不同噪声时刻的数据流形 $\mathcal{M}_t, \mathcal{M}_{t-1}, \mathcal{M}_{t-2}, \dots, \mathcal{M}_0$；一条穿过所有流形的粉色斜直线，代表测量一致子空间 $y = \mathcal{A}x$；黑色向下箭头表示从中间态投影到干净流形 $\mathcal{M}_0$ 上的一步去噪估计，黑色斜向上箭头表示修正后再加噪回到下一噪声流形 $\mathcal{M}_{t-1}$、$\mathcal{M}_{t-2}$。图例以蓝色直箭头表示确定性测量修正（(a) 标为 `CG / PnP`，(c) 标为 `Proximal optimization`），以红色锯齿/折线箭头表示随机朗之万探索（`Langevin dynamics`）。经原文图示核对确认，需说明一处记号细节：图内状态与测量线采用的是像素空间习惯记号（$\mathbf{x}_t, \mathbf{x}_{t-1}, \mathbf{x}_{t-2}, \hat{\mathbf{x}}_{0|t}, \hat{\mathbf{x}}_{0|t-1}, y = \mathcal{A}x$），而正文 Section 3–4 的实际方法运行在隐空间 $\mathbf{z}_t$ 并经由非线性 VAE 解码器 $\mathcal{A}(\mathcal{D}(\mathbf{z}))$ 施加测量约束；此外，Phase 3 的受控 pCN 风格再加噪并未在图中向上箭头处与普通再加噪作出视觉区分。
+<font color="#ff0000">逐子图展开：</font> (a) DDS/PnP（细化主导状态）：从 $\mathbf{x}_t$ 投影至 $\mathcal{M}_0$ 上的 $\hat{\mathbf{x}}_{0|t}$ 后，完全依赖确定性 `CG / PnP` 蓝色长直箭头沿局部切向反复压低测量残差，在弯曲非凸流形上引发大幅局部偏移（切向过冲离开 $\mathcal{M}_0$），后续 $\hat{\mathbf{x}}_{0|t-1}$ 再次重复类似偏移，直观对应对初值敏感和流形偏离导致过平滑/伪影；(b) DAPS（采样主导状态）：从 $\hat{\mathbf{x}}_{0|t}$ 起仅依靠红色锯齿状朗之万动力学在 $\mathcal{M}_0$ 附近做随机游走，虽较好贴合流形且保留随机性，但在有限步数内振荡弥散，难以紧贴 $\mathcal{M}_0$ 与 $y = \mathcal{A}x$ 的交点便不得不跳回 $\mathcal{M}_{t-1}$，直观对应有限预算下难以收敛到锐利测量一致解；(c) Ours（FlowLPS 混合状态）：从 $\hat{\mathbf{x}}_{0|t}$ 先执行少量红色朗之万步沿 $\mathcal{M}_0$ 朝高后验区域移动，抵达靠近交点的良好局部邻域，再切换为短程蓝色近端优化箭头快速、稳定地收束至 $\mathcal{M}_0$ 与 $y = \mathcal{A}x$ 的交汇处，随后回到 $\mathcal{M}_{t-1}$ 继续迭代，明显缩短了确定性修正跨度并抑制了离流形偏移。
+<font color="#ff0000">趋势与异常：</font> 三图对比清晰凸显了 FlowLPS 对“探索幅度”和“修正跨度”的双向节制；但该图将测量集合画成一条直线 $y = \mathcal{A}x$，略去了隐空间经过非线性 VAE 解码器 $\mathcal{D}$ 后测量等值面本身剧烈弯曲且多峰的真实复杂度。
+<font color="#ff0000">正文对应：</font> 直接对应 Section 1–2 对两类操作状态的分类、Section 4.1–4.2 的两阶段更新（Eq. (11)–(12)），以及 Section 4.3 Proposition 2 捕获球扩张（Eq. (15)）与 Lemma 1 方差噪声底（Eq. (17)）的理论对照。
+<font color="#ff0000">结论与边界：</font> Fig2 是帮助理解核心动机的概念几何示意图，而非真实高维隐空间优化轨迹的实测投影；其主张的探索-细化折中有效性须依赖 Table 1、Fig. 4–5 及 Appendix C.4 的定量与消融实验共同验证。
 <a id="table1"></a>
 #### Table1:
-位置与评测协议：位于第 5 节，是全篇的核心主定量成绩单。横向涵盖 FFHQ 1k（1,000 张人脸）与 DIV2K 0.8k（800 张自然场景）两大 $768\times 768$ 数据集，每组同时报告两类互补指标——像素失真指标 PSNR（越高越好）、SSIM（越高越好）与感知真实感指标 FID（越低越好）、LPIPS（越低越好）；粗体第一、下划线第二、浅蓝底纹标 FlowLPS。纵向按五种线性退化分组（统一叠加 $\sigma_n=0.03$ 高斯观测噪声）：
-- 任务具体参数：Box Inpainting（FFHQ 单块 $384\times 384$ 遮挡，DIV2K 两块 $192\times 192$ 遮挡）、Random Inpainting（70% 随机遮挡）、Gaussian Deblurring（核 181，intensity 9.0）、Motion Deblurring（核 183，intensity 0.5）、Super-Resolution（$\times 12$ 双三次下采样）。文本条件：FFHQ 用 “a high quality photo of a face”，DIV2K 用 DAPE 自动生成描述。
-- 对齐骨干与预算：所有对比方法（扩散派 DAPS、RLSD 与流派 FlowDPS、FlowChef、FLAIR、Flower 及 Ours）全部统一适配到同一 SD3（Appendix B 明确为 SD3.5-Medium）骨干与 40 NFE 预算；多步更新方法每步最多 15 次内部更新（DAPS 因每外步需 2 次去噪 ODE 调用，设为 20 外步 × 2 内步匹配 40 NFE）。
-逐任务读懂真实战绩与“失真—感知权衡”：
-- Inpainting (Box)：FlowLPS 在两个数据集上包揽 FID 和 LPIPS 双料第一——FFHQ 上 FID 21.90（优于 FLAIR 22.63，大幅领先 Flower 48.91）、LPIPS 0.107；DIV2K 上 FID 15.50（领先次优 DAPS 19.96 与 Flower 22.38）、LPIPS 0.065。像素指标上 FLAIR（FFHQ PSNR 21.84 对 Ours 21.68）和 Flower（DIV2K PSNR 24.41 对 Ours 23.73）略高，呈现出经典的“强优化拿高 PSNR、混合采样拿更逼真细节”的权衡。
-- Inpainting (Random)：FlowLPS 堪称统治级表现——FFHQ 上四项指标全包第一（PSNR 34.34 dB、SSIM 0.886、FID 7.460、LPIPS 0.019，把 DAPS 的 33.41 dB / FID 13.28 和 Flower 的 31.37 dB / FID 15.76 甩在身后）；DIV2K 上拿下 PSNR（28.85 dB）、FID（9.360）、LPIPS（0.025）三项第一，SSIM（0.841）仅以 0.002 微弱次于 Flower（0.843）。顺带一提，FLAIR 在本次 SD3 协议的随机修补上掉分很严重（FFHQ 仅 14.09 dB）。
-- Gaussian Deblurring：FFHQ 上 Flower 拿了最高 PSNR/SSIM（28.67 dB / 0.796），但 FID 高达 94.34（严重过平滑）；FLAIR 的 FID 29.03 略优，而 FlowLPS 拿下最优 LPIPS（0.130）且各项均衡（PSNR 27.76 dB 第二、FID 31.22 第二）。DIV2K 上 FlowLPS 拿下 PSNR（21.97 dB）、FID（63.62）、LPIPS（0.242）三冠，SSIM（0.549）紧随 Flower（0.561）排第二。
-- Motion Deblurring：FFHQ 上 Flower 的 PSNR 31.00 dB 更高但 FID 飙到 67.56，FlowLPS 以 29.81 dB（第二）换来 FID 21.15 和 LPIPS 0.067 双料第一；DIV2K 上 FlowLPS 四项全第一（PSNR 24.29 dB、SSIM 0.642、FID 36.02、LPIPS 0.110），比第二名全面拉开差距。
-- Super-Resolution ($\times 12$)：高度病态的任务最考验权衡——FFHQ 上 FlowLPS 拿 LPIPS 第一（0.158）、PSNR 第二（27.12 dB，Flower 为 28.10 dB）、FID 第二（34.54，FLAIR 为 31.33）；DIV2K 上 FlowLPS 拿 FID（65.52）与 LPIPS（0.267）双第一，PSNR（21.16 dB）则低于 Flower（22.16 dB）、FlowChef（21.86 dB）与 FlowDPS（21.77 dB）。
-全局总账：在全部 10 个“数据集 × 任务”组合里，<font color="#ff0000">FlowLPS 拿下 10/10 项 LPIPS 第一和 8/10 项 FID 第一</font>，同时把 PSNR/SSIM 稳在一二梯队，彻底避开了 Flower“高 PSNR 却高 FID 过平滑”和 DAPS“预算内收敛不足”的两难。需注意本表控制的是 NFE 而非墙钟耗时（实测耗时见 Appendix B.3 Table 6），且未给多次随机种子方差。
+<font color="#ff0000">位置与目的：</font> 原题为 “Quantitative Results on FFHQ 1k and DIV2K 0.8k datasets with $\sigma_n = 0.03$”，位于 Section 5.1–5.2，是全篇的核心定量主表，用于检验 FlowLPS 在同主干（SD3.5-Medium）、同预算（40 NFE、每步最多 15 次内层更新）的严格协议下，是否能在失真指标与感知指标之间取得优于 6 个基线的综合平衡。
+<font color="#ff0000">读法与协议核查：</font> 表格按 5 类线性逆问题纵向分块（Inpainting Box、Inpainting Random、Gaussian Deblurring、Motion Deblurring、Super-Resolution $\times 12$），每块对比 7 种方法：2 个适配至 SD3 的扩散基线（DAPS、RLSD）、4 个流模型基线（FlowDPS、FlowChef、FLAIR、Flower）及本文方法（Ours，以浅蓝底色高亮）。横向分 `FFHQ 1k` 与 `DIV2K 0.8k` 两大列组（均为 $768\times 768$、加性高斯噪声 $\sigma_n = 0.03$），每组报告 4 项指标：失真指标 PSNR（$\uparrow$，越高越好）与 SSIM（$\uparrow$，越高越好），感知指标 FID（$\downarrow$，越低越好）与 LPIPS（$\downarrow$，越低越好）。表注说明粗体为最优、下划线为次优；表中未报告多次随机种子标准差。预算协议核查：除 FlowChef 因 15 步不提升而保留单步更新、DAPS 以 20 外步 × 2 内 ODE 步配平 40 NFE 外，FlowDPS、FLAIR、Flower 与 FlowLPS 均执行 40 NFE × 15 内层更新（详见 Appendix B.2）。
+<font color="#ff0000">分任务组展开与关键数值：</font> （1）框修复（Inpainting Box）：Ours 在两个数据集上包揽全部感知最优——FFHQ FID 21.90（次优 FLAIR 22.63，DAPS 24.75，Flower 48.91）、LPIPS 0.107（次优 DAPS 0.114）；DIV2K FID 15.50（大幅领先次优 DAPS 19.96 与 FLAIR 20.76）、LPIPS 0.065（次优 FLAIR 0.076）；SSIM 居双次优（0.849 / 0.862，仅次于 Flower 0.876 / 0.868），PSNR（21.68 / 23.73）略低于 FLAIR（21.84 / 23.90）与 Flower（DIV2K 24.41）。（2）随机修复（Inpainting Random，70% 掩码）：Ours 表现最为全面，在 FFHQ 囊括全部 4 项最优（PSNR 34.34、SSIM 0.886、FID 7.460、LPIPS 0.019，相较次优 DAPS 的 FID 13.28 与 LPIPS 0.034 降幅显著）；在 DIV2K 拿下 PSNR 28.85、FID 9.360、LPIPS 0.025 三项最优，SSIM 0.841 仅落后 Flower（0.843）0.002。（3）高斯去模糊（Gaussian Deblurring，核尺寸 181、强度 9.0）：在 DIV2K 上 Ours 夺得 PSNR 21.97、FID 63.62、LPIPS 0.242 三项最优及 SSIM 次优 0.549（Flower 0.561）；在 FFHQ 上 Ours 拿下最优 LPIPS 0.130，PSNR 27.76 与 FID 31.22 分居次优（分别次于 Flower 28.67 与 FLAIR 29.03），而 Flower 虽拿最高 PSNR 28.67 与 SSIM 0.796，其 FID 却飙升至 94.34（Ours 仅 31.22）。（4）运动去模糊（Motion Deblurring，核尺寸 183、强度 0.5）：Ours 在 DIV2K 再次包揽全部 4 项最优（PSNR 24.29、SSIM 0.642、FID 36.02、LPIPS 0.110，明显优于次优 FLAIR 的 FID 43.70 / LPIPS 0.174）；在 FFHQ 拿下最优 FID 21.15 与 LPIPS 0.067、次优 PSNR 29.81 与 SSIM 0.774（Flower PSNR 31.00 / SSIM 0.834 最优但 FID 劣化至 67.56）。（5）12 倍超分辨（Super-Resolution $\times 12$）：Ours 依然拿下 FFHQ 最优 LPIPS 0.158、次优 PSNR 27.12 与次优 FID 34.54（次于 FLAIR 31.33），以及 DIV2K 最优 FID 65.52 与 LPIPS 0.267；但在像素失真指标上暴露明显短板——FFHQ SSIM 0.716 落后于 Flower（0.769）、FLAIR（0.739）、FlowDPS（0.725）与 FlowChef（0.721），DIV2K PSNR 21.16 与 SSIM 0.505 亦明显落后于 Flower（22.16 / 0.567）、FlowChef（21.86 / 0.563）与 FlowDPS（21.77 / 0.543）。
+<font color="#ff0000">趋势、异常与排印核查：</font> Table 1 鲜明呈现三重规律与例外：第一，所有 10 组（5 任务 × 2 数据集）测试中 Ours 包揽全部 10 项 LPIPS 最优及 8/10 项 FID 最优（仅在 FFHQ 高斯去模糊与 FFHQ $\times 12$ 超分辨两项 FID 略次于 FLAIR，后者被 Appendix D.1 指认存在以牺牲测量忠实度换取锐利人脸的生成偏置）；第二，重细化基线 Flower 在多达 7/10 的 SSIM 与 4/10 的 PSNR 上居首，但 FID 普遍劣化 2–3 倍（如高斯去模糊 FFHQ 94.34），实证印证感知-失真权衡；第三，两个重要异常——FLAIR 在随机修复任务上发生严重崩塌（FFHQ PSNR 14.09 / FID 131.9，DIV2K PSNR 13.78 / FID 116.9），RLSD 适配至 SD3 后在全任务普遍失效（FID 99.0–191.6）。经逐单元格核对原表 LaTeX 与渲染图，发现原表存在两处细微下划线遗漏：高斯去模糊 FFHQ 中 Ours 的 SSIM 0.737 实为次高（高于 0.715）但未加下划线；运动去模糊 DIV2K 中 Flower 的 PSNR 23.51 与 SSIM 0.624 实为次高但未加下划线。
+<font color="#ff0000">正文对应：</font> 完整支撑 Section 5.2 主结论，并与 Appendix B.3 Table 5（原版 SD2.1 250-NFE DAPS/RLSD 对照）、Table 6（单图运行时间对比）及 Table 7（120-NFE DAPS 对照）形成互补证据链。
+<font color="#ff0000">结论与边界：</font> 在匹配 SD3.5-Medium 与 40 NFE 条件下，Table 1 充分支持“FlowLPS 在全部五类线性任务上实现了最强感知质量与有竞争力失真指标的综合平衡”；但在高倍率 $\times 12$ 超分辨（尤其 DIV2K 自然场景）上其 PSNR/SSIM 不及 Flower 等基线，且比较严格限定在 SD3 适配协议与无多轮方差统计的单次评测框架内。
 <a id="fig3"></a>
 #### Fig3:
-位置与目的：位于第 5.2 节，通过四组带黄色局部放大框的视觉案例，让读者亲眼看到 Table1 里的数字差距在画面上长什么样。列顺序为 Measurement、DAPS、FlowDPS、FLAIR、Flower、Ours、Ground Truth（未列 RLSD 与 FlowChef）。
-逐行看清肉眼差别：
-- 第一行 Gaussian Deblur（戴眼镜蓄须男士，放大眼镜框与眼部）：DAPS 与 FlowDPS 画面残留模糊晕圈；FLAIR 虽较清晰但悄悄改了眼角与镜框形态（呼应 Appendix D.1 的生成先验偏置）；Flower 皮肤与胡须明显发软过平滑；FlowLPS 还原出最忠实于真值的镜框锐度、眼神与皮肤纹理。
-- 第二行 Motion Deblur（橄榄球赛场多人场景，放大前景球员面部）：复杂自然背景加运动拖影极易出重影，DAPS 和 FlowDPS 依然糊成一团，Flower 局部偏平，FlowLPS 最清晰地恢复了球员五官轮廓与球衣纹理。
-- 第三行 SR$\times 12$（刘海女孩，放大额头碎发）：DAPS 发丝糊且带噪，FlowDPS/FLAIR/Flower 要么发丝结块偏软、要么质感失真，FlowLPS 恢复出根根分明的自然发丝。
-- 第四行 Box Inpainting（正面大片灰块遮脸的儿童）：这一行反差最震撼——DAPS 填出一张惨白模糊的幽灵脸；FlowDPS 崩坏出大片深色涂抹伪影；FLAIR 换了一张偏向侧视、年龄偏大的脸；Flower 虽完整但偏平滑且神态有别；FlowLPS 补出了五官端正、肤色与光影自然过渡的儿童面庞。
+<font color="#ff0000">位置与目的：</font> 原题为 *Qualitative comparison on FFHQ and DIV2K datasets*，位于 Section 5.2，用于配合 Table 1 从视觉细节上检验各操作状态求解器的真实画质差异（清晰度、纹理自然度与测量结构一致性）。
+<font color="#ff0000">读法：</font> 图像为 4 行 × 7 列网格。7 列自左向右依次为 `Measurement`、`DAPS`、`FlowDPS`、`FLAIR`、`Flower`、`Ours`、`Ground Truth`（注意 RLSD 与 FlowChef 未列入图对比）。4 行自上而下依次对应 `Gaussian Deblur`（FFHQ 戴眼镜男性，右下附黄色框放大眼部与镜片）、`Motion Deblur`（DIV2K 橄榄球比赛人群场景，右下附黄色框放大球员面部）、`SRx12`（FFHQ 女孩刘海与面部，右下附黄色框放大发丝纹理）以及 `Box Inpainting`（FFHQ 儿童大框中心遮挡，无局部放大框）。随机修复任务未在本图展示，移至 Appendix D.3 Fig. 17。
+<font color="#ff0000">逐行展开：</font> （1）Gaussian Deblur 行：放大框中 DAPS 与 FlowDPS 镜片边缘略显松散失真，FLAIR 虽锐利但眼型与镜框线条出现微妙漂移，Flower 镜片反光与皮肤毛孔呈典型蜡状过平滑，Ours 还原出接近 Ground Truth 的清晰镜框与自然眼周皮肤质感；（2）Motion Deblur 行：DIV2K 复杂多人运动场景中，DAPS 与 FlowDPS 仍残留轻微重影与糊边，Flower 人物面部放大框略显平滑，Ours 恢复出清晰球衣号码与清晰五官轮廓；（3）SRx12 行：黄色放大框聚焦前额刘海发丝，DAPS 整体发虚、噪点偏多，Flower 发丝明显糊成平滑色块，FLAIR 细节锐利但与原图发丝走向存在差异，Ours 在保持与原图面部一致的同时重建出根根分明的自然发丝；（4）Box Inpainting 行：差距最为悬殊——DAPS 在遮挡框内留下明显灰雾模糊块，FlowDPS 在人脸中心产生严重扭曲失真伪影，FLAIR 生成的人脸五官清晰但与周边孩童轮廓和真实面容存在违和感，Flower 面部过于光滑缺乏细节，Ours 生成的鼻眼口过渡自然、光照连贯且与未遮挡区域高度融合。
+<font color="#ff0000">趋势与异常：</font> 视觉表现与 Table 1 数值高度一致：Flower 的高 PSNR 对应着肉眼可见的过度平滑（如镜片、发丝与皮肤细节丢失），DAPS 在 40 NFE 下普遍偏模糊/欠收束，FlowDPS 在大框修复下极易局部崩溃。
+<font color="#ff0000">正文对应：</font> 印证 Section 5.2 关于感知-失真权衡及两类极端状态弊端的分析，并引出 Appendix D.1（Fig. 11 深入剖析 FLAIR 生成偏置）和 Appendix D.3（Fig. 13–17 全任务扩展样例）。
+<font color="#ff0000">结论与边界：</font> 本图仅展示每任务单张精选样例（4 张图中 3 张为 FFHQ、仅 1 张为 DIV2K），单独看不足以量化整体稳健性，须与 Table 1 及 Appendix D.3 的大规模多样例视觉对照共同解读。
 <a id="fig4"></a>
 #### Fig4:
-位置与目的：位于第 5.3.1 节，直观展示在固定总预算 $N_T=15$ 下，改变 Langevin 探索步数 $N_L$ 对最终细节纹理的戏剧性影响。左右分（a）高斯去模糊（染青绿发男士，红框放大眼睛、黄框放大嘴唇）和（b）$\times 12$ 超分辨率（微笑女孩，红框放大额前发际线、黄框放大牙齿与微笑）。
-逐档对比三个代表配比：
-- $N_L=0$（纯近端细化，零探索）：两幅图里的眼睫毛、唇纹、发丝和牙齿全部像开了重度磨皮一样发平发糊，直观印证“缺探索就被困在平滑局部极小”。
-- 适中配比（图 a 取 $N_L=6$，图 b 取 $N_L=5$，图注概括为 $N_L=5\text{–}7$）：虹膜高光、嘴唇自然纹理、缕缕发丝和清晰齿缝全部精准浮现，既锐利又干净。
-- $N_L=15$（全探索，零近端细化）：红黄放大框里立刻冒出密密麻麻的颗粒噪点与锯齿状高频伪影——既是噪声没关停的直接后果，也是因为总预算锁死在 15 后近端收口步数被挤成了 0。
+<font color="#ff0000">位置与目的：</font> 原题为 “Qualitative effect of Langevin steps ($N_L$)”，位于 Section 5.2 末尾、服务于 Section 5.3.1 消融实验，旨在直观展示在固定总预算 $N_T = 15$ 下，改变朗之万步数 $N_L$ 对图像纹理清晰度与高频伪影的视觉影响。
+<font color="#ff0000">读法：</font> 全图左右分列两个子图——(a) 高斯去模糊（青绿色头发男性人像）与 (b) $\times 12$ 超分辨（微笑女性人像）。每个子图内部呈上下两层布局：上层左右各放 `Measurement` 与 `Ground Truth`，并紧邻各自配红色与黄色两个高倍局部放大块（(a) 中红框取右眼、黄框取嘴唇与下巴胡茬；(b) 中红框取前额发际与眉毛、黄框取嘴部牙齿）；下层三列分别展示三种不同 $N_L$ 设定及其正下方的对应红/黄放大对比块——(a) 对比 $N_L = 0$、$N_L = 6$、$N_L = 15$，(b) 对比 $N_L = 0$、$N_L = 5$、$N_L = 15$。
+<font color="#ff0000">逐子图展开：</font> (a) 高斯去模糊：$N_L = 0$（纯近端细化）下，红框眼周睫毛与黄框胡茬/唇纹明显磨皮过平滑，呈现橡胶感；$N_L = 6$ 时眼睛高光、睫毛层次与嘴角胡须均锐利自然，最贴近 Ground Truth；$N_L = 15$（纯朗之万探索、$N_P = 0$）时，眼周与嘴唇放大框出现颗粒状杂色噪点、局部纹理撕裂与细节失稳。(b) $\times 12$ 超分辨：$N_L = 0$ 时发丝与牙齿边缘偏糊偏柔；$N_L = 5$ 时发际线发丝清晰自然、牙齿边界干净锐利；$N_L = 15$ 时图像明显退化，发丝与唇齿放大框充满杂乱斑点与变形伪影，清晰体现 $N_P = 0$ 时缺失近端细化导致的欠收束。
+<font color="#ff0000">趋势与异常：</font> 视觉变化呈鲜明的三段式特征（$N_L = 0$ 过平滑 → 适中 $N_L = 5\text{–}6$ 锐利自然 → $N_L = 15$ 噪点失稳），直接兑现了 Section 4.3 的理论预期。注意 (a) 中间展示 $N_L = 6$ 而 (b) 中间展示 $N_L = 5$，与 Appendix B.1 Table 4 中主实验配置（去模糊 $N_L = 6$、超分辨 $N_L = 4$）存在 1 步细微差异（超分辨取 5 而非 4），反映最优区间具有一定平滑平台。
+<font color="#ff0000">正文对应：</font> 与 Section 5.3.1 的定量曲线 [Fig5 精读](#fig5) 互为表里，并在 Appendix C.1（Fig. 7）进一步补充了 4 组高斯/运动去模糊的高频斑点噪声视觉证据。
+<font color="#ff0000">结论与边界：</font> 本图以 FFHQ 人脸为例直观证实了 $N_L$ 过小与过大各自对应的典型视觉失效模式，未涵盖自然图像 DIV2K 或框修复任务的 $N_L$ 视觉对照。
 <a id="fig5"></a>
 #### Fig5:
-位置与目的：位于第 5.3.1 节，用 200 张 FFHQ 图像的定量折线图全面验证固定 $N_T=15$ 下 $N_L\in\{0,1,3,5,7,10,12,15\}$ 的分配权衡。四张子图分别对应 PSNR（左上，20–32）、SSIM（右上，0.5–0.9）、FID（左下，20–160）、LPIPS（右下，0.05–0.30）；四条折线分别是深蓝（Gaussian Deblurring）、橙（Motion Deblurring）、绿（Super-resolution）、浅蓝（Inpainting）。
-对照各条曲线读出核心规律：
-- 感知指标（FID 与 LPIPS）走出震撼的“深 U / 对勾形”：一旦离开 $N_L=0$ 加入少量 Langevin 探索，FID 瞬间暴跌——高斯去模糊从约 140 断崖跌至 $N_L=5\text{–}7$ 时的约 54–56，运动去模糊从约 100 骤降至约 36，修补从约 58 降至约 37–40，12 倍超分也在 $N_L=3\text{–}5$ 探底至约 60–62！LPIPS 同步走出清晰的中间低谷。可一旦 $N_L$ 过大（尤其 10–15 步），留给近端细化的预算太少，12 倍超分的 FID 直接反弹飙回约 106、LPIPS 飙至约 0.27，两类去模糊同样明显恶化。
-- 失真指标（PSNR 与 SSIM）整体随 $N_L$ 增加呈平缓下行趋势：在 $N_L=0$ 时像素误差最小（如运动去模糊 ~31.0 dB、高斯去模糊 ~28.4 dB、超分 ~28.1 dB）；在 $N_L=5\text{–}7$ 的甜点区里，去模糊和修补的 PSNR 仅轻微让渡（修补几乎全线平稳在 ~21.8 dB），却换回了数十点的 FID 巨幅跃升！唯独对高频依赖极强的 12 倍超分在 $N_L>7$ 后 PSNR 与 SSIM 骤降（最终跌破 24.5 dB / 0.60），这也直接解释了为什么 Appendix Table 4 里作者给超分和块修补配了稍少一点的 $N_L=4$、给去模糊配了 $N_L=6$。
+<font color="#ff0000">位置与目的：</font> 原题为 “Quantitative impact of Langevin dynamics steps ($N_L$)”，位于 Section 5.3.1，是在 200 张 FFHQ 图像上定量检验“固定内层总更新预算时，探索与细化步数分配权衡”的核心消融曲线图。此处同步解析 Section 5.3.1 的段内无编号预算约束式（Section 5.3.1 无编号公式第 1 项）：
+$$
+N_T = N_L + N_P = 15
+$$
+按六步剖析此约束式（实验预算定义）：（1）定位与目的：Section 5.3.1 给出固定总步数 $N_T = 15$（Appendix C.2 与 Table 4 显式写作 $N_T = N_L + N_P$），确保消融中总计算开销（每逆向步 15 次 VAE 解码器梯度更新）恒定，从而严格隔离“步数分配比例”对画质的净效应。（2）符号与定义域：$N_L\in\{0,1,\dots,15\}$ 为 Phase 1 朗之万步数，$N_P = N_T - N_L$ 为 Phase 2 近端细化步数，均为非负整数。（3）极端退化关系：$N_L = 0$ 时 $N_P = 15$（纯近端细化主导，类 Flower）；$N_L = 15$ 时 $N_P = 0$（纯朗之万采样主导，类 DAPS）。（4）可比性条件：该恒等式成立的前提是单步朗之万与单步近端 SGD 具有近似相同的单步梯度开销（均需一次 $\mathcal{D}$ 与 $\mathcal{A}$ 前向+反向）。（5）实验作用：构成 Fig5 与 Appendix C.2 动态衰减预算消融的统一横轴标尺。（6）边界说明：主实验固定 $N_T = 15$ 是针对 40 NFE 设置的经验选择，不代表任意 NFE 下的普适最优。
+<font color="#ff0000">读法：</font> Fig5 为 $2\times 2$ 折线子图网格，顶部共享四色图例：深蓝线 `Gaussian Deblurring`、橙线 `Motion Deblurring`、绿线 `Super-resolution`、浅蓝线 `Inpainting`（均以虚线连接圆点标记）。四幅子图横轴统一为非等距离散刻度 $N_L \in \{0, 1, 3, 5, 7, 10, 12, 15\}$（需注意并非均匀线性横坐标），纵轴分别为左上 `PSNR`（20–32，$\uparrow$）、右上 `SSIM`（0.5–0.9，$\uparrow$）、左下 `FID`（20–160，$\downarrow$）、右下 `LPIPS`（0.05–0.3，$\downarrow$）；全图未绘制误差条。
+<font color="#ff0000">逐子图展开：</font> （1）PSNR 子图：运动去模糊在 $N_L = 1$ 略微抬升至约 31.1 后单调下降至 $N_L = 15$ 的约 28.7；高斯去模糊先由 $N_L = 0$ 的约 27.7 升至 $N_L = 3$ 的约 28.5，随后降至约 26.8；超分辨由约 27.7（$N_L = 0$）一路单调下滑至约 24.1（$N_L = 15$）；框修复近乎水平微降（约 22.2 至约 21.6）。（2）SSIM 子图：趋势与 PSNR 高度同步——框修复由约 0.865 微降至约 0.838，运动去模糊于 $N_L = 1$ 触顶约 0.84 后降至约 0.75，高斯去模糊于 $N_L = 1\text{–}3$ 触顶约 0.795 后降至约 0.71，超分辨由约 0.76 陡降至约 0.605。（3）FID 子图：呈现极为显著的中间谷底！高斯去模糊从 $N_L = 0$ 的约 139 断崖式骤降至 $N_L = 5\text{–}7$ 的约 56–57，之后微抬至约 60；运动去模糊从约 97 陡降至 $N_L = 5\text{–}7$ 的约 38，之后回升至约 47；超分辨在 $N_L = 5$ 达到最低点约 62–63，超过 $N_L = 7$ 后陡升至 $N_L = 15$ 的约 91；框修复由约 51 降至 $N_L = 3$ 附近的约 43 并维持平缓。（4）LPIPS 子图：同样呈清晰 U 型槽——高斯去模糊由约 0.212 降至 $N_L = 5\text{–}7$ 的约 0.128 后回升至约 0.154；运动去模糊由约 0.090 降至 $N_L = 5\text{–}7$ 的约 0.065 后回升至约 0.097；框修复由约 0.115 微降至 $N_L = 3\text{–}5$ 的约 0.107 后缓升至约 0.115；超分辨在 $N_L = 0\text{–}3$ 处于平缓低位（约 0.152–0.154），$N_L = 5$ 时略升至约 0.158，随后急剧恶化至 $N_L = 15$ 的约 0.272。
+<font color="#ff0000">趋势与异常：</font> 四幅子图合观验证了“中等 $N_L$ 兼顾感知大幅改善与失真可控”的核心论断，但经高倍视觉核对发现一项正文未细说的任务差异：去模糊任务（高斯/运动）的 FID 与 LPIPS 最优谷底确实位于 $N_L = 5\text{–}7$，而超分辨与框修复的最优区间明显更偏小（$N_L = 3\text{–}5$，超分辨 LPIPS 甚至在 $N_L = 1\text{–}3$ 即已触底，超过 5 即急剧变差）；这一曲线细节恰好解释了为何 Appendix B.1 Table 4 在主实验中对超分辨与框修复选用 $N_L = 4$、对两类去模糊选用 $N_L = 6$。
+<font color="#ff0000">正文对应：</font> 直接实证验证 Section 4.3 Proposition 2 与 Lemma 1 导出的定性权衡预言，并与 [Fig4 精读](#fig4) 和 Appendix C.1–C.2 衔接。
+<font color="#ff0000">结论与边界：</font> 本图仅在 200 张 FFHQ 人脸子集上评测，且未包含随机修复曲线；结果证明了中等 $N_L$ 的必要性，但也同时表明最优 $N_L$ 具有任务依赖性（高倍率超分辨对过量朗之万步数尤为敏感）。
 <a id="table2"></a>
 #### Table2:
-位置与目的：位于第 5.3.2 节，在 200 张 FFHQ 的块状修补任务上消融 pCN 噪声保留系数 $\rho_t$ 的四种策略：完全重抽（$\rho_t=0$）、固定对半（$\rho_t=0.5$）、线性日程（$\rho_t=1-t$）与平方根日程（$\rho_t=\sqrt{1-t}$）。
-逐行读出清晰结论：
-- $\rho_t=0$（完全独立重抽）拿了最高 PSNR（22.29 dB），但丢掉了轨迹方向记忆，FID 差达 54.21、LPIPS 为 0.116；
-- 固定 $\rho_t=0.5$ 几乎没救回感知质量（FID 53.79），PSNR 还跌到了 21.47 dB，说明“一刀切”的混合系数不合时宜；
-- 一换上随时间自适应递减探索、递增保真的日程，效果立竿见影：线性 $1-t$ 把 FID 一举砍到 43.56；而默认方案 $\sqrt{1-t}$ 更把 FID 再压低 6 分多到 37.40，同时拿下 SSIM（0.854）与 LPIPS（0.101）双料最优，PSNR 稳定在 21.89 dB（相对完全重抽仅让渡 0.40 dB 换回 16.81 点的 FID 巨幅提升）。
+<font color="#ff0000">位置与目的：</font> 原题为 *pCN mixing schedule ablation*，位于 Section 5.3.2 左下位置，用于消融验证 Phase 3 受控 pCN 再加噪（Eq. (19)）中不同混合系数调度 $\rho_t$ 对重建保真度与感知质量的影响。
+<font color="#ff0000">读法：</font> 评测集为 200 张 FFHQ 图像的框修复任务（Box Inpainting）。纵向 4 行对应 4 种 $\rho_t$ 调度策略：两种固定常数调度 $\rho_t = 0$（退化为 Eq. (18) 独立标准高斯再加噪）与 $\rho_t = 0.5$，以及两种随逆向时间自适应增大旧噪声保留比例的调度 $\rho_t = 1 - t$ 与 $\rho_t = \sqrt{1 - t}$（本文默认）。横向 4 列为 PSNR（$\uparrow$）、SSIM（$\uparrow$）、FID（$\downarrow$）、LPIPS（$\downarrow$），粗体标出每列最优。
+<font color="#ff0000">逐行对比：</font> $\rho_t = 0$ 取得最高 PSNR 22.29，但 FID 高达 54.21、LPIPS 0.116（感知最差）；固定中间值 $\rho_t = 0.5$ 并未改善感知（FID 53.79、LPIPS 0.111），且 PSNR 跌至最低 21.47；线性自适应调度 $\rho_t = 1 - t$ 显著压低 FID 至 43.56（降幅 10.65）、LPIPS 至 0.108，PSNR 回升至 21.79；平方根自适应调度 $\rho_t = \sqrt{1 - t}$ 在 SSIM（0.854）、FID（37.40，较 $\rho_t = 0$ 降低 16.81、较 $1 - t$ 再降 6.16）与 LPIPS（0.101）三项全面夺冠，同时保持次高 PSNR 21.89。
+<font color="#ff0000">趋势与异常：</font> $\rho_t = 0$ 取得最高 PSNR 却有最差 FID，再次呼应感知-失真权衡；$\rho_t = 0.5$ 的劣势说明“静态混合系数”无法适配逆向过程从早期高不确定性到后期精细定型的动态需求——早期 $t$ 大时需要较小 $\rho_t$ 注入更多随机刷新，后期 $t$ 小时需要较大 $\rho_t$（且 $\sqrt{1-t} \gt 1-t$ 在 $t\in(0,1)$ 恒成立，意味着相对线性调度在全过程中更强地保留模型预测噪声中的轨迹结构连贯性）。
+<font color="#ff0000">正文对应：</font> 直接支持 Section 4.4 选用 $\rho_t = \sqrt{1-t}$ 的设计理由，其对应视觉证据（头发丝跨掩码连续性）见 Appendix C.3.2 Fig. 10，与朗之万模块的 $2\times 2$ 协同效应见 Appendix C.4 Table 12。
+<font color="#ff0000">结论与边界：</font> Table 2 在 200 张 FFHQ 框修复子集上提供了自适应调度 $\rho_t = \sqrt{1-t}$ 明显优于静态与线性调度的直接证据；但表内仅测试单一任务（框修复）与单一数据集，跨任务普适性系由主实验整体表现间接支撑。
 <a id="table3"></a>
 #### Table3:
-位置与目的：位于第 5.3.2 节，锁定单步 $\rho_t=\sqrt{1-t}$ 日程不变，单独检验 pCN 刷新到底该从“独立标准高斯 $\mathcal{N}(\mathbf{0},\mathbf{I})$”出发，还是从“流模型预测噪声（Model prediction）”出发。评测覆盖 200 张 FFHQ 的 12 倍超分和块状修补。
-结果高度一致且干脆：
-- 12 倍超分：改用模型预测噪声起点后，FID 从 73.43 骤降到 63.08（降幅超 10 点），LPIPS 从 0.181 降到 0.155，PSNR 几乎打平（27.21 $\to$ 27.13 dB）；
-- 块状修补：FID 从 48.69 大幅压低至 37.40（降幅超 11 点），LPIPS 从 0.106 降至 0.101，PSNR 轻微让渡（22.42 $\to$ 21.89 dB）。
-这直接用数据给第 11 节的务实选择盖了章：牺牲一点理想高斯不变性、保留流模型预测的噪声方向，换来的轨迹连贯性与感知收益极其划算。
-## <font color="#ff0000">13.Algorithms</font>
-正文只有一个算法框，完整串联起 FlowLPS 的全部外循环与内循环步骤。
+<font color="#ff0000">位置与目的：</font> 原题为 *Noise initialization ablation*，位于 Section 5.3.2 右下位置（与 Table 2 并排排版），用于在固定单步 $\rho_t = \sqrt{1-t}$ 调度下，验证将 pCN 噪声刷新起点设为模型预测噪声 $\hat{\mathbf{z}}_{1|t}$ 相比独立标准高斯初始化 $\mathcal{N}(\mathbf{0},\mathbf{I})$ 的实际增益。
+<font color="#ff0000">读法：</font> 评测集同样为 200 张 FFHQ 图像，覆盖 `Super-Resolution (×12)` 与 `Inpainting (Box)` 两项任务；每任务纵向对比 $\mathcal{N}(\mathbf{0},\mathbf{I})$ 与 `Model prediction` 两种噪声初始化；横向报告 PSNR（$\uparrow$）、FID（$\downarrow$）、LPIPS（$\downarrow$）三列（注意本表未报告 SSIM），每任务内粗体标出最优。
+<font color="#ff0000">逐任务展开：</font> 在 12 倍超分辨任务中，改用模型预测噪声初始化后，FID 由 73.43 大幅降至 63.08（降低 10.35），LPIPS 由 0.181 显著降至 0.155（降低 0.026），而 PSNR 几乎无损（27.21 对 27.13，仅差 0.08 dB）。在框修复任务中，模型预测噪声初始化使 FID 由 48.69 大幅降至 37.40（降低 11.29），LPIPS 由 0.106 降至 0.101，代价是 PSNR 略降 0.53 dB（22.42 对 21.89）。
+<font color="#ff0000">趋势与异常：</font> 一处值得留意的统计对照：当用 $\mathcal{N}(\mathbf{0},\mathbf{I})$ 初始化 pCN 并做单步更新时，由标准正态混合的方差保持性，其单步结果在边缘分布上等价于独立的 $\mathcal{N}(\mathbf{0},\mathbf{I})$；但对比 Table 2 的 $\rho_t = 0$（框修复 PSNR 22.29、FID 54.21）与 Table 3 的 $\mathcal{N}(\mathbf{0},\mathbf{I})$（框修复 PSNR 22.42、FID 48.69），两者数值存在小幅差异（约 0.13 dB PSNR 与 5.52 FID），可能源于随机种子波动或具体实现细节差异（原文未对此差异作说明）。
+<font color="#ff0000">正文对应：</font> 直接佐证 Section 4.4“有意放弃精确标准正态边缘保持、改从模型预测噪声 $\hat{\mathbf{z}}_{1|t}^{(0)} = \mathbf{z}_t + (1-t)\mathbf{v}_t(\mathbf{z}_t)$ 启动 pCN 以换取轨迹连贯性”的工程取舍。
+<font color="#ff0000">结论与边界：</font> 结果清晰表明保留模型预测噪声方向对提升感知真实感（尤其 FID）具有稳定且大幅度的收益，代价是轻微 PSNR 折让；评测限于 200 张 FFHQ 的两项任务，且缺失 SSIM 与去模糊任务数据。
+## 6.Algorithms
+本节按五步逐行详解正文唯一算法框（位于 Section 4.4 末尾），严格核对每行伪代码的输入输出、循环范围、符号细节及与正文/附录公式之间的细微对应关系。
 <a id="algorithm1"></a>
-#### <font color="#ff0000">Algorithm1:</font>
-原题名为 Algorithm of FlowLPS，排在第 4.4 节上方。整个过程不更新任何神经网络权重，所有循环都在潜空间里反复打磨潜变量 $\mathbf{z}_t$，只在最终返回时输出解码图像。
-- 输入与输出：
-  - 算法框 `Require` 列出：退化观测 $\mathbf{y}$、前向测量算子 $\mathcal{A}$、预训练 VAE 解码器 $\mathcal{D}$、预训练速度模型 $\mathbf{v}_t^\theta$、Langevin 步数 $N_L$。实际运行还需配套超参：外层截断时间网格及步长 $\Delta t$、条件先验方差日程 $s_t^2$（默认 $t$）、观测噪声标准差 $\sigma_n$、Langevin 步长 $\eta_t$（附录记为 $\zeta_t=10^{-4}$）、近端优化步数 $N_P$ 与 SGD 学习率调度、以及 CFG 引导系数和提示词。
-  - 输出：重建清晰图像 $\mathcal{D}(\mathbf{z}_{0\mid t}^*)$。
-- 初始化（循环前执行一次）：
-  从标准高斯采样初始纯噪声潜状态 $\mathbf{z}_1\sim\mathcal{N}(\mathbf{0},\mathbf{I})$。
-- 外层逆向时间循环（`for` $t:1\to 0$ `do`，无额外条件分支，每步顺序执行七行操作）：
-  1. 速度场前向预测：$\mathbf{v}_t\leftarrow\mathbf{v}_t^\theta(\mathbf{z}_t)$（实际含 CFG 正负提示词前向）。
-  2. 端点一步拆解（对应式 5）：计算 $\hat{\mathbf{z}}_{0\mid t}^{(0)}\leftarrow\mathbf{z}_t-t\mathbf{v}_t$ 与 $\hat{\mathbf{z}}_{1\mid t}\leftarrow\mathbf{z}_t+(1-t)\mathbf{v}_t$。干净端交给 Langevin 内循环当 0 号起点，噪声端立刻送去做 pCN 刷新。
-  3. 提前执行 pCN 噪声刷新（`▷ pCN update`）：抽一份独立高斯 $\boldsymbol{\epsilon}\sim\mathcal{N}(\mathbf{0},\mathbf{I})$，计算 $\hat{\boldsymbol{\epsilon}}_{1\mid t}\leftarrow\sqrt{1-(t-\Delta t)}\,\hat{\mathbf{z}}_{1\mid t}+\sqrt{t-\Delta t}\,\boldsymbol{\epsilon}$。因为这一步只依赖刚算出的 $\hat{\mathbf{z}}_{1\mid t}$、不依赖后面的干净端优化，算法框干脆提前把它算好留着。注意这里系数取在了下一时刻 $t-\Delta t$（而正文第 4.4 节写的是当前时刻 $\rho_t=\sqrt{1-t}$）。
-  4. Langevin 探索内循环（`▷ Langevin dynamics`）：对 $j=0,1,\dots,N_L-1$，抽独立标准高斯 $Z_j\sim\mathcal{N}(\mathbf{0},\mathbf{I})$，迭代更新 $\hat{\mathbf{z}}_{0\mid t}^{(j+1)}\leftarrow\hat{\mathbf{z}}_{0\mid t}^{(j)}+\eta_t\nabla_{\mathbf{z}_{0\mid t}^{(j)}}\log p(\hat{\mathbf{z}}_{0\mid t}^{(j)}\mid\mathbf{z}_t,\mathbf{y})+\sqrt{2\eta_t}\,Z_j$。（算法框里高斯随机项记作 $Z_j$、梯度下标未戴帽子，与正文式 11 的 $\boldsymbol{\epsilon}_j$ 和 $\hat{\mathbf{z}}_{0\mid t}^{(j)}$ 意思完全一致。）当 $N_L=0$ 时循环直接跳过，起点保持 $\hat{\mathbf{z}}_{0\mid t}^{(0)}$。
-  5. 设定近端优化初值：$\mathbf{z}\leftarrow\hat{\mathbf{z}}_{0\mid t}^{(N_L)}$，把探路结果交给局部优化器。
-  6. 局部近端优化（`▷ Proximal optimization`）：求解 $\mathbf{z}_{0\mid t}^*\leftarrow\operatorname*{argmin}_{\mathbf{z}}\|\mathbf{y}-\mathcal{A}(\mathcal{D}(\mathbf{z}))\|^2+\frac{\sigma_n^2}{s_t^2}\|\mathbf{z}-\hat{\mathbf{z}}_{0\mid t}^{(N_L)}\|^2$。这里正式补全了解码器 $\mathcal{D}(\mathbf{z})$，同时把二次惩罚中心写在了 $\hat{\mathbf{z}}_{0\mid t}^{(N_L)}$（与正文式 12 的 $\hat{\mathbf{z}}_{0\mid t}$ 存在差异，复现前应先核对代码实现）。实战中用 $N_P$ 步 SGD 近似求局部解，而不是求精确全局极小。
-  7. 仿射组合推进到下一时刻：计算 $\mathbf{z}_{t-\Delta t}\leftarrow\bigl(1-(t-\Delta t)\bigr)\mathbf{z}_{0\mid t}^*+(t-\Delta t)\hat{\boldsymbol{\epsilon}}_{1\mid t}$，把刚精修好的干净端 $\mathbf{z}_{0\mid t}^*$ 和第 3 步准备好的刷新噪声端 $\hat{\boldsymbol{\epsilon}}_{1\mid t}$ 重新按比例拌匀，送入下一轮外循环。
-- 终止与返回：
-  按截断时间网格跑完 40 步外循环后结束（实际并不会运行到 $t=0$，避开了 $s_t^2=t=0$ 导致的除零和末步 MSE 反弹，见 Appendix B.1），最终执行 `return` $\mathcal{D}(\mathbf{z}_{0\mid t}^*)$，把最后一步精修好的干净潜估计经解码器还原成高清图像。
-- 计算账一目了然：虽然外循环只有 40 次速度网络调用（40 NFE），但每一步的 $N_L+N_P=15$ 次内部更新全都要经过 VAE 解码器 $\mathcal{D}$ 算前向和反向梯度，因此单图实际耗时主要花在解码器梯度反传上（见 Appendix B.3 Table 6 与 C.2 Table 10）。
-## 14.Experimental Results
-对应原文 Section 5。以下对正文实验节及全部附录（Appendix A–D）做结构化速读，把每一节“测什么、怎么设、得到什么关键结论”清晰拎出；已精读的正文图表附锚点链接直接回看。
+#### Algorithm1:
+<font color="#ff0000">编号、原题名、定位与目的：</font> 对应原文 **Algorithm 1: Algorithm of FlowLPS**，位于 Section 4.4。该算法汇总了 FlowLPS 的完整免训练推理流程，用于给定含噪观测 $\mathbf{y}$ 与已知前向算子 $\mathcal{A}$，在冻结的预训练潜空间流模型 $\mathbf{v}_t^\theta$ 与 VAE 解码器 $\mathcal{D}$ 上通过有限逆向步输出重建图像 $\mathcal{D}(\mathbf{z}_{0|t}^*)$。
+<font color="#ff0000">输入、输出、隐含参数与初始化：</font>
+- 显式 `Require` 输入：含噪像素观测 $\mathbf{y}$、已知前向测量算子 $\mathcal{A}$、冻结 VAE 解码器 $\mathcal{D}$、冻结流速度网络 $\mathbf{v}_t^\theta$、每逆向步朗之万迭代步数 $N_L$。
+- 实际运行必需但伪代码 `Require` 省略的参数（经 Appendix B.1 补齐）：测量噪声标准差 $\sigma_n$（主实验 0.03）、启发式条件方差 $s_t^2$（设为 $t$）、朗之万步长 $\eta_t$（附录记为 $\zeta_t = 10^{-4}$）、近端优化步数 $N_P = N_T - N_L$（$N_T = 15$）及 SGD 初始学习率与衰减调度、总外层步数（40 NFE）与截断时间偏移 $\alpha$（超分辨 5、其余 3），以及 SD3 所需的文本提示、负向提示与 CFG 缩放因子 2.0。
+- `Initialize` 初始化：采样初始纯噪声隐变量 $\mathbf{z}_1 \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$（与流模型源分布 $p_1 = p$ 一致；维度等于潜空间维度 $d$）。
+- 最终输出：`return` $\mathcal{D}(\mathbf{z}_{0|t}^*)$，即最后一个逆向步经近端细化后的干净隐变量通过 VAE 解码器映射回像素空间的重建图像。
+<font color="#ff0000">逐行步骤解析：</font>
+- 外层循环 `for t : 1 -> 0 do`：沿逆向离散时间表从高噪声端递减推进（实际按 Appendix B.1 的截断时间表，从 $40 + \alpha$ 步时间网格中截取前 40 步，因而在 $t \approx 0.2\text{–}0.3$ 附近提前终止，并未真正走完至 $t = 0$）。
+- 速度场评估 $\mathbf{v}_t \leftarrow \mathbf{v}_t^\theta(\mathbf{z}_t)$：调用冻结流模型前向计算当前隐变量状态的速度向量（配合 CFG 2.0），这是每个外层步唯一一次调用大模型主干网络的操作（计 1 次 NFE），全过程不对 $\mathbf{v}_t^\theta$ 求梯度。
+- 一步后验均值分解 $\hat{\mathbf{z}}_{0|t}^{(0)} \leftarrow \mathbf{z}_t - t\mathbf{v}_t,\; \hat{\mathbf{z}}_{1|t} \leftarrow \mathbf{z}_t + (1-t)\mathbf{v}_t$：直接套用 Section 3 Eq. (5) 的两个闭式恒等式，分别抽出当前步的干净隐变量初始预测 $\hat{\mathbf{z}}_{0|t}^{(0)}$ 与噪声隐变量预测 $\hat{\mathbf{z}}_{1|t}$。
+- 受控 pCN 噪声更新 $\hat{\boldsymbol{\epsilon}}_{1|t} \leftarrow \sqrt{1 - (t-\Delta t)}\,\hat{\mathbf{z}}_{1|t} + \sqrt{t - \Delta t}\,\boldsymbol{\epsilon},\; \boldsymbol{\epsilon}\sim\mathcal{N}(\mathbf{0}, \mathbf{I})$（`pCN update`）：执行单步 pCN 风格刷新，输出供本步末尾仿射推进使用的刷新噪声 $\hat{\boldsymbol{\epsilon}}_{1|t}$。需重点核对两点：其一，此行放在 Phase 1 与 Phase 2 之前执行在数据依赖上完全合法，因为它只读取 $\hat{\mathbf{z}}_{1|t}$ 与新采样的独立高斯噪声 $\boldsymbol{\epsilon}$，不依赖后续朗之万或近端更新结果；其二，该行将混合系数计算在目标时间 $t - \Delta t$ 处（即 $\sqrt{1-(t-\Delta t)}$），而 Section 4.4 正文文字写成 $\rho_t = \sqrt{1-t}$，两者相差一个时间步长 $\Delta t$。
+- Phase 1 内层循环 `for j = 0, 1, ..., N_L - 1 do`：执行 $\hat{\mathbf{z}}_{0|t}^{(j+1)} \leftarrow \hat{\mathbf{z}}_{0|t}^{(j)} + \eta_t\nabla_{\hat{\mathbf{z}}_{0|t}^{(j)}}\log p(\hat{\mathbf{z}}_{0|t}^{(j)} \mid \mathbf{z}_t, \mathbf{y}) + \sqrt{2\eta_t}Z_j$，其中 $Z_j\sim\mathcal{N}(\mathbf{0}, \mathbf{I})$（`Langevin dynamics`）。此步对应 Eq. (11)（将 $\boldsymbol{\epsilon}_j$ 记为 $Z_j$），每步依据 Eq. (9)–(10) 对像素空间测量残差经 VAE 解码器 $\mathcal{D}$ 与算子 $\mathcal{A}$ 反传梯度并叠加局部高斯先验梯度，再注入 $\sqrt{2\eta_t}Z_j$ 做面向后验的随机探索，共运行 $N_L$ 步，输出随机初始化点 $\hat{\mathbf{z}}_{0|t}^{(N_L)}$。
+- 细化初值交接 $\mathbf{z} \leftarrow \hat{\mathbf{z}}_{0|t}^{(N_L)}$：将 Phase 1 输出的朗之万终态赋值给 Phase 2 优化变量 $\mathbf{z}$ 作为初始点。
+- Phase 2 近端优化 $\mathbf{z}_{0|t}^* \leftarrow \arg\min_{\mathbf{z}} \|\mathbf{y} - \mathcal{A}(\mathcal{D}(\mathbf{z}))\|^2 + \frac{\sigma_n^2}{s_t^2}\|\mathbf{z} - \hat{\mathbf{z}}_{0|t}^{(N_L)}\|^2$（`Proximal optimization`）：沿用 Proposition 1（Eq. (12)）的 MAP-近端目标形式，显式纳入 VAE 解码器 $\mathcal{D}(\mathbf{z})$，并将二次近端正则项的中心锚定在朗之万输出 $\hat{\mathbf{z}}_{0|t}^{(N_L)}$（而非 Eq. (12) 中的原始预测 $\hat{\mathbf{z}}_{0|t}$）。实际实现中并非求解精确全局极小，而是从初值 $\hat{\mathbf{z}}_{0|t}^{(N_L)}$ 出发用 SGD 执行固定 $N_P = N_T - N_L$ 步梯度下降，得到局部测量一致的干净隐变量 $\mathbf{z}_{0|t}^*$。
+- 仿射流状态步进 $\mathbf{z}_{t-\Delta t} \leftarrow \big(1 - (t-\Delta t)\big)\mathbf{z}_{0|t}^* + (t-\Delta t)\hat{\boldsymbol{\epsilon}}_{1|t}$：沿用 Eq. (6) 欧拉离散化的仿射组合结构，用细化后的干净估计 $\mathbf{z}_{0|t}^*$ 与受控 pCN 刷新的噪声 $\hat{\boldsymbol{\epsilon}}_{1|t}$ 合成下一时间步的隐变量状态 $\mathbf{z}_{t-\Delta t}$，进入下一次外层循环。
+- 循环结束返回 `return` $\mathcal{D}(\mathbf{z}_{0|t}^*)$：跳出外层循环后，将最后一次迭代产出的近端细化干净隐变量 $\mathbf{z}_{0|t}^*$ 送入冻结 VAE 解码器 $\mathcal{D}$，输出最终重建像素图像。
+<font color="#ff0000">循环范围、边界条件与公式映射核查：</font> 当 $N_L = 0$ 时内层朗之万循环空转 0 次，$\hat{\mathbf{z}}_{0|t}^{(0)} = \hat{\mathbf{z}}_{0|t}$ 直接进入 Phase 2（退化为纯近端细化）；当 $N_P = 0$（即 $N_L = N_T$）时 Phase 2 不执行，$\mathbf{z}_{0|t}^* = \hat{\mathbf{z}}_{0|t}^{(N_L)}$ 直接步进（退化为纯朗之万采样）。由于截断时间表在 $t \approx 0.2\text{–}0.3$ 提前终止，避免了末步 $t\to 0$ 时 $s_t^2 = t \to 0$ 导致二次权重 $\frac{\sigma_n^2}{s_t^2}$ 奇异爆炸以及 Appendix B.1 Fig. 6 观察到的末段 MSE 反弹；同时最后直接返回 $\mathcal{D}(\mathbf{z}_{0|t}^*)$ 而非 $\mathcal{D}(\mathbf{z}_{t-\Delta t})$，确保了截断终止时输出仍是干净估计而非残余噪声混合态。
+<font color="#ff0000">输出用途、适用条件与计算复杂度：</font> 该算法全程无需训练或微调，可即插即用于预训练整流流模型（主实验为隐空间 SD3.5-Medium，若去掉 $\mathcal{D}$ 则直接适用于像素空间 Rectified Flow，见 Appendix B.4）。按每外层步统计，算法执行 1 次流网络前向（40 NFE）与 $N_T = N_L + N_P = 15$ 次经过 $\mathcal{D}$ 和 $\mathcal{A}$ 的梯度前向+反向传播（全过程累计 600 次解码器反向传播），因此计算瓶颈主要落在重型 VAE 解码器的反传而非流主干 NFE——Appendix B.3 Table 6 与 Appendix C.2 Table 10 证实，在 RTX 3090 上采用 SD3 Large VAE 单图耗时约 264.5 秒（与 FLAIR 288.7 秒、Flower 270.8 秒同量级），换用蒸馏版 Tiny VAE 后即锐减至约 31.65 秒。
+## 7.Experimental Results Remaining
+原文 Section 5（Experimental Results）包含 5.1 实验设置、5.2 主实验结果与 5.3 消融实验（5.3.1 朗之万步数、5.3.2 pCN 混合调度与噪声初始化）。本节补齐前文图表条目之外的完整实验协议、任务参数、比较边界与论证衔接，并回指已详解的正文图表。
+<font color="#ff0000">Section 5.1 实验协议与任务设置：</font> 数据集选用 FFHQ 验证子集 1k 张人脸图像与 DIV2K 验证集 0.8k 张高分辨率自然图像，所有图像统一缩放至 $768\times 768$ 分辨率；评测指标采用失真指标（PSNR $\uparrow$、SSIM $\uparrow$）与感知指标（FID $\downarrow$、LPIPS $\downarrow$）双轨并报。为保证跨方法比较的公平性，作者将全部 6 个基线（扩散类 RLSD、DAPS；流模型类 FlowChef、FlowDPS、FLAIR、Flower）统一适配到与 FlowLPS 相同的 SD3 预训练流主干（Appendix B 明确为 Stable Diffusion 3.5-Medium），并锁定 40 NFE 固定主干前向预算；对需要步内重复测量优化的方法（FlowDPS、FLAIR、Flower、FlowLPS），统一将每逆向步内层测量更新上限设为 15 次（DAPS 因每外步需 2 次去噪预测 ODE 评估，故采用 20 外步 × 2 内步配平 40 NFE）。文本条件方面，FFHQ 统一输入提示 `"a high quality photo of a face"`，DIV2K 由 DAPE 模型为每张图像自动生成描述文本。五类线性退化算子统一叠加 $\sigma_n = 0.03$ 的加性高斯测量噪声：高斯去模糊（核尺寸 181、强度 9.0）、运动去模糊（核尺寸 183、强度 0.5）、12 倍双三次下采样超分辨、框修复（FFHQ 为单个 $384\times 384$ 矩形掩码，DIV2K 为两个 $192\times 192$ 矩形掩码）以及 70% 像素缺失的随机修复。
+<font color="#ff0000">Section 5.2 主实验结论与感知-失真权衡定位：</font> 结合 [Table1 精读](#table1) 与 [Fig3 精读](#fig3)，作者明确主张在病态逆问题中必须联合解读失真指标与感知指标，原因在于同一含噪观测可对应多个合理干净图像，一味最小化均方误差会触发经典的感知-失真权衡（Ledig et al.、Zhang et al.）。实证格局清晰印证了 Section 1–2 的操作状态划分：细化主导基线 Flower 在多项 PSNR/SSIM 上夺冠，但感知指标 FID 严重劣化且纹理蜡状过平滑；采样主导基线 DAPS 在匹配 40 NFE 下欠收束，失真与感知双双受限；而位于中间状态的 FlowLPS 在全部五类任务上兼顾有竞争力的 PSNR/SSIM 与领先的 FID/LPIPS（尤其全任务包揽 LPIPS 最优）。作者同时指明该主实验限于隐空间线性问题，并将更广泛的视觉对照与像素空间/非线性相位恢复测试分别转入 Appendix D.3 与 Appendix B.4。
+<font color="#ff0000">Section 5.3 消融实验体系总结：</font> 两小节消融均在 200 张 FFHQ 图像上展开。Section 5.3.1 在固定内层预算 $N_T = N_L + N_P = 15$ 下扫描 $N_L$（见 [Fig4 精读](#fig4) 与 [Fig5 精读](#fig5)），直接验证 Section 4.3 理论分析揭示的探索-细化预算分配权衡：中间区间（文中概括为 $N_L = 5\text{–}7$，高倍率超分辨与框修复实测更偏 3–5）显著压低 FID/LPIPS 且维持稳健失真指标，$N_L = 0$ 过平滑而 $N_L = 15$ 欠收束且出现斑点伪影。Section 5.3.2 分别验证受控 pCN 再加噪的两个关键设计选择（见 [Table2 精读](#table2) 与 [Table3 精读](#table3)）：其一，自适应调度 $\rho_t = \sqrt{1-t}$ 明显优于固定调度（$\rho_t = 0, 0.5$）与线性调度（$1 - t$），说明随机刷新强度须随剩余时间不确定性动态变化；其二，从模型预测噪声 $\hat{\mathbf{z}}_{1|t}$ 启动刷新在超分辨与框修复上均大幅降低 FID 与 LPIPS，实证支持保留轨迹连贯性的权衡。其余补充消融（pCN 步数、动态衰减 $N_L$ 与总步数 $N_T$、以及朗之万与 pCN 的 $2\times 2$ 独立/联合贡献）均置于 Appendix C 完整展开。
 
-## 15.Experimental Setup
-对应原文 Section 5.1。评测在 FFHQ 1k（人脸）和 DIV2K 0.8k（自然场景）上进行，统一缩放到 $768\times 768$ 分辨率，同时考核像素失真（PSNR/SSIM）与感知自然度（FID/LPIPS）。五项线性任务为高斯去模糊、运动去模糊、12 倍双三次超分、块状修补和 70% 随机修补，观测噪声一律 $\sigma_n=0.03$。所有对比方法（RLSD、DAPS、FlowChef、FlowDPS、FLAIR、Flower 与 FlowLPS）统一适配到 SD3 骨干和 40 NFE，多步更新方法每步上限 15 次内部更新（DAPS 为 20 外步 × 2 内步匹配 40 NFE）。具体参数明细已完整记录于 [Table1 精读](#table1)。
-
-## 16.Results
-对应原文 Section 5.2。结合 [Table1 精读](#table1) 和 [Fig3 精读](#fig3)，作者清晰梳理了三大派别的实测画像：细化占优的 Flower 在若干任务拿高 PSNR，但受“失真—感知权衡”制约，FID 显著偏高、细节发糊；采样占优的 DAPS 在 40 NFE 预算内难以充分收敛；FlowLPS 精准落在中间甜点区，拿下全部 10 组评测的 LPIPS 第一与 8 组 FID 第一，同时把 PSNR/SSIM 保持在一二梯队，视觉上既清晰自然又忠实于观测。本节还预告了附录中的像素空间和非线性相位恢复扩展实验。
-
-## 17.Ablation Studies
-对应原文 Section 5.3，分两小节直击两大核心机制：
-- 5.3.1 探索步数分配（[Fig4 精读](#fig4)、[Fig5 精读](#fig5)）：在 200 张 FFHQ 上锁死 $N_T=15$ 扫描 $N_L$，证实 $N_L=0$ 过平滑、$N_L=15$ 噪点泛滥且失真崩塌，而中间区间 $N_L=5\text{–}7$ 带来断崖级的 FID/LPIPS 收益与稳健的失真表现。
-- 5.3.2 pCN 日程与起点消融（[Table2 精读](#table2)、[Table3 精读](#table3)）：同样在 200 张 FFHQ 上证明两点——自适应平方根日程 $\rho_t=\sqrt{1-t}$ 大幅胜过固定系数与完全重抽；以流模型预测噪声为刷新起点，相对独立高斯起点将超分和块修补的 FID 均砍掉超过 10 点。
-
-## 18.Proofs
-对应原文 Appendix A（式 20–33），完整给出了正文 Proposition 1（条件高斯 MAP 化简为近端目标）、Proposition 2（局部强凸光滑邻域内的梯度收缩界 $\|R_N(\mathbf{z})-\mathbf{z}_B^\star\|\le q^N\|\mathbf{z}-\mathbf{z}_B^\star\|$）与 Lemma 1（同地形下 ULA 的均方误差上界，含噪声地板项 $2\tau d\frac{1-q^{2N}}{1-q^2}$）的逐行证明。全部推导细节与符号已完整融入上文第 9 节与第 10 节。
-
-## 19.Implementation Details
-对应原文 Appendix B 总述。明确主实验实际调用的骨干模型是 Stable Diffusion 3.5-Medium，所有实验均在单张 NVIDIA RTX 3090 GPU 上跑完，同时交代后续各小节将详述 FlowLPS 配置、各基线适配细节、原版 SD2.1 骨干与高预算 DAPS 对照、运行时间，以及像素空间与相位恢复实验。
-
-## 20.FlowLPS Configuration
-对应原文 Appendix B.1。列出全部实战超参，并揭示了一个正文没细说的关键工程细节——截断时间调度：
-- 基础配置：固定 $N_T=15$，条件先验方差 $s_t^2=t$，Langevin 步长恒定为 $\zeta_t=10^{-4}$；近端细化采用 SGD 优化器，超分初始学习率 0.5（每 5 步乘 0.85），其余任务初始学习率 0.1（修补每 10 步乘 0.65）；前向退化算子沿用 DPS 实现；CFG scale 设 2.0，并配负面提示词 “blurry, noisy, a bad quality photo”。
-- 分任务预算配比（Appendix Table 4）：并非所有任务都用同一个 $N_L$——块修补与 12 倍超分用 $N_L=4, N_P=11$（更依赖近端收口），随机修补用 $N_L=5, N_P=10$，高斯与运动去模糊用 $N_L=6, N_P=9$。
-- 截断时间调度（Appendix Fig 6）：在 100 张 FFHQ 上追踪干净解码估计 $\mathcal{D}(\mathbf{z}_{0\mid t}^*)$ 的相对 MSE 随 $t$ 的变化，发现去模糊误差在 $t\approx 0.2$ 触底、超分误差在 $t\approx 0.3$ 触底，再往 $t\to 0$ 走误差反而抬头反弹！因此作者构造 $40+\alpha$ 步的时间网格并只取前 40 步提前收官（超分 $\alpha=5$，其余任务 $\alpha=3$），既避免发散又避开了 $s_t^2=t=0$ 的除零危机（原文未列具体离散时间数组）。
-
-## 21.Baseline Details
-对应原文 Appendix B.2，透明公开了六个对比基线在 SD3 上的适配方式：
-- DAPS：20 个退火外步 × 2 次去噪 ODE 调用凑齐 40 NFE，CFG 2.0；大多数任务每步 15 次 MCMC（步长 $10^{-4}$），但超分在 15 次下会崩坏，因此特例调高到 60 次 MCMC（步长 $10^{-3}$、每 5 步衰减 0.7），所有参数在 200 张验证图上网格搜索确定。
-- RLSD：40 NFE，关闭在测试中拖垮重建的像素增强项和排斥项，按任务设 $(lr_z,w_t)$。
-- FlowDPS：40 NFE、每步 15 次优化、CFG 2.0，步长在超分/去模糊取 8.0、修补取 12.0。
-- FlowChef：40 NFE，保持原论文每步 1 次更新（步长 1.5），因作者试过提到 15 步并未涨点。
-- FLAIR：40 NFE、每步 15 次优化、CFG 2.0，除超分数据项学习率设为 1.0 外沿用默认配置。
-- Flower：40 NFE、每步 15 次优化、CFG 2.0，关闭会引发不稳定的可选不确定性项（$\gamma=0$）。
-
-## 22.Additional Baseline Comparisons
-对应原文 Appendix B.3，一口气回应审稿人最容易挑刺的三个问题：
-- 原版扩散骨干对照（Appendix Table 5）：额外补测了 DAPS 和 RLSD 在原版 SD2.1（250 NFE）上的成绩。在 FFHQ/DIV2K 运动去模糊上，高预算 DAPS (SD2, 250 NFE) 的 PSNR/SSIM（30.85/0.830 与 24.56/0.661）颇有竞争力，但 FlowLPS 仅用 40 NFE 就把 FID 压低到不到一半的量级（FFHQ 21.15 对 43.17，DIV2K 36.02 对 49.03），LPIPS 同样全面占优。
-- 单图墙钟耗时（Appendix Table 6，RTX 3090 修补任务）：单次更新的 FlowChef（23.06 s）和 RLSD-SD3（27.46 s）最快，DAPS-SD3 因外步少仅 107.6 s；而需要每步 15 次解码反传的几大主力耗时处于同一量级——FlowDPS 207.1 s、FlowLPS 264.5 s、Flower 270.8 s、FLAIR 288.7 s（SD2 250 NFE 的 DAPS 高达 1005 s）。可见 FlowLPS 的开销与 FLAIR/Flower 相当，主要瓶颈在反复调用大 VAE 解码器。
-- 给 DAPS 三倍预算还打得过吗（Appendix Table 7，FFHQ 1k）？把 DAPS 从 40 NFE 翻三倍拉到 120 NFE（40 外步 × 3 ODE）后，DAPS 确实在随机修补 PSNR/SSIM（34.99 dB / 0.906）和块修补 PSNR（22.10 dB）上超过 40 NFE 的 FlowLPS，但在全部 5 个任务的 FID 上（如超分 71.26 对 34.54，运动去模糊 29.85 对 21.15）和 4 个任务的 LPIPS 上（块修补两者打平 0.107）依然全面落后 FlowLPS。这坐实了“单纯堆纯 Langevin 步数不如先探索再近端收口高效”。
-
-## 23.Pixel-Space Inverse Problems and Phase Retrieval
-对应原文 Appendix B.4（Table 8）。为了验证 Langevin-Proximal 思想不局限于潜空间和线性退化，作者把框架搬到了 CelebA-HQ 1k 的像素空间 Rectified Flow 模型上，测试块状修补、8 倍超分以及典型的强非线性任务——相位恢复（$\sigma_n=0.03$；由于相位恢复解高度不唯一，沿用惯例为每个方法生成 4 次重建并汇报最佳 PSNR 样本）。
-核心结论一脉相承：块修补上 FlowLPS 拿下 FID（26.91）和 LPIPS（0.106）双第一，PSNR（24.46 dB）略次于 Flower（25.66 dB）；8 倍超分上 FlowLPS 拿下大幅领先的 FID（28.61 对次优 FlowChef 37.13），LPIPS（0.214）微弱次于 FlowDPS（0.203）；非线性的相位恢复上，FlowLPS 以 FID 68.10、LPIPS 0.218 双双拔得头筹，PSNR（30.75 dB）与第一名 Flower（31.08 dB）几乎齐平，远远甩开其他基线（DAPS 21.82 dB、FlowDPS 21.49 dB）。
-
-## 24.Additional Ablation Studies
-对应原文 Appendix C 总述，从视觉例证、动态省预算策略、pCN 精细拆解和 $2\times 2$ 独立组件归因四个维度，把方法每个螺丝钉的作用彻底拧清。
-
-## 25.Effectiveness of the Langevin-Proximal Update
-对应原文 Appendix C.1（Fig 7）。补充了两组高斯去模糊与两组运动去模糊的高清局部放大案例，再次清晰对照 $N_L=0$（皮肤与发丝过度平滑）、$N_L=6$（锐利干净）与 $N_L=15$（明显颗粒噪点与高频斑点伪影），与正文 [Fig4 精读](#fig4) 互相印证。
-
-## 26.Dynamic Update-Budget Allocation
-对应原文 Appendix C.2，探讨怎么在不明显掉质的前提下给 FlowLPS 提速瘦身：
-- 线性衰减探索步数（Table 9）：作者直觉认为采样早期干净预测还不稳、最需要 Langevin 探路，越到后期越可以直接省掉探索步。测试中让去模糊的 $N_L$ 从 6 线性衰减到 1，超分和块修补从 4 衰减到 0（并少 1 步近端，末段总步数降至 $N_T=10$）。结果与固定 15 步几乎打平——例如块修补 FID 甚至微降至 37.00（固定为 37.40），运动去模糊 PSNR 升至 30.06 dB（固定 29.86 dB），LPIPS 仅微增 0.002–0.007。
-- 总预算 $N_T$ 收益递减曲线（Fig 8）：扫描 $N_T\in\{3,5,7,10,12,15\}$ 发现，四项指标在 $N_T\approx 10$ 之后明显进入收益递减平台期，15 步冲最高质、10 步则是性价比极高的提速档。
-- 耗时大瘦身与 Tiny VAE 提速（Table 10，RTX 3090 修补任务）：在原版 Large VAE 下，动态衰减（$15\to 10$）将单图耗时从 262.2 s 降至 232.7 s（提速约 11.3%）；而换用 FLAIR 使用的蒸馏版 Tiny VAE 解码器后，单图耗时直接从 262.2 s 暴降八倍多至 <font color="#ff0000">31.65 s</font>（$15\to 10$ 为 29.34 s，7 步仅 21.79 s）！这直接点破了 FlowLPS 真正的耗时大头就是 VAE 解码器反传（注意 Table 10 仅汇报耗时，未给出更换 Tiny VAE 后的质量指标）。
-
-## 27.Detailed Analysis of pCN Steps
-对应原文 Appendix C.3 总述，拆解两个细节问题：每轮外循环里 pCN 刷新跑几步最好？为什么 $\rho_t=\sqrt{1-t}$ 视觉上这么连贯？
-
-## 28.Impact of Number of pCN Re-noising Steps
-对应原文 Appendix C.3.1。首先写出理想标准高斯目标 $\mathcal{N}(0,I)$ 下 pCN 提议的 Metropolis-Hastings 接受率（式 34）：
+## 8.Appendix
+原文附录包含 A、B、C、D 四个完整章节，涵盖全部理论证明（Appendix A）、超参数配置、截断时间表诊断、跨主干与高预算基线对照及像素空间/非线性相位恢复扩展实验（Appendix B）、多项深度消融与运行耗时分析（Appendix C），以及 FLAIR 生成偏置诊断、样本多样性定量/定性评测与全任务重建对比图集（Appendix D）。以下按原文顺序逐节精读，完整保留核心公式、数值证据与适用边界。
+<font color="#ff0000">Appendix A（Proofs）：</font> 本节给出正文 Proposition 1、Proposition 2 与 Lemma 1 的完整形式化证明（Eq. (20)–(33)），其核心推导步骤已全部融入前文 Section 4.2 与 Section 4.3 的六步公式推导，此处重点核查证明链结构与边界缺口：（1）Proposition 1 证明仅依赖贝叶斯定理、马尔可夫条件独立性 $p(\mathbf{y}\mid\mathbf{z}_0,\mathbf{z}_t)=p(\mathbf{y}\mid\mathbf{z}_0)$ 与两项高斯密度代入，无额外隐含假设，但式中使用的是省略解码器 $\mathcal{D}$ 且锚定在 $\hat{\mathbf{z}}_{0|t}$ 的简化版目标，而非 Algorithm 1 实际执行的以 $\hat{\mathbf{z}}_{0|t}^{(N_L)}$ 为中心的解码器目标；（2）Proposition 2 证明通过定义单步梯度映射 $T(\mathbf{z}) = \mathbf{z} - \tau\nabla\Phi(\mathbf{z})$（Eq. (21)）、利用局部驻点 $\nabla\Phi(\mathbf{z}_B^\star) = \mathbf{0}$ 与线段积分平均黑塞矩阵（Eq. (22)–(23)）导出谱范数收缩因子 $q = 1 - \tau\mu$（Eq. (24)–(26)），证明严谨但未在附录中复写推论 Eq. (15) 的集合包含证明（前文已补充严格证明）；（3）Lemma 1 证明复用单步收缩界（Eq. (27)–(28)），将 ULA 误差写为确定性漂移与高斯噪声之和（Eq. (29)），取条件期望消去交叉项并利用 $\mathbb{E}\|\boldsymbol{\xi}_k\|^2 = d$ 得到期望平方误差递推 $a_{k+1} \le q^2 a_k + 2\tau d$（Eq. (30)–(32)），最后展开有限等比求和证得 Eq. (33)。三项证明共同依赖“局部强凸光滑凸邻域 $\Omega_B$”及“迭代不逃逸出 $\Omega_B$”的理想条件，因此仅作为解释盆内集中速度差异的局部理论。
+<font color="#ff0000">Appendix B（Implementation Details，含 B.1–B.4）：</font> 开篇明确主实验统一使用 Stable Diffusion 3.5-Medium 主干并在单张 NVIDIA RTX 3090 GPU 上运行。
+- <font color="#ff0000">B.1 FlowLPS Configuration（含 Fig. 6 与 Table 4）：</font> 详细披露主实验工程配置：内层总步数 $N_T = 15$，条件方差设 $s_t^2 = t$，朗之万步长在全时间步与各任务恒设 $\zeta_t = 10^{-4}$（注意此处将正文 $\eta_t$ 改记为 $\zeta_t$）；近端细化采用 SGD 优化器，超分辨初始学习率 0.5（每 5 步衰减 0.85），其余任务初始学习率 0.1（修复任务每 10 步衰减 0.65，去模糊未报告衰减）；前向算子沿用 DPS 实现；CFG 缩放 2.0 并配合负向提示 `"blurry, noisy, a bad quality photo"`。在 `Time Schedule.` 中，作者通过 **Fig. 6**（100 张 FFHQ 图像上 $\mathcal{D}(\mathbf{z}_{0|t}^*)$ 的相对 MSE 随逆向时间 $t$ 从 $1.0\to 0.0$ 变化曲线：(a) 高斯/运动去模糊平均曲线在 $t\approx 0.2$ 处取最小值约 0.42 后略微反弹；(b) 超分辨曲线在 $t\approx 0.3$ 处取最小值约 0.16 后略微反弹）论证了截断时间表的必要性：构建总长度 $40 + \alpha$ 的时间网格但仅执行前 40 步（超分辨取 $\alpha = 5$，其余四任务取 $\alpha = 3$），在 MSE 触底附近提前终止以防末段发散。**Table 4** 完整列出五任务的超参数分配：$\zeta_t$ 全为 $10^{-4}$；$N_T$ 全为 15；框修复与超分辨为 $(N_L, N_P) = (4, 11)$、随机修复为 $(5, 10)$、高斯与运动去模糊为 $(6, 9)$；$\alpha$ 除超分辨取 5 外其余全取 3。
+- <font color="#ff0000">B.2 Baseline Details：</font> 逐一披露 6 个基线向 SD3 适配及调参细节（确保对照透明且暴露基线适配敏感性）：DAPS（20 退火步 × 2 内 ODE 步 = 40 NFE，CFG 2.0，200 图验证集网格搜索；常规任务 15 次 MCMC、学习率 $10^{-4}$，但超分辨下 15 次 MCMC 会产生退化崩溃，故特调为 60 次 MCMC、初始学习率 $10^{-3}$ 且每 5 步衰减 0.7）；RLSD（40 NFE，关闭像素增强与排斥项因实测均降质，$(lr_z, w_t)$ 分别设去模糊 $(0.1, 1.5)$、超分辨 $(0.15, 1.5)$、修复 $(0.2, 1.2t)$）；FlowDPS（40 NFE × 15 步，CFG 2.0，步长去模糊/超分辨 8.0、修复 12.0）；FlowChef（40 NFE，尝试扩至 15 步无增益故保留原单步更新、步长 1.5）；FLAIR（40 NFE × 15 步，CFG 2.0，除超分辨数据项学习率改 1.0 外沿用默认）；Flower（40 NFE × 15 步，CFG 2.0，实测不确定性项导致重建失稳故设 $\gamma = 0$）。
+- <font color="#ff0000">B.3 Additional Baseline Comparisons（含 Table 5、Table 6、Table 7）：</font> 从三个维度补充公平性与效率检验：（1）原版 SD2.1 扩散主干对照（**Table 5**）：报告 DAPS（SD2，5 ODE × 50 退火 = 250 NFE，50 MCMC，CFG 5.0–6.0）与 RLSD（SD2，250 NFE，CFG 6.0）及其 SD3 适配版与 FlowLPS 的对照。实证对比显示，高预算 250-NFE 的 DAPS (SD2) 在部分任务的像素失真指标上反而超过 40-NFE 的 DAPS (SD3) 乃至略高于 FlowLPS（例如高斯去模糊 FFHQ PSNR 28.20 / SSIM 0.772 对 Ours 27.76 / 0.737；运动去模糊 FFHQ 30.85 / 0.830 对 Ours 29.81 / 0.774、DIV2K 24.56 / 0.661 对 Ours 24.29 / 0.642；超分辨 FFHQ 27.61 / 0.727 对 Ours 27.12 / 0.716），但在全部 10 组评测中 FlowLPS 的 FID 与 LPIPS 均大幅领先 DAPS (SD2)（如运动去模糊 FFHQ FID 21.15 对 43.17，超分辨 DIV2K PSNR 21.16 对 18.02、FID 65.52 对 80.84），且运行快约 3.8 倍；RLSD 在两类主干上均较弱。（2）单图运行时间对比（**Table 6**，RTX 3090 修复任务）：单步内层更新的 FlowChef（23.06 秒）与 RLSD-SD3（27.46 秒）最快；仅跑 20 外步的 DAPS-SD3 耗时 107.6 秒；同为 40 NFE × 15 内步的多步流方法处于同一耗时量级——FlowDPS 207.1 秒、FlowLPS（Ours）264.5 秒、Flower 270.8 秒、FLAIR 288.7 秒；而 250-NFE 原版 SD2 基线耗时高达 332.9 秒（RLSD）与 1005 秒（DAPS）。（3）高预算 DAPS 对照（**Table 7**，FFHQ 1k）：为排除 DAPS 在 40 NFE 下仅有 20 次外步测量修正的不利因素，额外评测 40 外步 × 3 内 ODE 步 = 120 NFE 的 DAPS。结果显示预算增至 3 倍后 DAPS 在修复类任务的像素指标反超 FlowLPS（框修复 PSNR 22.10 对 21.68；随机修复 PSNR 34.99 / SSIM 0.906 对 34.34 / 0.886），但在全部 5 类任务上其 FID 与 LPIPS 仍全面落后于仅 40 NFE 的 FlowLPS（例如超分辨 $\times 12$ 中 120-NFE DAPS FID 71.26 / LPIPS 0.283 远逊于 Ours 34.54 / 0.158），在两类去模糊与超分辨的 PSNR/SSIM 上也依然落后，有力印证纯朗之万采样在实用预算下难以高效收束。
+- <font color="#ff0000">B.4 Pixel-Space Inverse Problems and Phase Retrieval（含 Table 8）：</font> 为检验朗之万-近端原理是否局限于隐空间与线性算子，作者在 CelebA-HQ 1k（$\sigma_n = 0.03$）上基于像素空间 Rectified Flow 评测三类任务：框修复、8 倍超分辨与典型非线性逆问题**相位恢复（Phase Retrieval）**（因相位恢复存在非唯一性与初值敏感性，每种方法生成 4 个样本并取最高 PSNR 者报告）。**Table 8** 显示：框修复中 Ours 以 FID 26.91、LPIPS 0.106 居感知双最优，PSNR 24.46 / SSIM 0.821 居次优（Flower PSNR 25.66 / SSIM 0.835 但 FID 35.51）；$\times 8$ 超分辨中 Ours 获最优 FID 28.61（大幅优于次优 FlowChef 37.13 与 Flower 45.57）和次优 LPIPS 0.214（次于 FlowDPS 0.203），而 PSNR 26.05 / SSIM 0.725 低于 Flower（27.35 / 0.770）与 FlowDPS（26.87 / 0.766）；相位恢复中 FlowLPS 与 Flower 断层领先其余四基线（DAPS/RLSD/FlowChef/FlowDPS 的 PSNR 仅 15.35–21.82、FID 均超 106），其中 Ours 拿下最优 FID 68.10 与 LPIPS 0.218、紧随 Flower（31.08 / 0.784 / FID 69.37 / LPIPS 0.220）取得次优 PSNR 30.75 与 SSIM 0.775。该结果证实原理具备向像素空间与非线性问题的可迁移性，但同时需注意在相位恢复上 Flower 与 Ours 非常接近，且“4 次采样择优”协议本身已部分缓解了确定性方法的初值敏感问题。
+<font color="#ff0000">Appendix C（Additional Ablation Studies，含 C.1–C.4）：</font>
+- <font color="#ff0000">C.1 Effectiveness of the Langevin-Proximal Update（含 Fig. 7）：</font> 补充 4 组去模糊视觉案例（(a)–(b) 高斯去模糊，(c)–(d) 运动去模糊），通过红/黄局部放大块直观对比 $N_L = 0$（过度平滑丢失眉眼与发丝纹理）、$N_L = 6$（细节清晰自然）与 $N_L = 15$（明显斑点状高频噪声伪影），进一步证实 $N_L > 10$ 时感知退化的视觉根源。
+- <font color="#ff0000">C.2 Dynamic Update-Budget Allocation（含 Table 9、Fig. 8、Table 10）：</font> 系统评估能否在保画质前提下压缩内层更新预算。（1）动态衰减 $N_L$（**Table 9**，200 张 FFHQ）：作者提出早期高 $t$ 时一步预测不可靠更需朗之万探索、后期低 $t$ 时预测趋稳可减少 $N_L$ 的假说，测试线性衰减 $N_L$ 使末段总预算降至 $N_T = 10$（去模糊 $6\to 1$；框修复与超分辨 $4\to 0$ 并额外减 1 步近端更新）。结果表明动态衰减在四任务上几乎无损甚至在部分指标微升（运动去模糊 PSNR 29.86→30.06、SSIM 0.780→0.790、FID 35.97→36.94；框修复 FID 37.40→37.00；超分辨 FID 62.44→62.38），支持早探索、晚细化的计算分配直觉。（2）总预算 $N_T$ 敏感性（**Fig. 8**）：在 $N_T\in\{3, 5, 7, 10, 12, 15\}$ 上绘制四任务四指标折线图，显示从 $N_T = 3$ 增至 $10$ 带来陡峭画质跃升（如超分辨 FID 从约 83 降至约 65、LPIPS 从约 0.222 降至约 0.160），而 $N_T = 10$ 至 $15$ 边际收益明显递减（高斯去模糊 SSIM 甚至在 $N_T = 10$ 达到小峰值约 0.76 后微回落），说明 $N_T = 10$ 是兼顾效率的可行工作点。（3）不同预算与解码器运行时间（**Table 10**，RTX 3090 修复任务）：对比标准 SD3 `large VAE` 与 FLAIR 所用蒸馏版 `tiny VAE`。在 `large VAE` 下，耗时随 $N_T$ 从 66.13 秒（$N_T = 3$）增至 183.8 秒（$N_T = 10$）、232.7 秒（动态衰减 $15\to 10$）与 262.2 秒（$N_T = 15$）；换用 `tiny VAE` 后耗时剧降约 8.3 倍，对应 $N_T = 3, 10, 15\to 10, 15$ 分别仅需 15.63 秒、24.74 秒、29.34 秒与 31.65 秒。需指明证据边界：Table 10 仅报告推理时长，并未报告换用 `tiny VAE` 后的 PSNR/SSIM/FID/LPIPS 指标变化，因此无法据此评估加速是否伴随明显画质折损。
+- <font color="#ff0000">C.3 Detailed Analysis of pCN Steps（含 C.3.1 Eq. (34)、Table 11、Fig. 9 与 C.3.2 Fig. 10）：</font> 在 C.3.1 中，作者先给出理想标准高斯目标 $p_{\text{tar}} = \mathcal{N}(0, I)$ 下 pCN 提议核 $q_{\text{prop}}(\hat{\mathbf{z}}_{\text{new}}\mid\hat{\mathbf{z}}_{\text{old}}) = \mathcal{N}(\hat{\mathbf{z}}_{\text{new}}; \rho_t\hat{\mathbf{z}}_{\text{old}}, (1-\rho_t^2)I)$ 的 Metropolis-Hastings 接受概率验证式（Eq. (34)）：
 $$
-\min\left\{1,\frac{p_{\mathrm{tar}}(\hat{\mathbf{z}}_{\mathrm{new}})q_{\mathrm{prop}}(\hat{\mathbf{z}}_{\mathrm{old}}\mid\hat{\mathbf{z}}_{\mathrm{new}})}{p_{\mathrm{tar}}(\hat{\mathbf{z}}_{\mathrm{old}})q_{\mathrm{prop}}(\hat{\mathbf{z}}_{\mathrm{new}}\mid\hat{\mathbf{z}}_{\mathrm{old}})}\right\}
-=\min\left\{1,\frac{\mathcal{N}(\hat{\mathbf{z}}_{\mathrm{new}};0,I)\mathcal{N}(\hat{\mathbf{z}}_{\mathrm{old}};\rho_t\hat{\mathbf{z}}_{\mathrm{new}},(1-\rho_t^2)I)}{\mathcal{N}(\hat{\mathbf{z}}_{\mathrm{old}};0,I)\mathcal{N}(\hat{\mathbf{z}}_{\mathrm{new}};\rho_t\hat{\mathbf{z}}_{\mathrm{old}},(1-\rho_t^2)I)}\right\}
-=\min\{1,1\}=1.
+\begin{aligned}
+&\min\left\{1, \frac{p_{\text{tar}}(\hat{\mathbf{z}}_{\text{new}})q_{\text{prop}}(\hat{\mathbf{z}}_{\text{old}} \mid \hat{\mathbf{z}}_{\text{new}})}{p_{\text{tar}}(\hat{\mathbf{z}}_{\text{old}})q_{\text{prop}}(\hat{\mathbf{z}}_{\text{new}} \mid \hat{\mathbf{z}}_{\text{old}})}\right\} \\
+=& \min\left\{1, \frac{\mathcal{N}(\hat{\mathbf{z}}_{\text{new}}; 0, I)\mathcal{N}(\hat{\mathbf{z}}_{\text{old}}; \rho_t\hat{\mathbf{z}}_{\text{new}}, (1-\rho_t^2)I)}{\mathcal{N}(\hat{\mathbf{z}}_{\text{old}}; 0, I)\mathcal{N}(\hat{\mathbf{z}}_{\text{new}}; \rho_t\hat{\mathbf{z}}_{\text{old}}, (1-\rho_t^2)I)}\right\} = \min\{1, 1\} = 1
+\end{aligned} \tag{34}
 $$
-这个理想恒等式说明了 pCN 保方差混合形式的理论渊源。随后 Table 11 与 Fig 9 在 200 张 FFHQ 上实测 1、2、3 次 pCN 刷新及动态衰减（$4\to 1$）的效果：刷新次数从 1 增到 3 时，PSNR 虽微涨，但 FID 与 LPIPS 普遍走差，Fig 9 肉眼可见皮肤与五官逐级变糊（反复混合稀释掉了流预测噪声 $\hat{\mathbf{z}}_{1\mid t}^{(0)}$ 里的结构方向）。动态 $4\to 1$ 虽在块修补（FID 40.34 对 42.15）和超分（62.03 对 62.44）略有 FID 优势，但失真与 LPIPS 代价得不偿失，因此默认坚持最简洁高效的单步刷新。
-
-## 29.Qualitative Analysis of $\rho_t$ Schedules
-对应原文 Appendix C.3.2（Fig 10）。以一张正面大块遮挡的微笑女性图为例，放大鼻尖与嘴角发丝区域，直观对比 $\rho_t=0$、$0.5$、$1-t$ 与 $\sqrt{1-t}$ 四种日程：前三种日程在遮挡边界处容易出现鼻梁光影不自然或发丝发糊断裂，而 $\sqrt{1-t}$ 接出的跨遮挡发丝与皮肤质感最为连贯，给 [Table2 精读](#table2) 的分数变化补上了视觉实锤。
-
-## 30.Component-wise Effect of Langevin Updates and pCN-style Re-Noising
-对应原文 Appendix C.4（Table 12）。这是一张非常干净的 $2\times 2$ 控变量拆解表：在固定近端优化阶段的前提下，分别开关 Langevin 初始化（关即 $N_L=0$）与受控 pCN 刷新（关即退化为独立重抽 $\rho_t=0$），考察块状修补的表现：
-- 两个全关（纯近端 + 独立重抽）：PSNR 22.62 dB，但 FID 高达 45.37；
-- 只开受控 pCN：FID 骤降至 28.81（PSNR 21.88 dB）；
-- 只开 Langevin：FID 骤降至 30.95（PSNR 22.74 dB，甚至 PSNR 还涨了！）；
-- 两个全开（完整 FlowLPS）：FID 再下探一大截到 <font color="#ff0000">21.90</font>（PSNR 21.68 dB）。
-这组数据干净利落地排除了“收益全靠某一个随机源”的疑虑——Langevin 探索与 pCN 轨迹刷新各自立功、叠加互补！
-
-## 31.Additional Qualitative Results
-对应原文 Appendix D 总述，用三组补充分析把“看得清晰”进一步拆成“不瞎改身份（对抗生成偏置）”、“多次采样有真多样性（而非瞎编无效图）”和“全任务大画廊验证”三个维度。
-
-## 32.Visual Analysis of Generative Bias in FLAIR
-对应原文 Appendix D.1（Fig 11）。在人脸高斯去模糊和婴儿超分辨率两组特写里，把 FLAIR 和 FlowLPS 放在真值旁边细看：FLAIR 的成图虽然锐利，却悄悄改了女士的眼形、皱纹与神态，也改变了婴儿的眉眼轮廓——典型的过度听从生成先验、忽视观测线索的“生成偏置”；FlowLPS 则在保持清晰自然的同时，把原图人物的神态和身份结构稳稳保了下来。
-
-## 33.Sample Diversity
-对应原文 Appendix D.2（Table 13 与 Fig 12）。针对“加了近端优化会不会把采样器变成千篇一律的确定性输出”的担忧，作者沿用 RLSD 协议：对同一块修补输入采样 32 次，先用固定的测量残差阈值筛出真正满足观测的“有效样本”（报告有效样本比例 Valid-sample ratio），再计算有效样本间的平均成对 DINO 特征余弦相似度（越低越多样的同时必须有效；原文未列出具体残差阈值数值）。
-Table 13 的数字非常有说服力：
-- FlowDPS 和 FlowChef 表面上相似度很低（0.9215、0.8341），但有效样本率分别只有 0.47 和 0.12（RLSD 因有效样本过少直接无法可靠统计），所谓“多样性”大半是违背观测的失败崩图；
-- 在有效样本率 100%（1.0）的三强里，细化占优的 Flower 相似度高达 0.9823（高度雷同塌缩），纯采样的 DAPS 为 0.9681，而 FlowLPS 做到 <font color="#ff0000">0.9714</font>——既保持 100% 有效合规，多样性又紧紧贴近 DAPS、明显拉开了与 Flower 的距离！
-Fig 12 展示六位人物在相同大块遮脸输入下的 5 次独立重建，遮挡区内的眼神、眉毛弧度、微笑细节各具特色且无缝融入未遮挡区域，直观证明 FlowLPS 确实留住了健康的多样性。
-
-## 34.Full Reconstruction Results
-对应原文 Appendix D.3（Fig 13–Fig 17），按五项线性任务（块修补、12 倍超分、高斯去模糊、运动去模糊、随机修补）逐页补充 FFHQ 与 DIV2K 的完整多方法视觉对比大图（前四张对照 DAPS、FlowDPS、FLAIR、Flower 与 FlowLPS，随机修补 Fig 17 未列 FLAIR）。覆盖人物、动物、建筑、自然风景等丰富题材，整体视觉规律与正文 [Fig3 精读](#fig3) 及 [Table1 精读](#table1) 一致。
+核对代数细节：分子指数项为 $-\frac{1}{2}\|\hat{\mathbf{z}}_{\text{new}}\|^2 - \frac{1}{2(1-\rho_t^2)}\|\hat{\mathbf{z}}_{\text{old}} - \rho_t\hat{\mathbf{z}}_{\text{new}}\|^2 = -\frac{(1-\rho_t^2)\|\hat{\mathbf{z}}_{\text{new}}\|^2 + \|\hat{\mathbf{z}}_{\text{old}}\|^2 - 2\rho_t\langle\hat{\mathbf{z}}_{\text{old}}, \hat{\mathbf{z}}_{\text{new}}\rangle + \rho_t^2\|\hat{\mathbf{z}}_{\text{new}}\|^2}{2(1-\rho_t^2)} = -\frac{\|\hat{\mathbf{z}}_{\text{new}}\|^2 + \|\hat{\mathbf{z}}_{\text{old}}\|^2 - 2\rho_t\langle\hat{\mathbf{z}}_{\text{old}}, \hat{\mathbf{z}}_{\text{new}}\rangle}{2(1-\rho_t^2)}$，关于 $(\hat{\mathbf{z}}_{\text{new}}, \hat{\mathbf{z}}_{\text{old}})$ 完全对称，且分子分母高斯归一化常数完全一致，故比值精确等于 $1$（细致平衡条件自动满足）。随后 **Table 11**（FFHQ 0.2k）与 **Fig. 9** 对比 1、2、3 步 pCN 与线性衰减 `Decay (4 -> 1)`：增加固定 pCN 步数（1→2→3）虽微幅抬升 PSNR/SSIM，但单调劣化所有四任务的 FID 与 LPIPS（如高斯去模糊 FID 53.83→54.62→56.36），Fig. 9 直观显示多步 pCN 持续稀释模型预测噪声 $\hat{\mathbf{z}}_{1|t}^{(0)}$ 中的结构信息而引发渐进式过平滑；衰减策略 `Decay (4 -> 1)` 在强生成属性任务（框修复 FID 40.34 对 42.15、超分辨 FID 62.03 对 62.44）略胜，但在去模糊任务无益且牺牲 PSNR/LPIPS，故作者选定单步 pCN 作为默认配置。C.3.2 的 **Fig. 10** 对框修复视觉展示 (a) $\rho_t = 0$、(b) $\rho_t = 0.5$、(c) $\rho_t = 1 - t$、(d) $\rho_t = \sqrt{1-t}$，红黄放大块清晰显示 (d) 最能保持跨遮挡边界的发丝连续性与鼻部细腻肤质。
+- <font color="#ff0000">C.4 Component-wise Effect of Langevin Updates and pCN-style Re-Noising（含 Table 12）：</font> 在框修复任务上固定近端细化阶段，做严格的 $2\times 2$ 因子消融（禁用朗之万即 $N_L = 0$，禁用受控 pCN 即退化为 $\rho_t = 0$ 独立高斯再加噪）。**Table 12** 数值清晰揭示双随机源的协同互补效应：仅近端细化（两项全关）得 PSNR 22.62、FID 45.37；单开 pCN 再加噪使 FID 骤降 16.56 至 28.81（PSNR 21.88）；单开朗之万初始化使 FID 骤降 14.42 至 30.95 且 PSNR 反升至 22.74；两者联用使 FID 进一步大幅压低至 21.90（总降幅 23.47，PSNR 21.68，与 Table 1 全集 FFHQ 1k 数值完全一致）。这一对照直接驳斥了“增益仅来自单一随机模块”的质疑。
+<font color="#ff0000">Appendix D（Additional Qualitative Results，含 D.1–D.3）：</font>
+- <font color="#ff0000">D.1 Visual Analysis of Generative Bias in FLAIR（含 Fig. 11）：</font> 针对主表 Table 1 中 FLAIR 在 FFHQ 高斯去模糊与 $\times 12$ 超分辨两项上 FID 略优于 FlowLPS 的现象，**Fig. 11** 给出上下两组高倍人像对照（上：高斯去模糊中年女性；下：超分辨婴儿）。视觉证据显示 FLAIR 虽然产出极锐利的人脸图像，但显著篡改了原人物的眼型、皱纹与神情（优先依赖先验生成“合理人脸”而非忠实于观测身份），而 FlowLPS 在保持清晰度的同时更忠实地还原了测量决定的真实面部结构。
+- <font color="#ff0000">D.2 Sample Diversity（含 Table 13 与 Fig. 12）：</font> 遵循 RLSD 多样性评测协议，在框修复任务上对每个观测生成 32 个样本，先按固定测量残差阈值筛出“有效样本”计算有效样本比例（Valid-sample ratio $\uparrow$），再在有效样本间计算平均成对 DINO 特征余弦相似度（Pairwise DINO cosine $\downarrow$，越低越多样；RLSD 因几乎无法产生达标有效样本而被排除）。**Table 13** 结果极具说服力：FlowChef（0.8341）与 FlowDPS（0.9215）表面相似度更低，但其有效样本率分别仅有 0.12 与 0.47，说明其多样性大量源自违背测量约束的失真解；而在保持 100% 有效率的三者中，FlowLPS（0.9714）明显比细化主导基线 Flower（0.9823）更具多样性，并已逼近纯随机采样基线 DAPS-SD3（0.9681）。**Fig. 12** 展示了 6 张大框遮挡 FFHQ 人脸各自生成的 5 组独立补全结果，每行在眼神、眉形、发梢与微笑细节上均呈现自然且清晰的差异，同时与未遮挡边界严丝合缝。需指出两项协议缺口：原文未写明该实验所使用的具体残差有效性阈值数值及测试图像总数。
+- <font color="#ff0000">D.3 Full Reconstruction Results（含 Fig. 13–17）：</font> 提供覆盖全部五类线性任务的大规模定性对照图集——**Fig. 13**（框修复，4 FFHQ + 4 DIV2K，7 列）、**Fig. 14**（12 倍超分辨，4 FFHQ + 4 DIV2K，7 列）、**Fig. 15**（高斯去模糊，5 FFHQ + 3 DIV2K，7 列）、**Fig. 16**（运动去模糊，3 FFHQ + 5 DIV2K，7 列）以及 **Fig. 17**（随机修复，6 列）。经逐图视觉核查发现两处细节：在 Fig. 13 框修复中，FlowDPS 在多张人脸遮挡区出现严重扭曲畸变，Flower 在多人像和风景上出现明显模糊块或异物伪影，DAPS 呈灰蒙蒙失焦状，而 FlowLPS 在人脸与建筑/动物自然场景均维持自然连贯；在 Fig. 17 随机修复中，对比列隐去了 `FLAIR`（与其在 Table 1 中 PSNR 14.09 的崩塌一致），且尽管图题标注涵盖 FFHQ 与 DIV2K，实际展示的 8 行全为 FFHQ 人脸图像。
 
 # Overall Review
 
-- <font color="#ff0000">主要贡献：</font>第一，精准提炼出潜空间流模型在有限计算预算下的核心矛盾——“细化占优（起点敏感、过平滑）”与“采样占优（预算内难收敛）”，并提出极简高效的混合范式 FlowLPS：把少量 Langevin 更新重新定位为局部近端优化的随机探路起点，再以确定性近端细化快速拉紧测量一致性，配合单步自适应 pCN 风格噪声刷新稳住轨迹连贯性。第二，建立了一套自洽的“机制解释 + 分层实证”闭环：用 Proposition 2 与 Lemma 1 揭示进入好山谷后确定性指数收缩（放大 $q^{-N}$ 倍漏斗口）相对持续 ULA 噪声地板项的有限步优势，并用固定预算配比消融（[Fig5 精读](#fig5)）、pCN 日程/起点消融（[Table2 精读](#table2)、[Table3 精读](#table3)）和 $2\times 2$ 组件消融（Appendix Table 12）把每个设计的收益拆解得明明白白。
-- <font color="#ff0000">技术优点：</font>一是设计高度模块化、免训练且接口干净，只靠式（5）一次速度场调用拆出的两端点预测就能同时驱动干净端两阶段精修和噪声端 pCN 刷新，思路一目了然（[Fig2 精读](#fig2)、[Algorithm1 精读](#algorithm1)）。二是在匹配 SD3 骨干与 40 NFE 预算下取得了极其稳健的感知—失真平衡：[Table1 精读](#table1) 全部 10 组数据集—任务评测中 10/10 拿下 LPIPS 最优、8/10 拿下 FID 最优，同时保持一二梯队的 PSNR/SSIM，彻底规避了 Flower 过平滑和 FLAIR 改身份的毛病。三是验证维度扎实全面，不仅做了三倍预算 DAPS（120 NFE）硬碰硬对照，还跨出了潜空间线性舒适区，验证了像素空间流模型、非线性相位恢复以及 100% 有效样本率下的健康后验多样性（DINO 相似度 0.9714）。四是提供了动态衰减 $N_L$ 和替换 Tiny VAE（单图耗时从 262 s 降至 31.65 s）等实用加速路径。
-- <font color="#ff0000">潜在不足：</font>一是理论深度停留在局部凸邻域：Proposition 2 与 Lemma 1 假定迭代已落入光滑强凸邻域且全程不出界，并没有从理论上证明有限步 Langevin 在高维非凸 VAE 潜空间里确实更容易跳入更优吸引域；条件先验 $\mathcal{N}(\hat{\mathbf{z}}_{0\mid t},s_t^2\mathbf{I})$ 与模型预测噪声初始化也均为实用近似，不构成严格后验采样收敛保证。二是文本与算法框存在三处记号/公式不一致，影响直接按文复现：正文式（12）近端惩罚中心在 $\hat{\mathbf{z}}_{0\mid t}$ 而 Algorithm 1 在 $\hat{\mathbf{z}}_{0\mid t}^{(N_L)}$；正文 pCN 系数取当前 $t$ 而 Algorithm 1 取 $t-\Delta t$；Langevin 步长正文写 $\eta_t$、附录写 $\zeta_t$，且未列出截断调度的具体离散时间数组与多样性评测的残差阈值。三是推理墙钟时间偏高：在标准 Large VAE 下单图修补需 264.5 s（RTX 3090），与 FLAIR/Flower 接近而远慢于单步更新方法，虽然 Tiny VAE 可提速八倍多，但论文尚未给出 Tiny VAE 下的重建质量分数；此外相位恢复采用 4 次采样选最佳 PSNR 的有真值挑选协议。四是如作者在 Limitations 所言，强先验在分布外图像上存在脑补虚假细节的风险，限制了在医学、取证等高风险场景的直接落地。
-- <font color="#ff0000">相关工作定位：</font>FlowLPS 站在 Jong Chul Ye 团队 DPS $\to$ DDS $\to$ FlowDPS 脉络的延伸点上，同时正面对话当前潜空间流逆问题的两大阵营——以 DAPS 为代表的退火朗之万采样派，以及以 FLAIR、Flower 为代表的强一致/近端优化派。若与同期另一路线 HDPS 对比阅读会格外有意思：HDPS 认为纯潜空间反向传播经过压缩解码器存在“一阶流形盲区”，因此选择跳回像素空间跑 Langevin 再靠解码器反演拉回潜空间；而 FlowLPS 留在潜空间内解决“非凸地形下有限预算怎么平衡探索与聚焦”，靠“短 Langevin 探路 + 近端收口 + pCN 轨迹保连贯”发力。两者正好从“跨域物理空间”和“潜内优化调度”两个正交维度切中了潜流逆问题的核心痛点。
-- <font color="#ff0000">启发与延伸：</font>第一，可以直接对照实验拆解“只换近端起点（式 12）”和“同时平移近端锚点（Algorithm 1）”两种实现的真实差异，理清增益到底来自跨谷选点还是来自移动局部信任域。第二，可以把 Appendix C.2 人工设定的线性衰减 $N_L$ 升级为自适应预算分配器——例如实时监测观测残差下降速率或梯度震荡幅度，自动决定何时结束 Langevin 探路切入近端收口。第三，针对解码器反传这一最大耗时瓶颈（占 264 s 的绝大部分），可系统评测 Tiny VAE 蒸馏解码器（或结合像素域解耦思路）在速度与画质上的帕累托前沿。第四，在评测层面引入“相同墙钟耗时”基准、单次随机输出统计及分布外鲁棒性测试，能更扎实地区分算法结构收益与算力堆砌收益。
-- <font color="#ff0000">适合谁读：</font>非常适合已经了解 Flow Matching / Rectified Flow 基本原理和基本贝叶斯逆问题，想动手做免训练生成式图像恢复（去模糊、超分、修补、相位恢复）或研究“采样 vs 优化”预算权衡的同学与工程师。想快速抓住整套算法并复现的读者，按“First Time $\to$ 符号表 $\to$ [Fig2 精读](#fig2) $\to$ 第 7–11 节与 [Algorithm1 精读](#algorithm1)”一路读下来即可彻底通透；做方法对比与选题调研的读者，建议重点精读第 10 节局部漏斗收缩分析、[Table1 精读](#table1) 中的失真—感知权衡以及 Appendix B.3–D.2 的耗时、高预算 DAPS 与有效多样性实验。
+- <font color="#ff0000">主要贡献：</font> 本文的核心贡献集中在两点：（1）视角与算法层面的实用重构——从“有限逆向步预算下随机探索与确定性细化的计算分配”这一操作视角重新审视隐空间流逆问题求解器，提出免训练的 FlowLPS，将已知的整流流一步后验均值分解、未调整朗之万更新（ULA）、MAP 等价近端细化与受控 pCN 风格方差保持噪声刷新有机整合，明确把短程朗之万重新定位为“局部近端细化的面向后验随机初始化器”而非长程渐近采样器；（2）理论直觉与系统实证闭环——通过局部强凸邻域内的 Proposition 2 与 Lemma 1 定量对比确定性近端收缩与 ULA 加性方差底，并在 SD3.5-Medium 同主干、40 NFE 匹配预算下，于 FFHQ 1k、DIV2K 0.8k 五类线性任务及 CelebA-HQ 1k 像素空间线性与非线性相位恢复任务上验证了感知-失真平衡、样本有效多样性（100% 有效率）与各组件协同收益（Table 1、Table 7–8、Table 12–13）。
+- <font color="#ff0000">技术优点：</font> 第一，避免对大型流模型主干求反向传播：所有测量梯度更新均作用于一步去噪估计 $\hat{\mathbf{z}}_{0|t}$ 与 VAE 解码器 $\mathcal{D}$，兼顾隐空间表达力与显存可行性。第二，参数化插值能力强且消融证据扎实：通过 $(N_L, N_P)$ 的线性分配在细化主导（$N_L = 0$）与采样主导（$N_P = 0$）间连续过渡，且 Appendix C.4 的 $2\times 2$ 消融证实朗之万初始化（单独降 FID 14.42）与受控 pCN 再加噪（单独降 FID 16.56）存在显著叠加效应（联合降 FID 23.47）。第三，单步自适应 pCN 设计简洁有效：以模型预测噪声 $\hat{\mathbf{z}}_{1|t}$ 为起点、采用 $\rho_t = \sqrt{1-t}$ 仅做单步刷新，在无需额外网络评估或超长 MCMC 的前提下显著改善跨步结构连贯性与感知指标（Table 2–3、Table 11）。第四，评测协议相对严谨诚实：不仅统一将扩散与流基线适配至同一 SD3.5-Medium 主干并配平 40 NFE 与 15 次内层更新，还专门在附录补测了原版 SD2.1（250 NFE）与加倍预算 DAPS（120 NFE），并如实披露在像素空间与非线性相位恢复上的表现。
+- <font color="#ff0000">潜在不足：</font> 须清晰区分四类不同证据层级的限制：（1）作者显式承认的边界——强依赖预训练主干先验，高度 OOD 输入易产生伪影或幻觉细节，不直接适用于医疗、法证、科学成像等高风险场景（Section 6）；（2）正文与附录实证暴露的弱项——在高倍率 $\times 12$ 超分辨（尤其 DIV2K 自然场景）上像素失真指标落后于 Flower/FlowChef/FlowDPS（Table 1）；在 SD3 Large VAE 下单图耗时高达 264.5 秒（RTX 3090，Table 6），虽可通过 Tiny VAE 降至 31.65 秒（Table 10）但缺失对应的画质评估；$N_L$、$\alpha$ 与 SGD 学习率衰减仍需按任务手工配置（Table 4），且正文主表未提供多随机种子方差或显著性检验；（3）理论分析的适用缺口——Proposition 2 与 Lemma 1 仅在局部强凸凸邻域 $\Omega_B$ 且假设迭代不逃逸的理想条件下刻画“盆内收敛速度与噪声底”，未能证明朗之万初始化在高度非凸隐空间中能从全局选中更优吸引盆，且分析未计入实际隐空间未知曲率与维度缩放；（4）文本与伪代码的细微不一致——Proposition 1（Eq. (12)）以原始预测 $\hat{\mathbf{z}}_{0|t}$ 为二次正则中心且省略解码器 $\mathcal{D}$，而 Algorithm 1 第 11 行实际将正则中心移至朗之万终态 $\hat{\mathbf{z}}_{0|t}^{(N_L)}$；Section 4.4 写 $\rho_t = \sqrt{1-t}$ 而 Algorithm 1 第 6 行按 $t-\Delta t$ 离散取值；朗之万步长在正文记 $\eta_t$ 而附录记 $\zeta_t$。
+- <font color="#ff0000">相关工作定位：</font> 在方法谱系上，FlowLPS 延续了 KAIST 同一课题组从 MCG、DPS、DDS 到 FlowDPS 的后验引导与分解修正脉络，同时直接吸收了 DAPS（利用解耦后验朗之万采样探索 $p(\mathbf{z}_0\mid\mathbf{z}_t,\mathbf{y})$）、Flower（基于局部 MAP 近端优化强制测量一致）以及经典近端朗之万分裂框架的核心思想。它与三类直接竞品的差异在于：相比细化主导的 DDS/FLAIR/Flower，FlowLPS 用少量朗之万步打破固定初值锁死、显著压低过平滑与 FLAIR 式身份漂移（Fig. 11），并维持接近 DAPS 的 100% 有效解多样性（Table 13）；相比采样主导的 DAPS，FlowLPS 用局部近端优化克服了有限步内 ULA 方差底导致的欠收束瓶颈，即使以 40 NFE 对比 120-NFE DAPS 仍全面领先感知质量（Table 7）；相比经典近端朗之万 MCMC，FlowLPS 不追求长程遍历稳态分布，而是将其工程化为隐空间流匹配外层退火循环内的有限步混合求解器。
+- <font color="#ff0000">启发与延伸：</font> 基于本文已验证机制与未解决缺口，以下研究方向具有明确动机：（1）自适应任务无关调度：结合 Appendix C.2 动态衰减 $N_L$ 的初步成效，探索依据实时测量残差或局部梯度方差自动分配每步 $(N_L, N_P)$ 与自动触发截断停止时刻，消除人工设定 $\alpha$ 与每任务 $N_L$ 的调参门槛；（2）轻量解码器与质量-速度帕累托前沿验证：在蒸馏版 Tiny VAE 或隐空间近似雅可比加速方案下系统补测全套 PSNR/FID/LPIPS，判断 8 倍加速是否能无损保持感知优势；（3）各向异性与流形感知局部方差建模：将 Eq. (9) 粗略的标量各向同性方差 $s_t^2 = t$ 推广为结合测量算子谱结构或流场局部曲率的对角/低秩协方差，以期改善 $\times 12$ 超分辨在自然图像上的失真短板；（4）拓展全局非凸理论与复杂退化场景：一方面在双峰/多盆非凸玩具模型上定量刻画“朗之万初始化跨越吸引盆边界的概率”，补齐 Section 4.3 仅止步于单盆分析的空白；另一方面将框架验证拓展至盲去模糊、泊松/非高斯噪声及医学重建（如 MRI/CT）等更具现实挑战的逆问题。
+- <font color="#ff0000">适合谁读：</font> 适合从事扩散与流匹配生成建模、计算成像、零样本图像复原及逆问题求解的研究生、算法工程师与科研人员阅读。读者若具备基本的流匹配/扩散 ODE 采样、贝叶斯后验推断与近端梯度优化基础，可直接从本文收获三方面实践价值：一是建立“从有限步探索-细化算力分配视角诊断隐空间求解器”的统一分析直觉；二是掌握面向 SD3 等隐空间整流流模型的免训练逆问题完整工程配方（含截断时间表、pCN 单步刷新与 SGD 衰减细节）；三是清晰把握在何种任务（如高感知需求、大掩码修复、多解多样性）优先选用 FlowLPS，以及在何种场景（高实时性需求、极端 OOD 或高风险医疗成像）需谨慎评估其耗时与先验幻觉边界。
