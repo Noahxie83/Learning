@@ -86,3 +86,11 @@ Thumbs.db
 # FLUX preprint (standard arXiv non-exclusive license) stays local
 /Paper/Generative-Models/Diffusion-and-Flow/PDFs/FLUX_2506.15742v2.pdf
 
+# Third-party copyrighted textbooks stay local (never redistribute on GitHub)
+/电路与电子学/电路与电子学基础 (唐胜安, 刘晔) (z-library.sk, 1lib.sk, z-lib.sk).pdf
+**/*z-lib*
+**/*1lib*
+**/*libgen*
+
+# Prevent new large binary PDFs from bloating Git history (existing tracked PDFs remain unaffected)
+*.pdf

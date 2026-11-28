@@ -142,6 +142,7 @@
 - **个人学习记录**：笔记、练习与论文阅读记录反映学习过程；课程资料已归档不等于对应章节已完成，学习状态也不代表官方结课认证。
 - **课程与第三方材料**：课程网址、原作者来源及已有许可信息保留在对应目录；原作者的实验输出与演示不作为个人成果。
 - **机器学习参考笔记**：黄博士 PDF 的来源为 [fengdu78/Coursera-ML-AndrewNg-Notes](https://github.com/fengdu78/Coursera-ML-AndrewNg-Notes)，具体文件入口见 [机器学习课程页](./AI%20learning/Machine%20Learning%20Specialization%20Coursera/README.md)。
+- **开源与共享许可**：仓库中的个人原创笔记与整理文档采用 [CC BY-NC-SA 4.0](./LICENSE) 许可协议，个人代码练习可按 MIT 协议参考；课程课件、论文与教材等第三方材料版权归原作者所有，仓库不分发商业版权教材。
 
 ---
 
