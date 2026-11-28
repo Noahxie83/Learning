@@ -69,6 +69,7 @@ Thumbs.db
 
 # Temporary PDF rendering and text-extraction artifacts stay local
 /Paper/tmp/
+**/.staged-reading-state/
 
 # Local Obsidian-only navigation files stay local (GitHub uses README.md / Readme.md)
 **/*导航.md

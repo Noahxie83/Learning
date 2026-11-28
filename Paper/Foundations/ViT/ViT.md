@@ -24,348 +24,226 @@ tags:
 # First Time
 
 ## 1.Title & Authors
-论文原标题：An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale。
-自然中文译法：一图胜过 $16\times 16$ 个词：大规模图像识别中的 Transformer。
-标题巧妙化用了英文谚语 “A picture is worth a thousand words（一图胜千言）”，把整篇论文的核心构想一语道破：
-- 16x16 Words（$16\times 16$ 视觉词块）：在 NLP 里，Transformer 处理的是一串词元（token）；放到视觉里，作者把一张二维图像切成固定大小（典型如 $16\times 16$ 像素）的小图块（patch），把每个图块当成一个“视觉词”，直接送进标准 Transformer。
-- Transformers for Image Recognition（用纯 Transformer 做图像识别）：抛弃“必须把注意力嵌进卷积网络”的惯性思路，直接用几乎未改动的 NLP 标准 Transformer 编码器完成图像分类。
-- at Scale（在大规模条件下）：<font color="#ff0000">标题最关键的限定词是 “at Scale”——纯 Transformer 缺少卷积的局部先验，在中型数据集上并不占优；但一旦把预训练数据推到千万乃至三亿量级，大规模训练就能压倒归纳偏置，让标准 Transformer 在精度与训练计算效率上双双超越顶尖 CNN。</font>
-作者按原文顺序列出：Alexey Dosovitskiy$^{*,\dagger}$、Lucas Beyer$^{*}$、Alexander Kolesnikov$^{*}$、Dirk Weissenborn$^{*}$、Xiaohua Zhai$^{*}$、Thomas Unterthiner、Mostafa Dehghani、Matthias Minderer、Georg Heigold、Sylvain Gelly、Jakob Uszkoreit、Neil Houlsby$^{*,\dagger}$，全部来自 Google Research, Brain Team（致谢注明研究工作在柏林、苏黎世与阿姆斯特丹三地协作完成）。原文脚注标明 6 位作者（Dosovitskiy、Beyer、Kolesnikov、Weissenborn、Zhai、Houlsby）为共同同等技术贡献（$*$ equal technical contribution），Alexey Dosovitskiy 与 Neil Houlsby 为共同指导（$\dagger$ equal advising）。
-团队成员与本项研究一脉相承：Jakob Uszkoreit 是原始 Transformer 论文（Vaswani et al., 2017）与 Image Transformer（Parmar et al., 2018）的核心作者；Alexander Kolesnikov、Lucas Beyer、Xiaohua Zhai、Sylvain Gelly、Neil Houlsby 正是大规模视觉迁移基线 Big Transfer（BiT，ECCV 2020）、19 任务迁移评测集 VTAB（Zhai et al., 2019b）以及 ImageNet-ReaL 重标注集（Beyer et al., 2020）的原班核心作者；Dirk Weissenborn 则在 Axial Attention（Ho et al., 2019）与大尺度自回归视频建模（Weissenborn et al., 2019）中有直接积累。这篇发表于 ICLR 2021 的论文，正是这支深耕视觉大迁移与 Transformer 架构的团队合力交出的里程碑之作。
+原题名为 *An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale*，自然译法为《一张图像相当于 16×16 个词：面向大规模图像识别的 Transformer》。主标题化用英语谚语 “a picture is worth a thousand words”，直接点明核心建模思想：将 2D 图像切分为固定尺寸的图像块（patch，典型尺寸为 $16 \times 16$ 像素，文中亦测试 $32 \times 32$ 与 $14 \times 14$），把每个线性映射后的图像块当作自然语言处理中的词元（token / word）送入标准 Transformer 编码器；副标题明确限定了研究对象、任务与成立前提——<font color="#ff0000">研究对象</font>为近乎未经修改的标准 Transformer 架构（Vision Transformer，简称 ViT），<font color="#ff0000">目标任务</font>为有监督图像识别（图像分类及其下游迁移），<font color="#ff0000">关键条件</font>为 `at Scale`（大规模预训练数据与模型/算力规模）。该标题兼具“提出方法”与“主张实证发现”两重功能，其概括性口号在文中严格落脚于大规模预训练（14M–303M 图像）后的图像分类迁移任务，不直接涵盖密集预测（检测、分割）或小数据集从零训练场景。
+论文由 Google Research, Brain Team 的 12 位作者共同完成（Acknowledgements 注明工作在柏林、苏黎世与阿姆斯特丹完成），按原文署名顺序及脚注如下：Alexey Dosovitskiy（`*`,`†`）、Lucas Beyer（`*`）、Alexander Kolesnikov（`*`）、Dirk Weissenborn（`*`）、Xiaohua Zhai（`*`）、Thomas Unterthiner、Mostafa Dehghani、Matthias Minderer、Georg Heigold、Sylvain Gelly、Jakob Uszkoreit、Neil Houlsby（`*`,`†`）。原文脚注标明：`*` 表示同等技术贡献（共 6 位，含末位作者 Neil Houlsby），`†` 表示同等指导（Alexey Dosovitskiy 与 Neil Houlsby，二者亦为通讯作者 `{adosovitskiy, neilhoulsby}@google.com`）；其余 6 位按论文署名序列在中间，原文未对中间作者排序规则作额外说明。结合论文所引公开一手工作，核心团队高度契合本研究的两条技术主线：一方面，Jakob Uszkoreit 是原始 Transformer（Vaswani et al., 2017）与 Image Transformer（Parmar et al., 2018）的共同作者，Dirk Weissenborn 曾主导可扩展自回归视频注意力模型（Weissenborn et al., 2019）；另一方面，Alexander Kolesnikov、Lucas Beyer、Xiaohua Zhai、Sylvain Gelly 与 Neil Houlsby 此前共同主导了大规模视觉迁移学习基准工作 Big Transfer（BiT，Kolesnikov et al., 2020）、VTAB（Zhai et al., 2019b）及 ImageNet ReaL（Beyer et al., 2020），这直接决定了本文能够在大规模 JFT-300M / ImageNet-21k 迁移评测框架下与强 ResNet 基线进行系统对照。
 
-## <font color="#ff0000">2.Abstract</font>
-摘要只有短短四句话，却按“现状反差 → 现有局限 → 颠覆方案 → 规模成效”四步干脆利落地立住了全文骨架。下面按原文语义单元逐句拆解。
-1. 现状反差：Transformer 架构已经成为自然语言处理（NLP）的事实标准，但在计算机视觉（CV）领域的应用仍然受限。
-   直觉上看，同样是做特征表示，NLP 早早靠标准 Transformer 打通了“大语料预训练 + 下游微调”的统一扩展路线，而当时视觉界仍牢牢被 ResNet、EfficientNet 这类卷积神经网络（CNN）统治。
-2. 现有视觉注意力的两种妥协做法：在视觉任务里，注意力机制要么与卷积网络拼接联用，要么只替换卷积网络中的某些局部组件，整体骨架依然保留 CNN 结构。
-   换句话说，前人普遍默认“视觉离开卷积不行”，于是给注意力套上了大量视觉专属的局部窗口或卷积外壳，结果反而丢失了标准 Transformer 在硬件加速器上极易并行扩展的优势。
-3. 提出核心突破（纯 Transformer 读图块序列）：作者证明这种对 CNN 的依赖完全不必要——把一个纯净的标准 Transformer 直接作用在图像块（image patches）组成的序列上，就能在图像分类任务上表现得非常出色。
-   <font color="#ff0000">整篇论文最核心的架构主张就在这里：把二维图像切块展平、做一次共享线性投影，就把它变成了和文本词向量毫无二致的一维序列，此后完全交给标准 Transformer 编码器处理。</font>
-4. 规模条件与实验成效：当在海量数据上预训练、再迁移到多个中小型图像识别基准（ImageNet、CIFAR-100、VTAB 等）时，Vision Transformer（ViT）相对顶尖卷积网络取得了优异成绩，同时训练所需的计算资源大幅减少。
-   对照正文数据，在 3 亿张图像的 JFT-300M 上预训练后，旗舰模型 ViT-H/14 在 ImageNet 达到 88.55%、ImageNet-ReaL 达到 90.72%、CIFAR-100 达到 94.55%、VTAB 19 任务平均达到 77.63%，预训练耗费约 2.5k TPUv3-core-days，远低于同类强基线 BiT-L（ResNet152x4）的 9.9k 和 Noisy Student（EfficientNet-L2）的 12.3k。摘要同时在脚注中开源了微调代码与预训练权重。
-把摘要浓缩成四个核心要素：
+## 2.Abstract
+摘要共 4 句，紧扣“NLP 与 CV 架构分化 → 视觉自注意力对 CNN 的依赖 → 纯图像块序列 Transformer 方案 → 大规模预训练下的精度与算力优势”的递进逻辑展开。
+- **句 1（背景与领域差距）**：*While the Transformer architecture has become the de-facto standard for natural language processing tasks, its applications to computer vision remain limited.* 指出 Transformer 已成为自然语言处理（NLP）任务的事实标准，但在计算机视觉（CV）领域的应用仍十分有限。此句确立跨领域动机，为后续追问视觉受限的原因铺路。
+- **句 2（现有做法与缺口）**：*In vision, attention is either applied in conjunction with convolutional networks, or used to replace certain components of convolutional networks while keeping their overall structure in place.* 概括既有视觉注意力研究的两类主流路径：一是将注意力与卷积神经网络（CNN）结合使用，二是用注意力替换 CNN 中的部分组件但仍保留卷积网络的整体层级结构。此句承接句 1，点出既有工作并未摆脱对 CNN 整体骨架的依赖。
+- **句 3（核心主张与方法方案）**：*We show that this reliance on CNNs is not necessary and a pure transformer applied directly to sequences of image patches can perform very well on image classification tasks.* 直接否定对 CNN 的必然依赖，提出本文方案：将纯 Transformer 直接作用于图像块（image patches）构成的序列，即可在图像分类任务上取得优异表现。此处作者明确限定任务范围为图像分类，尚未展开切块尺寸、位置编码及训练细节（留待 Section 3 详解）。
+- **句 4（实证结果、适用条件与代码附注）**：*When pre-trained on large amounts of data and transferred to multiple mid-sized or small image recognition benchmarks (ImageNet, CIFAR-100, VTAB, etc.), Vision Transformer (ViT) attains excellent results compared to state-of-the-art convolutional networks while requiring substantially fewer computational resources to train.* 给出成立条件与核心结论：当在大量数据上预训练并迁移至多个中小规模图像识别基准（ImageNet、CIFAR-100、VTAB 等）时，Vision Transformer（ViT）相比最先进卷积网络（正文对应 BiT-L ResNet152x4 与 Noisy Student EfficientNet-L2）取得了优异结果，同时训练所需计算资源显著更少。句末脚注 1 标明微调代码与预训练模型发布于 `https://github.com/google-research/vision_transformer`。需注意摘要未写明具体精度数值、具体预训练数据集（公有 ImageNet-21k 与私有 JFT-300M），也未提前交代在中等规模数据集（如仅用 ImageNet-1k）从零训练时 ViT 落后于同规模 ResNet 的关键边界。
 
-| 要素 | 本文核心内容 |
+| 要素 | 摘要提炼与依据边界 |
 |---|---|
-| 问题 | 标准 Transformer 已称霸 NLP，但在视觉中仍高度依赖 CNN 骨架或定制局部注意力，难以直接发挥其原生扩展效率。 |
-| 方法 | 提出 Vision Transformer（ViT）：将二维图像切分为固定尺寸的图块序列，经线性嵌入与位置编码后直接送入标准 Transformer 编码器，经大规模监督预训练后迁移微调至下游分类任务。 |
-| 结果 | 经 JFT-300M 预训练的 ViT-H/14 取得 ImageNet 88.55%、ImageNet-ReaL 90.72%、CIFAR-100 94.55%、VTAB 77.63%，在更低预训练算力下追平或超越 BiT-L 与 Noisy Student；在公开 ImageNet-21k 上预训练的 ViT-L/16 同样具有很强竞争力。 |
-| 意义 | 确立了“大规模训练可以弥补视觉归纳偏置缺失”的经验规律，打通了视觉与 NLP 共享统一标准 Transformer 主干的道路。 |
+| 问题 | 在图像识别任务上，现有视觉注意力方法仍依赖与 CNN 结合或沿用 CNN 整体架构，纯 Transformer 在视觉中尚未建立与 NLP 同等的通用地位。 |
+| 方法 | 摒弃对 CNN 整体结构的依赖，将图像切分为图像块序列并直接输入标准纯 Transformer（ViT）；关键组件（标准 Transformer 编码器）沿用 NLP 既有设计，本文的核心组合在于图像块序列化接入与大规模预训练后迁移的范式。 |
+| 结果 | 在大规模数据预训练并迁移至 ImageNet、CIFAR-100、VTAB 等多个中小规模图像识别基准时，ViT 相对当时最先进 CNN 取得优异识别性能，且预训练计算资源消耗显著更低（具体数值与算力预算见正文 Table 2 与 Section 4.4）。 |
+| 意义 | 作者主张对 CNN 的架构依赖并非视觉识别的必要条件；有依据的推断在于，若大规模数据与迁移范式成立，视觉与自然语言有望统一到高硬件效率的标准 Transformer 骨干上（摘要仅验证图像分类，未验证检测、分割或小数据从零训练）。 |
 
-## <font color="#ff0000">3.Conclusion</font>
-原文 Section 5 为独立的 Conclusion，共两段：第一段收束全文的设计理念与核心成果，第二段直面三个尚未解决的挑战。
-1. 第一段——极简架构与大规模回报的总结：
-   - 极简去先验：与以往视觉自注意力工作不同，ViT 除了最开始把图像切成图块这一步之外，没有在网络架构里硬塞图像专属的归纳偏置（严格对照第 3.2 节，高分辨率微调时的二维位置编码插值是另一处人为引入的二维结构信息）。
-   - 核心范式：把图像视作一串图块序列，交给 NLP 领域久经考验的标准 Transformer 编码器处理。
-   - 实证结论：<font color="#ff0000">这种简单而高度可扩展的策略，只要配上大规模数据预训练就能释放惊人威力——在多个图像分类基准上追平或超越当时最优水平，而且预训练计算成本相对低廉。</font>
-2. 第二段——作者指出的三大未来挑战：
-   - 挑战一（拓展至密集预测任务）：把 ViT 从图像分类推广到目标检测、语义分割等其他视觉任务。作者结合 DETR（Carion et al., 2020）的成功，认为这一方向前景明朗。
-   - 挑战二（缩小自监督预训练差距）：作者在正文第 4.6 节做了类似 BERT 的掩码图块预测（masked patch prediction）初步实验，ViT-B/16 在 ImageNet 上达到 79.9%，比从零训练高出 2 个百分点，但仍落后大规模监督预训练约 4 个百分点。如何把 NLP 式自监督在视觉上真正做强，是重要课题。
-   - 挑战三（继续扩大规模）：实验曲线（第 4.4 节）显示 ViT 在本文测试的算力与模型规模上限处仍未出现饱和迹象，继续放大模型与数据规模有望换来进一步提升。
-整体看，结论与摘要严丝合缝，既给出了清晰的成功条件（大规模预训练 + 图像分类迁移），也坦率点明了密集任务与自监督两大后续战场。
-
-## 4.Analogy
-可以把 CNN 和 ViT 想象成“两位鉴赏名画流派的艺术鉴定师”。
-- CNN 像一位拿着小放大镜的传统工匠：他天生有一套严格的看画规矩——每次只能透过 $3\times 3$ 的小镜片盯着局部几毫米，从左上角一格一格滑到右下角，先认笔触和边缘，再逐层拼出花瓣、树枝，最后才看清整幅画（这就是局部性、二维邻域和平移等变性）。靠着这套先验规矩，哪怕只看过几百幅教材画（小中型数据集），他也能很快总结出规律，不容易死记硬背。
-- <font color="#ff0000">ViT 像一个没有固定套路的圆桌评审团：</font>拿到一幅画后，它干脆拿裁纸刀把画横竖裁成几百张 $16\times 16$ 的正方形拼图卡片（patch），用同一套摘要模板把每张卡片压缩成固定长度的信息卡（共享线性投影 $\mathbf{E}$），给每张卡片贴上一张序号贴纸（位置编码 $\mathbf{E}_{pos}$），再在最前面摆一张空白的“总评汇总卡”（$\mathbf{x}_{\mathrm{class}}$）。随后所有卡片一次性摊在大圆桌上开 $L$ 轮讨论会（Transformer Encoder）：每一轮里，左上角的天空卡片可以直接和右下角的飞鸟卡片跨画对话（全局多头自注意力 $\mathrm{MSA}$），聊完每张卡片再各自整理一遍自己的笔记（逐块 $\mathrm{MLP}$）。$L$ 轮结束后，只看那张吸收了全场信息的总评汇总卡，就能报出画作类别。
-- <font color="#ff0000">为什么数据少时圆桌评审团考不过工匠，数据多时反而反超？</font>刚起步时，评审团连“1 号卡片紧挨着 2 号卡片和 15 号卡片”都不知道，全得靠看画自己悟出来；画作太少时，他们容易死记每张画的偶发细节（过拟合）。可一旦把三亿张画摆到桌上，评审团不仅自己悟出了二维排布和局部纹理（后文 Fig7 会亲眼见证），还因为每一轮都能跨全图自由沟通、且标准圆桌流程在现代硬件上算得飞快，最终在准确率和训练成本上双双反超工匠。
-- 这个比喻的边界也很明确：现实里的 ViT 并非完全不看二维几何，最初裁切正方形图块和微调高分辨率图时对位置贴纸做二维插值，都用到了图像的二维结构；而且每轮圆桌讨论的沟通权重是根据当前画作内容动态算出来的，不是固定不变的投票规则。
+## 3.Conclusion
+原文 Section 5（Conclusion）共 2 段，第一段收束方法定位与主要实证结果，第二段集中交代三项尚未解决的挑战与后续研究方向。
+- **第 1 段（所完成工作、核心差异与成立条件）**：作者总结本文探索了将 Transformer 直接应用于图像识别的路径。与此前在计算机视觉中使用自注意力的工作不同，作者声明除初始图像切块提取步骤（initial patch extraction step）外，未在架构中引入图像专用归纳偏置，而是将图像解释为图像块序列并交由 NLP 中使用的标准 Transformer 编码器处理。作者指出这一简洁且可扩展的策略在<font color="#ff0000">结合大规模数据集预训练</font>时表现出色，使 ViT 在多项图像分类数据集上追平或超越当时最优水平，同时预训练算力开销相对更低。核对原文正文可知：作者在结论中把“唯一人工注入的 2D 图像偏置”简述为初始切块提取，而 Section 3.2 实际还明确提到高分辨率微调时需按原图空间位置对预训练位置编码执行 2D 插值，这属于第二处手工引入的 2D 结构偏置；此外，结论未重申“中等规模数据（ImageNet-1k）从零训练落后 ResNet”以及“最优 SOTA 高度依赖非公开的 JFT-300M 预训练”这两项已验证前提。
+- **第 2 段（限制与三项未来挑战）**：作者明确承认现有结果仅是初步进展，并列出三项后续挑战。其一，将 ViT 扩展至目标检测、语义分割等其他计算机视觉任务（作者将本文结果与 Carion et al., 2020 的 DETR 并举，据此推断该方向有前景，属作者展望而非本文实证）。其二，持续探索自监督预训练方法——本文初步的掩码块预测（masked patch prediction）实验虽较从零训练有所提升（Section 4.6 给出 ViT-B/16 在 ImageNet 上提升 2 个百分点至 79.9%），但与大规模有监督预训练相比仍存在较大差距（落后 4 个百分点）。其三，进一步扩大 ViT 规模有望继续提升性能（依据 Section 4.4 缩放曲线在测试算力区间内尚未饱和，外推至更大规模仍属待验证假设）。
+- **摘要与结论核对及归属区分**：相比摘要，结论新增了两类关键内容——一是明确界定“仅在初始切块引入图像偏置”的架构立场，二是首次系统点明检测/分割扩展、自监督预训练与有监督预训练之间的显著性能鸿沟、以及继续扩容三条开放挑战。已验证结论仅限于大规模有监督预训练（ImageNet-21k / JFT-300M）下的图像分类迁移及初步自监督探索；检测/分割适用性与更大规模无饱和外推属于作者计划与推断；对私有数据集 JFT-300M 的依赖以及中小数据集过拟合风险为结合正文证据补充的客观边界。
+- **机制类比与适用边界**：可以把经典 CNN 看作佩戴固定尺寸“滑动放大镜”的画作鉴赏师——从第一眼起就被硬性限定先看相邻像素、再逐层拼接局部纹理，并天然假设画面左移右移不改变特征规律（局部性与平移等变性），因此在只看过少量画作时也能稳健判断；而 ViT 更像将整幅画作切成等大的拼图方块排成一列“图像词句”，直接交给通用文本阅读委员会（标准 Transformer 编码器）进行全员两两对话。起初委员会对“哪两块拼图在二维画布上挨着”毫无先验概念，样本少时容易死记硬背（过拟合）；但当阅片量扩大到千万乃至三亿级别后，委员会不仅能自行学出二维坐标与局部边缘感知，还能从最底层就跨整幅画面自由整合全局语义，摆脱固定窗口的束缚且更容易并行扩容。该类比的适用边界在于：它仅对应“硬编码局部归纳偏置 vs. 大规模数据驱动全局交互”的权衡，切块内部仍保留原始像素的二维裁剪结构，高分辨率微调仍需 2D 位置插值，且该比喻不涵盖 Pre-LN、GELU、Adam 高权重衰减及硬件矩阵乘效率等关键工程因素。
 
 # Second Time
 
-## 1.Notation & Parameters
-ViT 的公式极其精炼，正文核心只有 4 个编号公式，全部围绕“图像切块投影 → 位置与分类标记拼接 → Pre-LN 编码器堆叠 → 提取分类表示”四步展开。下表汇总了理解正文主线所需的重点符号，严格沿用论文原始记号（含粗体与上下标）。
+## 1.Introduction
+原文 Section 1（Introduction）负责确立研究动机、诊断视觉自注意力难以大规模扩展的工程瓶颈，并提出全篇的核心实证命题：<font color="#ff0000">大规模训练可以压倒归纳偏置（large scale training trumps inductive bias）</font>。
+- **NLP 缩放范式参照（第 1 段）**：以自注意力为核心的 Transformer（Vaswani et al., 2017）已成为 NLP 领域的主流模型，通用范式是先在大型文本语料上预训练，再在较小的特定任务数据集上微调（Devlin et al., 2019）。凭借高计算效率与良好可扩展性，NLP 已成功训练出参数量超过 100B 的超大模型（Brown et al., 2020; Lepikhin et al., 2020），且随模型与数据继续增长仍未出现性能饱和迹象。这一段落为全文提供了可迁移的目标蓝图：不仅追求精度，更看重现代硬件上的规模化扩展潜力。
+- **CV 现状与既有视觉注意力的硬件瓶颈（第 2 段）**：在计算机视觉领域，卷积架构（LeCun et al., 1989; Krizhevsky et al., 2012; He et al., 2016）依然占据主导地位。受 NLP 启发，先前工作主要尝试两条路线：一是将 CNN 与自注意力结合（Wang et al., 2018; Carion et al., 2020），二是彻底用自注意力替代卷积（Ramachandran et al., 2019; Wang et al., 2020a）。作者指出后者的关键缺口：尽管这些专用注意力模式在理论上高效，却因注意力模式高度特化而尚未在现代硬件加速器上实现有效扩容。因此在大规模图像识别任务中，经典 ResNet 类架构仍是事实最优（Mahajan et al., 2018; Xie et al., 2020; Kolesnikov et al., 2020）。
+- **最小改动切入方案（第 3 段）**：基于上述诊断，作者尝试以尽可能少的改动将标准 NLP Transformer 直接应用于图像：把图像切分为图像块（patches），将图像块的线性嵌入序列作为 Transformer 输入，像处理 NLP 词元（tokens / words）一样处理图像块，并以有监督方式训练图像分类模型。该设计直接瞄准“复用成熟高效 NLP 基础设施”的工程红利。
+- **中等数据规模下的预期劣势与机制解释（第 4 段）**：作者坦承，在 ImageNet 等中等规模数据集上且不施加强正则化时，这类纯 Transformer 模型的精度比同等规模的 ResNet 低数个百分点（见 [Fig3 精读](#fig3)）。作者将这一现象归因于归纳偏置（inductive bias）的差异：Transformer 缺乏 CNN 与生俱来的平移等变性（translation equivariance）与局部性（locality），因此在训练数据不足时难以良好泛化。
+- **大规模预训练触发反转与核心成果（第 5 段）**：当训练数据扩大至 14M–300M 图像（公开数据集 ImageNet-21k 或 Google 内部数据集 JFT-300M）后，格局发生逆转——大规模预训练压倒了人工设计的卷积归纳偏置，预训练后的 ViT 迁移到样本更少的下游任务时逼近或超越当时最优模型。具体指标上，最优模型达到 ImageNet 88.55%、ImageNet-ReaL 90.72%、CIFAR-100 94.55% 以及 VTAB 19 任务均值 77.63%（具体对照与算力成本见 [Table2 精读](#table2)）。需明确证据边界：上述最高指标均来自 JFT-300M 预训练的 ViT-H/14，且 ImageNet 指标额外采用了 518 高分辨率微调与 0.9999 系数 Polyak 平均（Section 4.1），并非无条件在公开数据集上即可直接复现。
+- **本章要点与下节衔接**：Section 1 将问题从“如何设计更精巧的视觉局部注意力”重塑为“能否用标准全局 Transformer 配合大数据规模换取硬件友好性与缩放上限”，顺理成章引出 Section 2 对各类视觉注意力与大规模视觉预训练路线的系统梳理。
 
-| 符号/参数 | 含义与作用 | 关键设定/约束 |
-|---|---|---|
-| $\mathbf{x}$ | 输入的原始二维彩色图像张量 | $\mathbf{x} \in \mathbb{R}^{H \times W \times C}$ |
-| $H, W, C$ | 输入图像的高、宽与通道数 | 预训练统一为 $H=W=224$，$C=3$（RGB）；微调常用 $384$、$512$ 或 $518$ |
-| $P$ | 正方形图像块的边长（patch size） | 每块尺寸 $(P, P)$；典型取值 $32, 16, 14$；$P$ 越小序列越长、算力越高 |
-| $N$ | 切分出的图像块总数，即有效输入序列长度 | $N = HW / P^2$；要求 $H, W$ 能被 $P$ 整除（附录 A 泛指一般序列长度） |
-| $\mathbf{x}_p$、$\mathbf{x}_p^1, \dots, \mathbf{x}_p^N$ | 展平后的二维图像块序列及第 $1$ 至第 $N$ 个图块行向量 | $\mathbf{x}_p \in \mathbb{R}^{N \times (P^2 \cdot C)}$，单个图块展平维度为 $P^2 \cdot C$ |
-| $D$ | Transformer 全程恒定的隐藏向量维度 | ViT-Base 为 $768$，ViT-Large 为 $1024$，ViT-Huge 为 $1280$ |
-| $\mathbf{E}$ | 共享的可学习图块线性投影矩阵 | $\mathbf{E} \in \mathbb{R}^{(P^2 \cdot C) \times D}$，输出称作 patch embeddings |
-| $\mathbf{x}_{\mathrm{class}}$ | 拼接在序列最前端的可学习分类 token 嵌入 | 维度为 $D$，对应编码器输入首项 $\mathbf{z}_0^0 = \mathbf{x}_{\mathrm{class}}$ |
-| $\mathbf{E}_{pos}$ | 可学习的一维位置编码矩阵 | $\mathbf{E}_{pos} \in \mathbb{R}^{(N+1) \times D}$，随机初始化，不含预设二维坐标 |
-| $\mathbf{z}_0$ | 送入编码器第 1 层的初始嵌入序列 | $\mathbf{z}_0 \in \mathbb{R}^{(N+1) \times D}$，由 $[\mathbf{x}_{\mathrm{class}}; \text{各图块嵌入}]$ 加 $\mathbf{E}_{pos}$ 得到 |
-| $L, \ell$ | Transformer 编码器的总层数与当前层序号 | $\ell = 1 \dots L$；Base/Large/Huge 分别为 $L = 12, 24, 32$ |
-| $\mathbf{z}'_\ell, \mathbf{z}_\ell$ | 第 $\ell$ 层经 MSA 残差后的中间状态、经 MLP 残差后的层输出 | 全程维持 $(N+1) \times D$ 形状不变 |
-| $\mathbf{z}_L^0, \mathbf{y}$ | 编码器最后一层输出的分类 token 状态与最终图像表示 | $\mathbf{y} = \mathrm{LN}(\mathbf{z}_L^0) \in \mathbb{R}^D$，送入下游分类头 |
-| $\mathrm{MSA}, \mathrm{MLP}, \mathrm{LN}$ | 多头自注意力、两层前馈网络（含 GELU）、层归一化 | Pre-LN 排布：$\mathrm{LN}$ 放在每个子块之前，残差放在每个子块之后 |
-| $K$ | 下游分类任务的类别总数 | 微调时用零初始化的 $D \times K$ 线性层替换预训练头；few-shot 回归目标在 $\{-1, 1\}^K$ |
-| $\beta_1, \beta_2$ | 预训练 Adam 优化器的一阶与二阶矩衰减系数 | 预训练统一 $\beta_1 = 0.9, \beta_2 = 0.999$，batch size $4096$，weight decay $0.1$ |
+## 2.Related Work
+原文 Section 2（Related Work）按六条技术脉络定位 ViT 的继承来源与实质差异，说明本文既非凭空造轮子，也并非对单一前作的简单微调。
+- **NLP Transformer 与预训练-微调范式（第 1 段）**：回顾 Transformer 最初由 Vaswani et al. (2017) 提出用于机器翻译并主导 NLP，随后形成“大语料预训练 + 下游微调”范式，代表包括去噪自监督的 BERT（Devlin et al., 2019）与语言建模自回归的 GPT 系列（Radford et al., 2018; 2019; Brown et al., 2020）。ViT 直接沿用标准 Transformer 编码器与预训练-微调范式，但主力预训练目标转为大规模图像分类有监督学习（仅在 Section 4.6 初步探索类 BERT 的掩码块预测）。
+- **面向图像像素的近似自注意力路线（第 2 段）**：若朴素地让图像中每个像素关注所有其他像素，计算量随像素总数呈二次方增长，无法扩展至真实图像尺寸。既有工作提出多类近似方案：仅在查询像素的局部邻域计算自注意力（Image Transformer，Parmar et al., 2018），进而用局部多头点积自注意力完全替换卷积（Hu et al., 2019; Ramachandran et al., 2019; Zhao et al., 2020）；采用可扩展全局稀疏近似（Sparse Transformers，Child et al., 2019）；按不同尺寸分块计算注意力（Weissenborn et al., 2019），极端情形下仅沿单一空间轴计算（Axial Attention，Ho et al., 2019; Wang et al., 2020a）。作者评价这些特化架构虽具潜力，但在硬件加速器上实现高效运行需要复杂工程优化。需区分作者评价与实验核实：Appendix D.6 在 TPUv3 上实测开源风格实现的 AxialResNet 确实非常缓慢，但作者在同一脚注中也承认，经过专门底层优化的实现或许能释放其速度，故该硬件劣势受具体实现与平台条件约束。
+- **最接近前作：Cordonnier et al. (2020)（第 3 段）**：作者明确指出最相关的工作是 Cordonnier et al. (2020)，其同样从输入图像提取图像块并在其上施加完整全局自注意力。作者界定两项核心差异：其一，Cordonnier et al. 使用极小的 $2 \times 2$ 像素块，受序列长度平方代价限制只能处理低分辨率小图（如 CIFAR 级别），而 ViT 采用更大块尺寸（如 $16 \times 16$、$14 \times 14$、$32 \times 32$）从而直接处理中等分辨率图像（如 $224$ 至 $518$）；其二，本文进一步实证证明大规模预训练可让标准 Transformer 在主流视觉基准上追平甚至超越最先进 CNN。
+- **CNN 与自注意力混合路线（第 4 段）**：梳理了将 CNN 与自注意力结合的广泛实践，包括用自注意力增强 CNN 特征图以服务分类（Bello et al., 2019），或在 CNN 输出之上叠加自注意力用于目标检测（Hu et al., 2018; Carion et al., 2020）、视频处理（Wang et al., 2018; Sun et al., 2019）、图像分类（Wu et al., 2020）、无监督物体发现（Locatello et al., 2020）以及图文多模态任务（Chen et al., 2020c; Lu et al., 2019; Li et al., 2019）。本文在 Section 3.1 也构造了 ResNet 特征图接 ViT 的混合基线用于控制变量缩放比较（见 [Fig5 精读](#fig5)）。
+- **生成式像素 Transformer：iGPT（第 5 段）**：对比近期工作 image GPT（iGPT，Chen et al., 2020a），该模型先大幅降低图像分辨率与色彩空间，再在像素序列上以无监督生成目标训练 Transformer，随后通过微调或线性探测评估分类，在 ImageNet 上最高达到 72% 精度。与 iGPT 不同，ViT 直接在全色彩、常规分辨率的图像块上执行有监督预训练，避免了像素级分辨率与色深压缩损失；同时需注意二者预训练监督信号不同（无监督生成 vs. 大规模有监督），不能仅凭 72% 对 88.55% 归因于纯架构差异。
+- **超越 ImageNet-1k 的大规模视觉预训练研究（第 6 段）**：将本文置于更大规模图像识别数据探索脉络之中，引用 Mahajan et al. (2018)、Touvron et al. (2019)、Xie et al. (2020) 等利用额外数据刷新 SOTA 的工作，以及 Sun et al. (2017) 对 CNN 随数据量缩放的研究，特别点出 Kolesnikov et al. (2020)（BiT）与 Djolonga et al. (2020) 在 ImageNet-21k 与 JFT-300M 上对 CNN 迁移学习的实证探索。本文聚焦完全相同的 ImageNet-21k 与 JFT-300M 数据集，但将底层骨干从 ResNet 替换为 Transformer，从而构成了可比性极强的跨架构对照。
+- **本章要点与下节衔接**：Section 2 厘清了 ViT 的准确生态位——用中等尺寸切块规避像素级二次复杂度与特化注意力硬件难题，用千万至三亿级数据突破低归纳偏置局限；下文 Section 3 将展开完整的模型架构、公式定义与高分辨率微调机制。
 
-<font color="#ff0000">读公式前先留心两处记号细节：</font>第一，正文公式（1）里的 $N = HW/P^2$ 指图块数量，加上 $\mathbf{x}_{\mathrm{class}}$ 后送入编码器的实际长度是 $N+1$；而在附录 A 单独写通用自注意力公式（5）至（8）时，作者直接复用 $N$ 代表任意输入序列长度，按上下文区分即可。第二，编码器内部 $\mathrm{MLP}$ 使用 GELU 激活函数，而预训练阶段挂在 $\mathbf{y}$ 后面的单隐藏层分类头 $\mathrm{MLP}$ 使用 $\tanh$ 激活函数（见附录 D.3）。
+## <font color="#ff0000">3.Method</font>
+原文 Section 3（Method）总领模型设计原则，包含 Section 3.1（Vision Transformer，含归纳偏置剖析与混合架构变体）和 Section 3.2（Fine-tuning and Higher Resolution）。作者明确采取“尽可能紧贴原始 Transformer（Vaswani et al., 2017）”的极简策略，核心动机在于直接复用 NLP 社区高度成熟的可扩展架构与高效加速器实现。模型整体数据流见 [Fig1 精读](#fig1)。
+- **Section 3.1 核心机制与全部正文公式六步推导**：标准 Transformer 接收一维词元嵌入序列，为处理二维图像，ViT 依次执行“规则切块展平 → 共享线性映射与分类词元拼接 → 叠加可学习 1D 位置嵌入 → 堆叠 $L$ 层 Pre-LN Transformer 编码器 → 取 `[class]` 词元输出做最终层归一化并接入分类头”。下面按出现顺序逐条对正文全部 5 条独立数学关系展开六步推导与核对。
+- **正文无编号公式第 1 项（Section 3.1 行内，图像切块重排与序列长度定义）**：
+$$
+\mathbf{x} \in \mathbb{R}^{H \times W \times C} \mapsto \mathbf{x}_p \in \mathbb{R}^{N \times (P^2 \cdot C)}, \quad N = \frac{HW}{P^2}
+$$
+  1. **定位与目的**：出自 Section 3.1 第 1 段，对应 [Fig1 精读](#fig1) 最底层的图像切块操作，负责把三维张量形式的二维多通道图像转化为可供标准一维序列模型读取的矩阵输入，并决定整个编码器的有效序列长度 $N$。
+  2. **直觉与变量定义**：将高 $H$、宽 $W$、通道数 $C$ 的输入图像 $\mathbf{x}$ 不重叠地切分为 $(P, P)$ 大小的网格块，每个块包含 $P \times P \times C$ 个原始像素值，将其拉平为长度为 $P^2 \cdot C$ 的一维行向量，按行优先（Appendix D.4 明确称为 raster order，即光栅顺序）排成 $N$ 行矩阵 $\mathbf{x}_p$。其中 $\mathbf{x}$ 为输入数据，$H, W, C$ 由数据分辨率与色彩通道决定，$P$ 为模型超参数（非可学习参数）。
+  3. **性质与推导核验（定义式与元素守恒）**：假设 $H$ 和 $W$ 分别被 $P$ 整除，则纵向共有 $H/P$ 块、横向共有 $W/P$ 块，总块数为 $N = (H/P)\cdot(W/P) = HW/P^2$。重排前后标量总数严格守恒：$N \cdot (P^2 \cdot C) = (HW / P^2) \cdot P^2 \cdot C = HWC$，说明此步是无损坐标重排（reshape），不引入任何可训练权重，也不丢弃像素信息。
+  4. **维度、边界条件与隐含假设**：公式隐含假设 $P$ 整除 $H$ 与 $W$（若不能整除，实际工程需裁剪或填充，正文未作规定）；由于 $N = HW / P^2$ 与块边长的平方成反比（Section 4.1 明确强调），例如在 $224 \times 224$ 预训练分辨率下，$P=32$ 对应 $N=49$，$P=16$ 对应 $N=196$，$P=14$ 对应 $N=256$；当高分辨率微调升至 $384 \times 384$ 时，$P=16$ 对应 $N=576$，而在 ImageNet 峰值微调 $518 \times 518$、$P=14$ 下，$N = (518/14)^2 = 37^2 = 1369$（以上为依据公式的示例数值）。
+  5. **训练与推理中的作用**：切块粒度 $P$ 决定空间保留细节与自注意力计算量的核心权衡——缩小 $P$ 不明显增加骨干参数量，却使序列长度 $N$ 按 $1/P^2$ 激增、自注意力矩阵规模按 $1/P^4$ 增长，因此在 [Table1 精读](#table1) 同等参数骨架下，更小块尺寸往往带来更高精度与更高算力消耗。
+  6. **结论关联与证据边界**：此步是正文明确声明的两处人工注入二维图像结构偏置之一（将二维空间邻近的 $P \times P$ 像素捆绑进同一词元），仅对规则网格图像成立；原文未在正文分析非正方形图像块或重叠切块的影响。
+- **Eq. (1)（Section 3.1，块线性投影、`[class]` 词元拼接与 1D 位置嵌入叠加）**：
+$$
+\mathbf{z}_0 = [ \mathbf{x}_{\text{class}}; \, \mathbf{x}_p^1 \mathbf{E}; \, \mathbf{x}_p^2 \mathbf{E}; \cdots; \, \mathbf{x}_p^N \mathbf{E} ] + \mathbf{E}_{pos}, \quad \mathbf{E} \in \mathbb{R}^{(P^2 \cdot C) \times D}, \, \mathbf{E}_{pos} \in \mathbb{R}^{(N+1) \times D}
+$$
+  1. **定位与目的**：出自 Section 3.1 Eq. (1)，对应 [Fig1 精读](#fig1) 的 `Linear Projection of Flattened Patches` 与 `Patch + Position Embedding` 模块，负责将所有图像块统一投影到 Transformer 恒定隐维度 $D$，引入全局聚合锚点 `[class]` 词元，并注入位置信息以打破自注意力的置换不变性。
+  2. **直觉与变量定义**：每个展平图像块 $\mathbf{x}_p^i \in \mathbb{R}^{1 \times (P^2 \cdot C)}$（$i = 1, \dots, N$）经共享可训练线性矩阵 $\mathbf{E} \in \mathbb{R}^{(P^2 \cdot C) \times D}$ 右乘后得到 $D$ 维块嵌入（patch embedding）；在其最前方纵向拼接一个独立可学习向量 $\mathbf{x}_{\text{class}} \in \mathbb{R}^{1 \times D}$（仿照 BERT 的 `[class]` 词元），构成 $(N+1) \times D$ 的序列矩阵；最后逐元素加上同样为可训练参数的 1D 位置嵌入矩阵 $\mathbf{E}_{pos} \in \mathbb{R}^{(N+1) \times D}$，得到编码器输入 $\mathbf{z}_0 \in \mathbb{R}^{(N+1) \times D}$。此处 $\mathbf{x}_p^i$ 为输入特征，$\mathbf{E}$、$\mathbf{x}_{\text{class}}$、$\mathbf{E}_{pos}$ 均为全阶段可训练参数。
+  3. **逐步展开与等价性质（定义式与卷积等价性）**：Eq. (1) 中的分号 `;` 表示沿序列维（行方向）纵向堆叠，因此矩阵 $\mathbf{z}_0$ 的第 $0$ 行为 $\mathbf{x}_{\text{class}}$ 与 $\mathbf{E}_{pos}$ 第 $0$ 行之和，第 $i$ 行（$i = 1, \dots, N$）为 $\mathbf{x}_p^i \mathbf{E}$ 与 $\mathbf{E}_{pos}$ 第 $i$ 行之和。需要指出一处正文表述与公式的细微口径差异：Section 3.1 正文叙述“前置可学习嵌入（$\mathbf{z}_0^0 = \mathbf{x}_{\text{class}}$）”以说明第 $0$ 位来源，而 Eq. (1) 明确写出 $\mathbf{E}_{pos} \in \mathbb{R}^{(N+1) \times D}$ 覆盖全部 $N+1$ 行，与 [Fig1 精读](#fig1) 中为 `*` 词元同时标注位置编号 `0` 完全一致（可补推等价理解：在纯加法意义下，给独立自由参数 $\mathbf{x}_{\text{class}}$ 再加一个独立的第 $0$ 行自由参数 $\mathbf{E}_{pos}$ 并不会改变表达能力，只是在优化器权重衰减与初始化上多了一组参数叠加）。此外，对所有非重叠 $P \times P$ 块共享同一线性映射 $\mathbf{E} \in \mathbb{R}^{(P^2 \cdot C) \times D}$，在数学上严格等价于在输入图像 $\mathbf{x}$ 上施加卷积核尺寸为 $P \times P$、步长为 $P$、输入通道为 $C$、输出通道为 $D$ 的单层二维卷积，再将输出空间网格 $(H/P) \times (W/P)$ 按光栅序展平为 $N$ 个词元；这直接解释了 [Fig7 精读](#fig7) 左图为何能将 $\mathbf{E}$ 的主成分可视化为类 Gabor 与颜色拮抗滤波器。
+  4. **维度、参数量与未明写细节核验**：矩阵乘维度 $(1 \times P^2 C) \cdot (P^2 C \times D) = 1 \times D$，堆叠 $1 + N$ 行得 $(N+1) \times D$，与 $\mathbf{E}_{pos}$ 形状严格匹配，全程光滑可微。该层参数量为 $P^2 C D + D + (N+1)D$（以 ViT-B/16、$224 \times 224$、$C=3$ 为例，仅约 $0.74\text{M}$，占总参数 $86\text{M}$ 不足 1%）。原文 Eq. (1) 未显式写出线性投影偏置项，也未写出小数据集训练时在“块嵌入加位置嵌入后直接施加 Dropout”的实现细节（后者补记于 Appendix B.1）。
+  5. **训练与微调行为差异**：预训练时 $\mathbf{E}_{pos}$ 随机初始化，不带任何 2D 坐标先验，迫使模型完全从数据中学习块间空间关系；进入 Section 3.2 的高分辨率微调时，$N$ 增大导致预训练的 $\mathbf{E}_{pos}$ 行数不足，须把去除第 $0$ 位后的 $N$ 个位置向量还原为二维网格做 2D 插值后再与新序列相加。
+  6. **结论关联与证据边界**：作者仅采用标准可学习 1D 位置嵌入，依据是 Appendix D.4 的 5-shot 消融实验显示 1D、2D 与相对位置编码性能几乎无差异，且 [Fig7 精读](#fig7) 中图显示 1D 位置嵌入能自发学出二维距离与行列拓扑；需注意该结论验证于粗粒度图像块网格（如 $14 \times 14$ 或 $7 \times 7$），不能直接外推至像素级序列或需要精确亚像素定位的密集预测任务。
+- **Eq. (2)（Section 3.1，多头自注意力 Pre-LN 残差子块）**：
+$$
+\mathbf{z}'_\ell = \operatorname{MSA}(\operatorname{LN}(\mathbf{z}_{\ell-1})) + \mathbf{z}_{\ell-1}, \quad \ell = 1 \ldots L
+$$
+  1. **定位与目的**：出自 Section 3.1 Eq. (2)，对应 [Fig1 精读](#fig1) 右面板中重复 $L$ 次的编码器层前半部分，负责在不引入空间局部窗口限制的前提下完成全图 $N+1$ 个词元之间的全局信息交互。
+  2. **直觉与变量定义**：输入为上一层输出 $\mathbf{z}_{\ell-1} \in \mathbb{R}^{(N+1) \times D}$（第 $1$ 层输入即为 Eq. (1) 的 $\mathbf{z}_0$）。先通过 $\operatorname{LN}(\cdot)$ 对每个词元自身的 $D$ 维特征分别做零均值、单位方差归一化（Pre-LN，遵循 Wang et al., 2019; Baevski & Auli, 2019），再送入多头自注意力模块 $\operatorname{MSA}(\cdot)$ 聚合全序列信息，最后与未经归一化的输入 $\mathbf{z}_{\ell-1}$ 相加形成残差输出 $\mathbf{z}'_\ell \in \mathbb{R}^{(N+1) \times D}$。每一层 $\ell \in \{1, \dots, L\}$ 拥有独立参数，不跨层共享。
+  3. **逐步展开与复杂度推导（简引原文所指 Appendix A Eqs. (5)–(8)）**：Section 3.1 明确指示 $\operatorname{MSA}$ 的定义见 Appendix A。按 Appendix A 原文记号，对任意输入序列 $\mathbf{z} \in \mathbb{R}^{N \times D}$，单头自注意力 $\operatorname{SA}(\mathbf{z})$ 与 $k$ 头自注意力 $\operatorname{MSA}(\mathbf{z})$ 定义如下：
+$$
+[\mathbf{q}, \mathbf{k}, \mathbf{v}] = \mathbf{z}\mathbf{U}_{qkv}, \quad \mathbf{U}_{qkv} \in \mathbb{R}^{D \times 3D_h}
+$$
+$$
+A = \operatorname{softmax}\left(\mathbf{q}\mathbf{k}^\top / \sqrt{D_h}\right), \quad A \in \mathbb{R}^{N \times N}
+$$
+$$
+\operatorname{SA}(\mathbf{z}) = A\mathbf{v}
+$$
+$$
+\operatorname{MSA}(\mathbf{z}) = [\operatorname{SA}_1(\mathbf{z}); \operatorname{SA}_2(\mathbf{z}); \cdots; \operatorname{SA}_k(\mathbf{z})]\,\mathbf{U}_{msa}, \quad \mathbf{U}_{msa} \in \mathbb{R}^{k \cdot D_h \times D}
+$$
+     将 Appendix A 代入 Eq. (2) 时需核清三处原文记号衔接：第一，Appendix A 以 $N$ 泛指通用序列长度，代入 Eq. (2) 时实际输入为 $\operatorname{LN}(\mathbf{z}_{\ell-1}) \in \mathbb{R}^{(N+1) \times D}$，故注意力矩阵实际形状为 $(N+1) \times (N+1)$；第二，Appendix A 原版 Eq. (8) 中右侧写作 $\operatorname{SA}_1(z)$（斜体 $z$）而左侧为粗体 $\mathbf{z}$，属原文排版细微不一致，语义上指向同一序列输入；第三，此处方括号内分号表示沿特征维度水平拼接为 $(N+1) \times (k \cdot D_h)$ 矩阵，不同于 Eq. (1) 中沿序列维度的纵向拼接。在单头内部，元素 $A_{ij}$ 由第 $i$ 个词元的查询 $\mathbf{q}^i$ 与第 $j$ 个词元的键 $\mathbf{k}^j$ 的缩放点积经行方向 $\operatorname{softmax}$ 得到，除以 $\sqrt{D_h}$ 用于避免高维点积方差随 $D_h$ 线性膨胀而导致 $\operatorname{softmax}$ 进入梯度饱和区；随后用行归一化的非负权重 $A$ 对所有值向量 $\mathbf{v}$ 加权求和。按 Appendix A 设定 $D_h = D/k$，则 $k$ 个头的参数总量恒为 $k \cdot (D \cdot 3 D_h) + (k D_h \cdot D) = 4 D^2$（不含偏置），与头数 $k$ 无关；单层矩阵乘运算量由两部分构成：线性投影部分为 $4(N+1)D^2$ 次乘加，注意力权重与加权聚合部分为 $2(N+1)^2 D$ 次乘加。将 $N = HW/P^2$ 代入可见，注意力核心项复杂度为 $O((HW/P^2)^2 D)$，相对图像边长呈双二次（bi-quadratic）增长，但因子 $1/P^4$（如 $16^4 = 65536$）使其在中等分辨率下大幅低于像素级自注意力。此外，Pre-LN 残差形式保证从深层到浅层始终存在未经归一化缩放阻断的恒等梯度通路，比原始 Vaswani et al. (2017) 的 Post-LN 更易稳定训练深层网络。
+  4. **维度、归一化与未明写条件核验**：每行 $A_{i,\cdot}$ 满足非负且和为 $1$；Eq. (2) 不使用因果掩码，所有图像块与 `[class]` 词元双向全互联；原文公式未显式写出 $\operatorname{LN}$ 的可学习缩放/偏移参数、线性投影偏置项，以及小数据集训练时的输出 Dropout（Appendix B.1 特别说明 Dropout 不用于 qkv 投影之后，而用于其余稠密层之后）。
+  5. **训练与推理中的作用**：$\operatorname{MSA}$ 是 ViT 编码器内唯一跨词元传递信息的模块，训练与推理执行相同双向全局注意力（推理关闭 Dropout）；由于不带局部卷积核限制，模型在最低层即具备全图长程依赖建模能力（实证见 [Fig7 精读](#fig7) 右图）。
+  6. **结论关联与证据边界**：Eq. (2) 直接支撑作者“自注意力层全局化、不含卷积局部偏置”的架构判断；需注意理论上的 $(N+1)^2$ 复杂度并不直接等同于硬件实测耗时——Appendix D.5 在 TPUv3 上的计时表明，理论双二次增长仅在最大模型与最高分辨率处才刚刚显现。
+- **Eq. (3)（Section 3.1，两层前馈 MLP Pre-LN 残差子块）**：
+$$
+\mathbf{z}_\ell = \operatorname{MLP}(\operatorname{LN}(\mathbf{z}'_\ell)) + \mathbf{z}'_\ell, \quad \ell = 1 \ldots L
+$$
+  1. **定位与目的**：出自 Section 3.1 Eq. (3)，对应 [Fig1 精读](#fig1) 右面板中编码器层后半部分，负责在 $\operatorname{MSA}$ 完成跨词元线性加权聚合之后，对每个词元的 $D$ 维表示施加逐词元非线性特征变换。
+  2. **直觉与变量定义**：接收 Eq. (2) 的输出 $\mathbf{z}'_\ell \in \mathbb{R}^{(N+1) \times D}$，先做 Pre-LN 层归一化 $\operatorname{LN}(\mathbf{z}'_\ell)$，再逐行独立送入包含两层线性变换与 GELU 非线性激活的 $\operatorname{MLP}(\cdot)$，最后叠加残差 $\mathbf{z}'_\ell$ 得到第 $\ell$ 层最终输出 $\mathbf{z}_\ell \in \mathbb{R}^{(N+1) \times D}$。
+  3. **逐步展开与等变性核验（定义式剖析）**：原文在 Section 3.1 未给 $\operatorname{MLP}$ 内部权重矩阵命名，仅说明其包含两层与 GELU 非线性；结合 [Table1 精读](#table1) 可核实各变体的隐藏层宽度（`MLP size`）统一设为 $4D$（Base $3072$、Large $4096$、Huge $5120$）。前向过程对序列中的每一个词元独立执行“$D \to 4D$ 线性升维 → 逐元素 GELU 激活 → $4D \to D$ 线性降维”，各词元共享同一组 MLP 权重且彼此无信息交换。由此可直接验证原文关于归纳偏置的精确论断：若输入图像块序列发生空间平移（不跨块边界的整块平移），每个块对应的 $\operatorname{MLP}$ 输出随之做完全相同的平移，且变换仅依赖该块自身特征，因此 <font color="#ff0000">在 ViT 中唯有 MLP 层具备局部性与平移等变性</font>。从参数与算力占比看，单层 MLP 权重数约为 $2 \cdot D \cdot 4D = 8D^2$（不含偏置），是单层 MSA 权重数 $4D^2$ 的两倍，占编码器主体参数量的三分之二，单层乘加量约为 $8(N+1)D^2$。
+  4. **维度、光滑性与隐含设定核验**：输入输出维度恒为 $(N+1) \times D$，满足层间恒等残差叠加要求；GELU 处处光滑可微，与 BERT 保持一致；正文未在 Eq. (3) 中显式限定隐藏倍率为 $4$（需从 Table 1 核实，且 Appendix D.2 消融实验中也曾测试过 $D=1024$ 搭配 $2048$ 即 $2\times$ 的配置）。
+  5. **训练与推理中的作用**：在堆叠 $L$ 层中，Eq. (2) 的全局词元混合与 Eq. (3) 的逐词元通道非线性交替作用；训练时小数据配置下在两层稠密层后施加 Dropout（Appendix B.1），推理时关闭。
+  6. **结论关联与证据边界**：Eq. (3) 是 ViT 计算密度高且在 TPU/GPU 上硬件利用率优异的关键原因之一（大量规则的大矩阵乘法）；至于提升 MLP 宽度与增加深度或缩小块尺寸的相对收益，正文未展开，由 Appendix D.2 消融结果补充。
+- **Eq. (4)（Section 3.1，编码器最终图像表示提取）**：
+$$
+\mathbf{y} = \operatorname{LN}(\mathbf{z}_L^0)
+$$
+  1. **定位与目的**：出自 Section 3.1 Eq. (4)，充当 $L$ 层 Transformer 编码器与下游分类头之间的表示接口，从末层所有 $N+1$ 个词元状态中抽取唯一全局图像向量 $\mathbf{y}$。
+  2. **直觉与变量定义**：$\mathbf{z}_L^0 \in \mathbb{R}^D$ 表示第 $L$ 层编码器输出矩阵 $\mathbf{z}_L \in \mathbb{R}^{(N+1) \times D}$ 中索引为 $0$ 的那一行，即前置 `[class]` 词元历经 $L$ 层全图交互后汇聚而成的最终状态；对其施加一次 $\operatorname{LN}(\cdot)$ 即得到图像表示 $\mathbf{y} \in \mathbb{R}^D$。
+  3. **结构推导与分类头衔接**：在 Pre-LN 编码器架构（Eqs. (2)–(3)）下，末层输出 $\mathbf{z}_L$ 等于初始嵌入 $\mathbf{z}_0$ 加上 $L$ 组未再经层归一化的 MSA 与 MLP 残差增量之和，其范数随深度 $L$ 增长可能发生漂移，因此必须在送入分类头前额外执行一次最终层归一化 $\operatorname{LN}(\mathbf{z}_L^0)$ 以规范特征尺度。随后在预训练与微调两阶段挂载不同分类头：预训练阶段挂载含单个隐藏层的 MLP 分类头（Appendix D.3 补充该隐藏层采用 $\tanh$ 激活）；下游微调阶段则移除整个预训练分类头，改为直接接一个零初始化的 $D \times K$ 单层前馈线性层（Section 3.2）。
+  4. **维度与图文一致性核验**：输入 $\mathbf{z}_L^0$ 与输出 $\mathbf{y}$ 均为 $D$ 维向量。核对图文可见两处细节：其一，[Fig1 精读](#fig1) 左面板将 `MLP Head` 直接连在 `Transformer Encoder` 第 0 位输出上，未单独绘出 Eq. (4) 的最终 `Norm` 方框；其二，Section 3.1 正文文字称分类头接在 $\mathbf{z}_L^0$ 上，而 Eq. (4) 明确经 $\operatorname{LN}(\mathbf{z}_L^0)$ 得到 $\mathbf{y}$ 后再进入分类头。此外，其余 $N$ 个图像块输出 $\mathbf{z}_L^1, \dots, \mathbf{z}_L^N$ 在标准分类任务中不直接进入分类头，仅在编码器内部向第 $0$ 位传递信息（在 Appendix B.1.2 的自监督掩码块预测中，则改用各受损图像块自身的末层表示做颜色预测）。
+  5. **训练、微调与少样本评测中的作用**：在预训练与微调中，$\mathbf{y}$ 经分类头输出类别预测并端到端反传更新全部参数；在 Section 4.1 的少样本线性评测中，冻结编码器并提取训练子集图像的表示 $\mathbf{y}$，通过闭式解求解正则化最小二乘回归将其映射至 $\{-1, 1\}^K$ 目标向量，用于快速在线评估表示质量（见 [Fig4 精读](#fig4)）。
+  6. **结论关联与证据边界**：采用 `[class]` 词元并非 ViT 性能成立的必要前提——Appendix D.3 对比了直接对所有图像块输出做全局平均池化（GAP）接线性分类器的方案，发现其早期表现差并非 GAP 或缺少 `[class]` 词元所致，而是需要不同的学习率，调准学习率后二者表现相当。这说明 Eq. (4) 主要是为了保持与 BERT 的架构一致性。
+- **归纳偏置对比（Section 3.1 `Inductive bias` 小段）**：作者将 ViT 与 CNN 的本质差异归结为归纳偏置的注入位置与强度。在 CNN 中，局部性（locality）、二维邻域结构（two-dimensional neighborhood structure）与平移等变性（translation equivariance）被硬编码进全网络每一层；而在 ViT 中，只有 MLP 层具备局部性与平移等变性，自注意力层则是全局的。二维邻域结构的使用被压至极低，仅出现在两处：模型开端的图像切块，以及高分辨率微调时对位置嵌入的二维调整。除此之外，初始化时的 1D 位置嵌入不携带任何二维空间信息，块与块之间的所有空间关系必须完全从训练数据中学得。这一机制分析直接解释了后续小数据过拟合与大数据反超的双面表现（[Fig3 精读](#fig3)、[Fig4 精读](#fig4)）。
+- **混合架构变体（Section 3.1 `Hybrid Architecture` 小段）**：作为直接切分原始像素的替代方案，输入序列也可从 CNN 中间特征图构建——将 Eq. (1) 中的块投影矩阵 $\mathbf{E}$ 应用于从 CNN 特征图提取的块。一个重要特例是特征图块空间尺寸取 $1 \times 1$，此时只需将 CNN 特征图的空间维度展平并线性投影到 $D$ 维，再照常拼接 $\mathbf{x}_{\text{class}}$ 并叠加 $\mathbf{E}_{pos}$。在实验章中（Section 4.1、Section 4.4），作者使用修改后的 ResNet50（GN + 权重标准化）输出特征图构建混合模型，并在 [Fig5 精读](#fig5) 中验证混合架构在低算力预算下占优但在大算力下优势消失。
+- **Section 3.2 微调与高分辨率适配（Fine-tuning and Higher Resolution）**：
+  - **分类头替换策略**：遵循“大数据集预训练 → 较小下游任务微调”范式时，移除预训练预测头（含隐藏层的两层 MLP），在 $\mathbf{y}$ 后接一个零初始化的 $D \times K$ 前馈线性层（$K$ 为下游类别数）。作者在 Appendix B.1.1 补充，移除整个两层头并替换为单层零初始化线性层，比仅重新初始化最后一层略微更稳健（从优化机制看，零初始化保证微调初期各下游类别输出 logits 均等，避免随机分类头产生的剧烈初期梯度破坏预训练骨干表征）。
+  - **高分辨率微调与 2D 位置嵌入插值**：沿用 Touvron et al. (2019) 与 Kolesnikov et al. (2020) 的经验，在高于预训练分辨率的输入上进行微调往往显著有益。ViT 在提高输入图像分辨率时保持图像块尺寸 $(P, P)$ 不变，从而自然产生更长的有效序列长度 $N = HW/P^2$。由于编码器内全部投影与 MLP 权重均按词元共享，ViT 在显存允许范围内可处理任意长度序列，唯独预训练得到的 $\mathbf{E}_{pos}$ 长度与新序列不匹配且语义位置错位。因此作者按预训练位置嵌入在原图中的二维坐标对其执行 <font color="#ff0000">2D 插值</font>（正文未指明具体插值核如双线性或双三次，亦未对 `[class]` 词元位置向量单独写公式，显然仅对 $N$ 个空间块位置向量做二维网格插值）。作者在段末再次收束边界：这种分辨率插值调整与开端的图像切块，是全模型唯二手工注入图像 2D 结构归纳偏置的环节。
+- **本章要点与下节衔接**：Section 3 以极简的 4 条主公式（加行内长度定义）完成了纯视觉 Transformer 与混合变体的全部建模，并明确划分了“仅两处 2D 手工偏置”与“其余空间关系靠数据自学习”的理论边界；下文集中展开正文全部 9 项图表（含架构总览与实验章全部核心实证图表）的六步深度解析。
 
-## 2.Introduction
-对应原文 Section 1。引言围绕一个直击要害的问题展开：既然标准 Transformer 在 NLP 里已经能轻松扩到千亿参数且性能还不见顶，为什么视觉领域一直没能直接享受到这份红利？
-1. NLP 的扩展范式与成功密码：以自注意力为核心的 Transformer（Vaswani et al., 2017）已成为 NLP 首选架构。主流路线是在大规模文本语料上预训练，再微调到较小的特定任务上（如 BERT）。得益于 Transformer 极高的计算效率与可扩展性，模型参数已突破 100B（如 GPT-3、GShard），且随着模型与数据继续变大，性能仍无饱和迹象。
-2. 视觉领域的现状与卡点：视觉这边仍是 CNN 的天下（LeNet、AlexNet、ResNet）。此前不少研究试图借 NLP 的东风，走过两条路：一是把自注意力和 CNN 拼在一起（如 Non-local、DETR），二是用特制局部注意力彻底替换卷积（如 Stand-Alone Self-Attention、Axial-DeepLab）。后一类模型理论上算力很省，但因为注意力模式太特殊、访存不规则，始终难以在现代硬件加速器（GPU/TPU）上高效放大。因此在大规模图像识别榜首坐着的，依然是经典的 ResNet 家族（如 BiT、Noisy Student）。
-3. 本文的极简实验路线：作者决定不做花哨魔改，直接以最少的改动把标准 Transformer 搬到图像上——把图像切成图块（patches），把图块的线性嵌入排成一维序列当成 NLP 里的词元（tokens），直接用有监督图像分类来训练。
-4. 先抑后扬的核心发现：
-   - 挫折（中型数据）：在 ImageNet（130 万张图）这类中型数据集上训练且不加强正则时，ViT 的准确率比同等规模的 ResNet 低几个百分点。作者立刻点出原因：Transformer 缺少 CNN 与生俱来的图像归纳偏置——平移等变性（translation equivariance）和局部性（locality）——数据不够多时很难泛化好。
-   - 反转（大规模数据）：<font color="#ff0000">一旦把预训练数据集扩大到 14M 至 300M 张图像，局面彻底逆转——大规模训练压倒了归纳偏置（large scale training trumps inductive bias）。</font>在公开的 ImageNet-21k 或内部 JFT-300M 上充分预训练后迁移到小样本下游任务，ViT 全面追平或击败顶尖 CNN（见 [Table2 精读](#table2) 与 [Fig3 精读](#fig3)）：最佳模型拿下 ImageNet 88.55%、ImageNet-ReaL 90.72%、CIFAR-100 94.55% 与 VTAB 19 任务 77.63%。
-
-## 3.Related Work
-对应原文 Section 2。作者系统梳理了五条相关脉络，把 ViT 精准锚定在历史坐标里。
-1. NLP 的 Transformer 预训练—微调范式：源自 Vaswani et al. (2017)，衍生出 BERT（掩码去噪自监督预训练）与 GPT（自回归语言建模）两大主线。ViT 直接继承了 BERT 式的双向编码器结构、`[class]` 标记思路，以及“大规模预训练 + 下游微调”的整体范式（只是主实验采用监督预训练，并在第 4.6 节初步探索了类 BERT 自监督）。
-2. 像素级视觉注意力的近似探索：如果直接让一张图像里的每个像素去注意所有其他像素，复杂度随像素总数呈平方爆炸，完全无法处理真实分辨率图像。因此前人想出各种近似方案：
-   - 局部窗口自注意力（Image Transformer、Local Relation Networks、Stand-Alone Self-Attention、Zhao et al. 2020）：每个查询像素只看周围一小块邻域，借此替换卷积；
-   - 稀疏全局注意力（Sparse Transformers）；
-   - 分块与轴向注意力（Weissenborn et al. 2019；Axial Attention，仅沿行和列两个坐标轴分别做注意力）。
-   这些特制结构在精度上各有亮点，但共同痛点是工程实现复杂，难以吃满 TPU/GPU 的矩阵乘法吞吐量（后文附录 D.6 会亲自复现 AxialResNet 验证这一硬件瓶颈）。
-3. 最接近的先行工作（Cordonnier et al., 2020）：他们同样从输入图像切出图块并在上面运行全局标准自注意力，思路与 ViT 极为相近。区别在于两点：第一，Cordonnier et al. 只用了极小的 $2\times 2$ 图块，序列长度依然太长，导致模型只能跑在低分辨率小图（如 CIFAR）上，而 ViT 用 $16\times 16$、$14\times 14$ 等较大图块直接攻克了常见中等分辨率图像；第二，ViT 进一步把规模推到千万至三亿级预训练，首次证明原生标准 Transformer 能在主流基准上正面打败顶尖 CNN。
-4. CNN 与自注意力的混合结合，以及生成式像素 Transformer（iGPT）：
-   - 结合路线包括在分类中用注意力增强特征图（Bello et al. 2019），或在 CNN 特征图之上再接自注意力用于检测（DETR）、视频、分类（Wu et al. 2020）、无监督物体发现（Slot Attention）及图文多模态（UNITER、ViLBERT、VisualBERT）。ViT 在正文第 3.1 节也设计了 Hybrid 变体，用来精确检验“加个 CNN 前端到底还有多大帮助”。
-   - iGPT（Chen et al., 2020a）则是把图像先大幅降分辨率、压缩色彩空间后，用自回归生成式 Transformer 直接对像素建模，在 ImageNet 上最高拿到 72% 准确率；相比之下，ViT 通过图块化保留了完整 RGB 与更高分辨率，精度跃升超过 16 个百分点。
-5. 超越 ImageNet 的大规模视觉预训练：延续 Sun et al. (2017)、Mahajan et al. (2018)、FixRes、Noisy Student，以及同团队的 BiT（Kolesnikov et al., 2020）和 Djolonga et al. (2020) 对 ImageNet-21k 与 JFT-300M 迁移规律的探索。本文沿用完全相同的两大超大规模数据集与迁移评测框架，把骨干网络从 ResNet 换成了标准 Transformer。
-
-## <font color="#ff0000">4.Method</font>
-对应原文 Section 3 开篇。作者开宗明义地交代了设计哲学：尽可能原汁原味地照搬原始 Transformer（Vaswani et al., 2017）。这种“刻意克制、不做复杂视觉魔改”的设计带来了巨大的工程红利——NLP 社区已经打磨成熟的大规模 Transformer 架构、分布式并行策略和高效硬件内核，拿过来几乎可以开箱即用。
-在展开 3.1 与 3.2 节的逐公式推导前，先用一张可编辑 Mermaid 流程图把 ViT 从输入图像到预训练/微调输出的完整数据流一图看清（图中合并了 $\mathrm{MSA}$ 内部多头查询/键/值投影细节，省略了 dropout、混合架构 CNN 前端选项以及冻结线性少样本评测路径；Encoder 内框标示的 $L$ 层沿网络深度依次串联堆叠，预训练分类头与下游微调分类头分属两个独立阶段）：
-```mermaid
-flowchart TD
-    IMG["输入图像 x: 形状 H x W x C"] --> SPLIT["按 P x P 切分并展平为 N = HW/P^2 个图块 x_p: 形状 N x (P^2·C)"]
-    SPLIT --> PROJ["共享线性投影 E: 形状 (P^2·C) x D, 得到 N 个 D 维 patch embeddings"]
-    PROJ --> CAT["沿序列维拼接为 (N+1) x D"]
-    CLS["可学习分类标记 x_class: 形状 1 x D"] --> CAT
-    CAT --> ADD["逐位置相加得到编码器输入 z_0: 形状 (N+1) x D"]
-    POS["可学习 1D 位置编码 E_pos: 形状 (N+1) x D (高分辨率微调时做 2D 插值)"] --> ADD
-    subgraph ENC["Transformer Encoder: 串行重复 L 层 (l = 1 ... L)"]
-        ZIN["当前层输入 z_{l-1}: 形状 (N+1) x D"] --> LN1["LayerNorm (LN)"]
-        LN1 --> MSA["全局多头自注意力 MSA (无因果掩码)"]
-        MSA --> RES1["残差相加得 z'_l"]
-        ZIN --> RES1
-        RES1 --> LN2["LayerNorm (LN)"]
-        LN2 --> MLP["逐 token 两层 MLP (含 GELU)"]
-        MLP --> RES2["残差相加得 z_l"]
-        RES1 --> RES2
-    end
-    ADD --> ZIN
-    RES2 -->|"完成全部 L 层"| TAKE["提取首项分类标记输出 z_L^0: 形状 D"]
-    TAKE --> FLN["最终 LayerNorm 得到图像表示 y = LN(z_L^0)"]
-    FLN -->|"预训练阶段"| HEAD1["单隐藏层 MLP 分类头 (tanh 激活)"]
-    FLN -->|"下游微调阶段 (移除预训练头)"| HEAD2["零初始化单层线性分类头: D x K"]
-```
-完整原架构图见 [Fig1 精读](#fig1)。接下来两节把每个公式、维度变换和归纳偏置逻辑彻底拆开讲透。
-
-## <font color="#ff0000">5.Vision Transformer (ViT)</font>
-对应原文 Section 3.1，是全篇最核心的模型定义章节。下面按数据流经网络的真实顺序，一步步推演公式（1）至（4），再深挖归纳偏置与混合架构。
-1. 为什么非得切块？——算一笔直观的序列长度账：
-   标准 Transformer 吃的是一维词向量序列。如果把一张常见的 $224\times 224\times 3$ 图像直接按像素拉成一维序列，长度就是 $224\times 224 = 50,176$；自注意力两两算相似度，仅一张图、一个注意力头的注意力矩阵就有 $50,176^2 \approx 2.5\times 10^9$ 个元素，显存与算力瞬间爆炸。
-   ViT 的解法简单得令人拍案：把二维图像 $\mathbf{x} \in \mathbb{R}^{H \times W \times C}$ 按固定正方形网格 $(P, P)$ 切成互不重叠的小块，再把每块里的像素拉直成一维向量，重排为图块序列 $\mathbf{x}_p \in \mathbb{R}^{N \times (P^2 \cdot C)}$，其中图块总数（即有效序列长度）为：
-   $$
-   N = \frac{HW}{P^2}.
-   $$
-   拿经典配置 `ViT-Base/16`（$H=W=224, C=3, P=16, D=768$，见 [Table1 精读](#table1)）代入一算：图像横竖各切 $224/16 = 14$ 份，总块数立刻降到 $N = 14 \times 14 = 196$，比 5 万像素短了 256 倍，和 NLP 里一篇短段落的词数几乎一样！每个图块展平后包含 $P^2 \cdot C = 16 \times 16 \times 3 = 768$ 个原始像素数值。
-   顺手看出一个极其重要的计算规律：在参数量上，改变 $P$ 只微调第一层投影矩阵和位置编码表（占 86M 总参数的不到 1%），但序列长度 $N \propto 1/P^2$，缩小 $P$ 会让自注意力和逐块计算量成倍攀升——所以模型名后面的 `/32`、`/16`、`/14` 数字越小，算得越细也越贵。
-2. 线性嵌入、分类标记与位置编码——公式（1）逐项拆解：
-   Transformer 每一层内部都使用恒定宽度 $D$ 的隐向量，所以需要把每个长度为 $P^2 \cdot C$ 的展平图块投影到 $D$ 维，同时补上全局分类标记和位置坐标：
-   $$
-   \mathbf{z}_0 = [\mathbf{x}_{\mathrm{class}}; \, \mathbf{x}_p^1 \mathbf{E}; \, \mathbf{x}_p^2 \mathbf{E}; \, \cdots; \, \mathbf{x}_p^N \mathbf{E}] + \mathbf{E}_{pos}, \qquad \mathbf{E} \in \mathbb{R}^{(P^2 \cdot C) \times D}, \quad \mathbf{E}_{pos} \in \mathbb{R}^{(N+1) \times D}.
-   $$
-   把等号右边的四个零件逐个拆开看：
-   - 共享线性投影 $\mathbf{x}_p^1 \mathbf{E}, \dots, \mathbf{x}_p^N \mathbf{E}$：所有 $N$ 个图块共用同一个可训练矩阵 $\mathbf{E} \in \mathbb{R}^{(P^2 \cdot C) \times D}$。每个图块行向量（形状 $1 \times (P^2 \cdot C)$）右乘 $\mathbf{E}$，得到 $1 \times D$ 的图块嵌入（patch embedding）。从工程实现的几何等价性看，“把原图切成不重叠的 $P \times P$ 块，再对每块乘同一矩阵 $\mathbf{E}$”，在数学上完全等价于用一个卷积核尺寸为 $P \times P$、步幅为 $P$、输出通道数为 $D$ 的二维卷积层直接扫过原图！后文 [Fig7 精读](#fig7) 左图正是把 $\mathbf{E}$ 的主成分还原成 $P\times P$ 的彩色滤波器来观察。
-   - 拼接可学习分类标记 $\mathbf{x}_{\mathrm{class}}$：方括号里的分号表示沿序列（token）维度纵向堆叠。借鉴 BERT 的 `[class]` token，作者在 $N$ 个图块嵌入最前面拼上一个可学习的 $1 \times D$ 向量 $\mathbf{x}_{\mathrm{class}}$（即序列第 0 个位置 $\mathbf{z}_0^0 = \mathbf{x}_{\mathrm{class}}$），序列总长度变为 $N+1$（以 `ViT-Base/16` 在 $224\times 224$ 上为例，形状变为 $197 \times 768$）。它本身不绑定图像的任何一块局部像素，专门负责在后续 $L$ 层自注意力里像“海绵”一样吸纳整张图的全局语义。
-   - 逐元素加上一维可学习位置编码 $\mathbf{E}_{pos}$：自注意力本身对序列排列顺序是置换等变的——如果把 $N$ 个图块打乱顺序喂进去，输出只是同步打乱，网络根本分不清哪块在上哪块在下（彻底退化成“图块袋”）。因此必须给每个位置加上唯一坐标向量 $\mathbf{E}_{pos} \in \mathbb{R}^{(N+1) \times D}$（第 0 行给 $\mathbf{x}_{\mathrm{class}}$，第 1 至 $N$ 行按光栅顺序给 $N$ 个图块）。<font color="#ff0000">作者特意选用最朴素的一维可学习参数表，而非手工设计的二维位置编码</font>，因为附录 D.4 的消融表明复杂二维编码并没有带来明显增益——数据够多时，一维编码自己就能学出精准的二维拓扑关系（见 [Fig7 精读](#fig7) 中图）。
-3. Pre-LN Transformer 编码器堆叠——公式（2）与公式（3）逐层推演：
-   编码器把初始序列 $\mathbf{z}_0 \in \mathbb{R}^{(N+1) \times D}$ 依次送过 $L$ 个结构完全相同的层（$\ell = 1 \dots L$），每层包含一个多头自注意力子块和一个前馈网络子块：
-   $$
-   \mathbf{z}'_\ell = \mathrm{MSA}(\mathrm{LN}(\mathbf{z}_{\ell-1})) + \mathbf{z}_{\ell-1}, \qquad \ell = 1 \dots L,
-   $$
-   $$
-   \mathbf{z}_\ell = \mathrm{MLP}(\mathrm{LN}(\mathbf{z}'_\ell)) + \mathbf{z}'_\ell, \qquad \ell = 1 \dots L.
-   $$
-   顺着数据流看清其中的四个关键架构细节：
-   - Pre-LN 排布（先归一化，后进子块，残差直通）：原始 Vaswani Transformer 把 LayerNorm 放在残差加法之后（Post-LN）；ViT 遵循 Wang et al. (2019) 与 Baevski & Auli (2019) 的改进，把 $\mathrm{LN}$ 移到 $\mathrm{MSA}$ 和 $\mathrm{MLP}$ 之前。这样做最大的好处是保留了一条从 $\mathbf{z}_0$ 直通 $\mathbf{z}_L$ 的“纯净残差高速公路”——反向传播时梯度可以直接沿加法支路畅通无阻地回传到浅层，训练 24 层、32 层深网络时稳定得多。
-   - 全局多头自注意力 $\mathrm{MSA}$：每个 token 先经 $\mathrm{LN}$ 沿特征维度 $D$ 归一化，再进入 $\mathrm{MSA}$（具体矩阵展开式为附录 A 的公式 5 至 8）。与 GPT 解码器不同，图像的所有图块同时可见，因此 ViT 的 $\mathrm{MSA}$ <font color="#ff0000">不使用任何因果掩码</font>，每个图块（含 $\mathbf{x}_{\mathrm{class}}$）都能直接与全图全部 $N+1$ 个位置交互，是 ViT 中唯一跨空间混合信息的模块。输出经残差加回 $\mathbf{z}_{\ell-1}$ 得到中间序列 $\mathbf{z}'_\ell \in \mathbb{R}^{(N+1) \times D}$。
-   - 逐 token 两层前馈网络 $\mathrm{MLP}$：把 $\mathbf{z}'_\ell$ 再过一次 $\mathrm{LN}$，随后独立作用到序列里的每一个 token 上（不跨图块混合信息）。两层全连接先把每个 $D$ 维向量升维到 MLP size（[Table1 精读](#table1) 中统一为 $4D$，如 Base 为 $768 \to 3072$），经过平滑非线性的 GELU 激活，再投影回 $D$ 维，最后残差加回 $\mathbf{z}'_\ell$ 得到本层输出 $\mathbf{z}_\ell \in \mathbb{R}^{(N+1) \times D}$。
-   - 全程等宽等长：无论经过多少层，序列张量始终保持 $(N+1) \times D$，既没有 CNN 的逐阶段池化降采样，也没有通道数倍增，所有层结构高度规整，天然贴合张量并行和加速器矩阵计算。
-4. 最终图像表示与两阶段分类头——公式（4）：
-   走完全部 $L$ 层编码器后，取出序列最前端分类标记的最终状态 $\mathbf{z}_L^0 \in \mathbb{R}^D$，再做一次最终层归一化（正好给 Pre-LN 残差主干收尾）：
-   $$
-   \mathbf{y} = \mathrm{LN}(\mathbf{z}_L^0).
-   $$
-   为什么最后还要单独加一层 $\mathrm{LN}$？因为在 Pre-LN 结构中，残差相加后的 $\mathbf{z}_L$ 并没有经过归一化，末尾补上 $\mathrm{LN}$ 才能把送入分类头的特征尺度稳住。拿到最终图像表示 $\mathbf{y}$ 后，两个训练阶段挂接不同的分类头：
-   - 预训练阶段：接一个含单隐藏层的 $\mathrm{MLP}$ 分类头（附录 D.3 注明其隐藏层使用 $\tanh$ 非线性激活），映射到预训练大词表类别（如 JFT 的 18k 类或 ImageNet-21k 的 21k 类）。
-   - 下游微调阶段：丢弃整个预训练 $\mathrm{MLP}$ 头，换成单个线性分类层映射到下游 $K$ 类。
-   （附录 D.3 进一步证实，不用 $\mathbf{x}_{\mathrm{class}}$ 而改对所有图块做全局平均池化 GAP 也能达到同等精度，只是需要换用更小的学习率。）
-5. Inductive bias（归纳偏置剖析）：
-   这一小段是理解 ViT 行为规律的钥匙。作者把 CNN 与 ViT 的视觉先验摆在台面上做了一笔彻底的清点：
-   - CNN 的先验：局部性（locality，卷积核只看局部感受野）、二维邻域结构（2D neighborhood structure）和平移等变性（translation equivariance，物体挪到画面另一处时特征图同步平移）从第一层到最后一层全部硬编码在架构里。
-   - ViT 的先验：<font color="#ff0000">整座网络里只有</font> $\mathrm{MLP}$ <font color="#ff0000">层是局部且平移等变的（因为对每个图块独立套用同一组权重），而所有自注意力层都是全局的。</font>二维邻域结构只被极克制地用在了两处——最开头把原图裁成二维正方形图块，以及微调不同分辨率图像时对位置编码做二维插值。除此之外，初始化时的 $\mathbf{E}_{pos}$ 完全不带任何二维坐标信息，图块之间谁挨着谁、怎么构成物体，全靠模型从海量数据里从头学出来。
-   这就完美解释了引言里那组看似矛盾的实验现象：数据少时，CNN 靠先验作弊少走了很多弯路；数据大到千万上亿时，ViT 不受固定局部窗口束缚，既能在浅层自动分化出局部头和全局头，又能把算力花在真正需要长程关联的区域上。
-6. Hybrid Architecture（混合架构）：
-   除了直接切原始像素块，作者还给出了天然的混合变体：先用 CNN（实验采用去掉 BatchNorm、换用 GroupNorm 与权重标准化的 ResNet50）提取中间特征图，再把公式（1）的线性投影 $\mathbf{E}$ 作用到从 CNN 特征图上切出来的图块上。
-   一个极其简洁的特例是把特征图上的图块尺寸设为 $1\times 1$：这意味着根本不用切块，直接把 CNN 特征图的空间高宽两个维度展平成一维序列，每个空间位置的通道向量经 $\mathbf{E}$ 投影到 $D$ 维，再拼上 $\mathbf{x}_{\mathrm{class}}$、加上 $\mathbf{E}_{pos}$ 送入标准 Transformer 编码器即可。正文第 4.1 节用两种 ResNet50 截断方式控制混合模型的序列长度：（i）取标准 ResNet50 第 4 阶段输出（总下采样 32 倍，224 输入得 $7\times 7=49$ 个 token）；（ii）删掉第 4 阶段，把对应层数并入第 3 阶段保持总层数不变，取扩展后第 3 阶段输出（总下采样 16 倍，序列长度变为 4 倍，224 输入得 $14\times 14=196$ 个 token）。
-
-## <font color="#ff0000">6.Fine-tuning and Higher Resolution</font>
-对应原文 Section 3.2。ViT 预训练都在 $224\times 224$ 分辨率上跑，但下游微调时往往需要喂更高分辨率的图像（如 $384\times 384$，ImageNet 榜单冲刺时甚至用到 $512\times 512$ 和 $518\times 518$）来换取更清晰的细粒度细节。这一节讲清了微调的两项核心操作，以及为什么 ViT 能丝滑切换分辨率。
-1. 替换整个分类头并零初始化：
-   微调到下游任务时，移除整个预训练分类头（即预训练单隐藏层 MLP 的全部两层，见附录 B.1.1，作者发现整头替换比只重置最后一层更稳健），在 $\mathbf{y}$ 后面接一个全新且<font color="#ff0000">全零初始化</font>的 $D \times K$ 线性前馈层，其中 $K$ 为下游任务类别数。
-   为什么特意零初始化？因为权重全零时，微调第 0 步模型对 $K$ 个类别输出完全相等的 logits（均匀概率分布），不会像随机初始化线性层那样在第一步产生剧烈、无方向的错误梯度，从而保护辛辛苦苦在大数据集上学出来的编码器特征不被震坏。
-2. 保持图块尺寸 $P$ 不变，靠二维插值适配 $\mathbf{E}_{pos}$：
-   提高输入图像分辨率 $(H, W)$ 时，ViT 保持图块边长 $P$ 和隐藏维度 $D$ 完全不变，于是有效序列长度 $N = HW/P^2$ 自然变长。
-   先看一个神奇的架构性质：投影矩阵 $\mathbf{E} \in \mathbb{R}^{(P^2\cdot C)\times D}$、每一层 $\mathrm{MSA}$ 的投影权重、每一层 $\mathrm{MLP}$ 权重以及所有 $\mathrm{LN}$ 参数，尺寸都只取决于 $P$ 和 $D$，与序列长度 $N$ 彻底无关！因此只要显存撑得住，Transformer 编码器本身可以零修改地吃下任意长度的序列。
-   唯一被序列长度 $N$ 卡住的参数，就是形状为 $(N+1) \times D$ 的预训练位置编码 $\mathbf{E}_{pos}$——网格变密了，原来按旧网格学出来的位置编号对不上号了。作者的解法非常干净：
-   - 第一步：把 $\mathbf{E}_{pos}$ 中对应 $\mathbf{x}_{\mathrm{class}}$ 的第 0 行单独拿出来保持不动；
-   - 第二步：把剩下的 $N$ 个图块位置向量按原始二维空间排列还原回 $(H/P) \times (W/P)$ 的二维网格（每个网格点存着一个 $D$ 维向量）；
-   - 第三步：按照新分辨率对应的更密二维网格，对这组二维位置向量执行二维插值（2D interpolation），让新图块继承原图对应空间位置的平滑位置编码；
-   - 第四步：把插值后的新网格重新展平为一维序列，再把第 0 行的 $\mathbf{x}_{\mathrm{class}}$ 位置向量拼回最前面。
-   用具体数字感受一下序列长度的变化（由 $N = HW/P^2$ 直接推算）：
-   - 对 `ViT-B/16`（$P=16, D=768$）：$224\times 224$ 预训练时网格 $14\times 14$，序列形状 $197 \times 768$；升到 $384\times 384$ 微调时网格扩为 $24\times 24$，序列形状变为 $577 \times 768$；
-   - 对 `ViT-L/16`（$P=16, D=1024$）：在 ImageNet 冲刺 $512\times 512$ 分辨率时，网格扩为 $32\times 32$，序列长达 $1025 \times 1024$；
-   - 对 `ViT-H/14`（$P=14, D=1280$）：在 ImageNet 冲刺 $518\times 518$ 分辨率时，$518/14 = 37$，网格扩为 $37\times 37$，序列长达 $1370 \times 1280$。
-   作者在节末再次点题：前面切图块和这里做二维位置插值，就是全篇人为注入 Vision Transformer 的仅有的两处二维图像结构归纳偏置。
-
-## 7.Figure & Table
-正文共有 7 张图、2 张表，合计 9 项，下面严格按正文实际出现顺序逐项精读。
+## 4.Figure & Table
+本节按原文版面出现顺序对正文全部 9 项图表（含 Section 3 架构总览图与 Section 4 实验章全部 2 张表和 6 张图）执行六步详解，并逐项核对子图、脚注、轴尺度与正文论述一致性。全篇选取 [Fig1 精读](#fig1) 作为最核心图示标红。
 <a id="fig1"></a>
 #### <font color="#ff0000">Fig1:</font>
-<font color="#ff0000">这是全篇最重要的一张正文图</font>，因为它在单一视野里完整定格了 Vision Transformer 的极简架构全景——左图展示二维图像如何被转化为一维 token 序列并送入分类头，右图展开了标准 Pre-LN Transformer 编码器的内部重复单元，是理解全文公式（1）至（4）的视觉锚点。
-画面分左右两栏，中间用虚线隔开：
-- 左栏 `Vision Transformer (ViT)`：自底向上展示端到端前向过程。最左下角是一张建筑风景图，被网格线整齐切成 $3\times 3 = 9$ 个正方形图块（示意图用 9 块代表实际 $N$ 块），向右展开排成一维序列。所有展平图块共同穿过粉色长框 `Linear Projection of Flattened Patches`（对应共享矩阵 $\mathbf{E}$），输出 9 个粉色圆角矩形（`Embedded Patches`）。最左侧额外注入一个带星号 `*` 的紫色圆角矩形（`Extra learnable [class] embedding`，即 $\mathbf{x}_{\mathrm{class}}$）。随后从 0 到 9 的 10 个位置依次叠加上带数字编号的灰色位置编码圆角框（`Patch + Position Embedding`，对应加 $\mathbf{E}_{pos}$ 得到 $\mathbf{z}_0$），一起进入灰色大框 `Transformer Encoder`。编码器输出端只从第 0 号位置引出一条箭头进入橙色 `MLP Head`（其余 1 至 9 号图块输出在分类时不接入分类头），最终输出 `Class` 预测标签（如 Bird、Ball、Car 等）。
-- 右栏 `Transformer Encoder`：放大拆解编码器单层结构，最外侧括号标注 `L x` 表示串行重复 $L$ 层。数据从底部 `Embedded Patches` 进入，先走第一条主线：`Norm`（LayerNorm）→ 绿色 `Multi-Head Attention` → 与输入跳过连接汇聚于圆圈 `+`（对应公式 2 得 $\mathbf{z}'_\ell$）；再走第二条主线：`Norm` → 蓝色 `MLP` → 与上一残差结果跳过连接汇聚于圆圈 `+`（对应公式 3 得 $\mathbf{z}_\ell$）。
-读图核对要点：第一，右栏清楚显示 `Norm` 在注意力与 MLP 之前（Pre-LN），残差分支从 `Norm` 之前分出、绕过子块直接汇入 `+`；第二，左栏只画出预训练时的 `MLP Head`，微调阶段会把整个 MLP 头替换为单层线性分类器；第三，公式（4）里位于最终 $\mathbf{z}_L^0$ 之后的末尾 `LN` 未在左栏单独画框，复现代码时须补齐。
+- **位置与目的**：位于 Section 3（Method）开篇，原题名为 *Model overview*，旨在直观回答“标准 NLP Transformer 如何在近乎不改内部结构的前提下直接处理二维图像并完成分类”。
+- **选择作为全篇核心图的理由与回看重点**：<font color="#ff0000">Fig1 是全篇唯一完整串联研究问题、核心建模机制与公式 Eq. (1)–(4) 的架构总图</font>，清晰呈现了“二维切块序列化 → 叠加 1D 位置编码与 `[class]` 词元 → $L$ 层 Pre-LN 全局编码 → 单词元分类输出”的端到端通路。回看本图应重点核对三处细节：其一，位置编码与图像块嵌入是逐元素相加而非拼接；其二，编码器右面板将 `Norm` 置于 `Multi-Head Attention` 和 `MLP` 之前（Pre-LN）；其三，只有第 0 位 `[class]` 词元输出送入 `MLP Head`。
+- **读法与双面板逐项展开**：全图以居中竖直虚线分为左右两面板。
+  - **左面板（`Vision Transformer (ViT)`）**：自下而上依次为：左下角示例建筑风景图被切分为 $3 \times 3$ 共 $9$ 个正方形图像块（$N = 9$ 的教学示意）并向右展成一维光栅序列；浅粉色横框 `Linear Projection of Flattened Patches` 表示共享线性投影矩阵 $\mathbf{E}$；上方 `Patch + Position Embedding` 区域列出 10 个词元，其中紫色带数字 `0`–`9` 的胶囊块表示 $\mathbf{E}_{pos}$，最左侧带星号（`*`）的浅粉块标注释为 `Extra learnable [class] embedding`（$\mathbf{x}_{\text{class}}$），与 `0` 配对表明分类词元同样叠加第 0 位位置嵌入，视觉并排表示逐元素相加；10 条向上箭头全部进入灰色大框 `Transformer Encoder`；离开编码器后，仅最左侧第 0 位输出连向橙色 `MLP Head`，其余 9 个图像块位置上方无连出线；`MLP Head` 向左指向圆角类别输出框 `Class`（`Bird`、`Ball`、`Car`、`...`）。
+  - **右面板（`Transformer Encoder`）**：底部粉框 `Embedded Patches` 输入重复 $L\times$ 的灰色编码器块；第一条残差支路在首个黄色 `Norm` 之前分叉，主支路经 `Norm` 分出三条平行箭头（直观暗示由同一归一化表示映射出查询、键、值）进入绿色 `Multi-Head Attention`，再于 `+` 号圆圈与残差相加；第二条残差支路在第一个 `+` 之后、第二个黄色 `Norm` 之前分叉，主支路经 `Norm` 与蓝色 `MLP` 后于第二个 `+` 号圆圈汇总输出。图注声明编码器画法受 Vaswani et al. (2017) 启发。
+- **关键机制核查与图文差异**：右面板严格体现 Pre-LN 残差结构，区别于 Vaswani et al. (2017) 原论文的 Post-LN。核对正文发现两处图示简化：第一，左面板未绘出 Eq. (4) 中位于 `Transformer Encoder` 输出与 `MLP Head` 之间的最终 $\operatorname{LN}(\mathbf{z}_L^0)$；第二，图中统一标为 `MLP Head`，未区分预训练时的单隐藏层 MLP 与 Section 3.2 微调时的单层零初始化线性层，也未标示小数据训练时加在稠密层与嵌入后的 Dropout（Appendix B.1）。
+- **结论与边界**：Fig1 完整支撑“除切块外直接复用标准 Transformer 编码器”的架构表述，但不展示多头拆分内部计算（见 Appendix A）及高分辨率微调的 2D 位置嵌入插值过程。
 <a id="table1"></a>
 #### Table1:
-位置与作用：位于第 4.1 节，给出 ViT 三个标准型号的参数蓝图。表格 6 列依次为 Model、Layers（$L$）、Hidden size $D$、MLP size、Heads、Params，共 3 行配置：
-- `ViT-Base`：12 层，隐藏维度 $D=768$，MLP 隐藏维度 $3072$（$=4D$），12 个注意力头（单头维度 $D_h=768/12=64$），参数量 86M；
-- `ViT-Large`：24 层，隐藏维度 $D=1024$，MLP 隐藏维度 $4096$（$=4D$），16 个注意力头（$D_h=1024/16=64$），参数量 307M；
-- `ViT-Huge`：32 层，隐藏维度 $D=1280$，MLP 隐藏维度 $5120$（$=4D$），16 个注意力头（$D_h=1280/16=80$），参数量 632M。
-与正文联系：Base 和 Large 直接沿用 BERT 的经典配置，Huge 是作者新增的更大档位。型号简称如 `ViT-L/16` 表示 Large 搭配 $16\times 16$ 图块。表格没有按 patch size 分行，因为改变 $P$ 对总参数量影响极微，却会通过 $N = HW/P^2$ 剧烈改变序列长度和训练/推理计算量。
+- **位置与目的**：位于 Section 4.1（Setup），原题名为 *Details of Vision Transformer model variants*，用于界定全文实验所用的三档 ViT 模型规模基准，明确其与 NLP 中 BERT 配置的直接对应关系。
+- **读法与行列含义**：共 6 列，依次为模型名称（`Model`）、编码器层数（`Layers`，$L$）、隐向量维度（`Hidden size D`）、前馈层隐藏宽度（`MLP size`）、注意力头数（`Heads`，$k$）与参数量（`Params`，单位百万 `M`）；无合并单元格或脚注。
+- **逐行展开与隐藏推算**：
+  - `ViT-Base`：$12$ 层、$D = 768$、MLP 宽度 $3072$（$= 4D$）、$12$ 头（由 Appendix A 的 $D_h = D/k$ 得单头维度 $64$）、参数量 $86\text{M}$，直接沿用 BERT-Base 骨架。
+  - `ViT-Large`：$24$ 层、$D = 1024$、MLP 宽度 $4096$（$= 4D$）、$16$ 头（单头维度 $64$）、参数量 $307\text{M}$，直接沿用 BERT-Large 骨架。
+  - `ViT-Huge`：$32$ 层、$D = 1280$、MLP 宽度 $5120$（$= 4D$）、$16$ 头（单头维度升至 $80$）、参数量 $632\text{M}$，为本文在 BERT-Large 基础上新增的更大规模档位。
+- **关键规律与缺失设定**：三档变体均严格保持 `MLP size` 等于 $4D$；从 Base 到 Large 再到 Huge，参数量大致按 $3.6\times$ 与 $2.1\times$ 阶梯增长（层数同步从 12 增至 24、32）。需要注意 Table 1 并未列出图像块尺寸 $P$（正文约定用简记如 `ViT-L/16` 标示 Large 骨架配 $16 \times 16$ 块），因此表中 `Params` 虽与具体块尺寸及分类头有微小出入（如投影矩阵 $\mathbf{E}$ 仅约百万级参数），但表格未注明该统计所对应的具体 $P$ 值与分辨率；此外，Section 4.3 的 Fig4 还额外使用了一个未入本表的缩半变体 `ViT-b/32`（将 ViT-B 所有隐藏维度减半）。
+- **正文对应与边界**：Section 4.1 特别提醒，Transformer 序列长度 $N = HW/P^2$ 与块尺寸平方成反比，因此相同骨架参数量下，块越小的变体计算量越大——这也说明仅看 Table 1 的 `Params` 无法衡量实际算力需求，必须结合 [Fig5 精读](#fig5) 的总预训练 FLOPs 评估。
 <a id="table2"></a>
 #### Table2:
-位置与评测协议：位于第 4.2 节，是全篇与当时最强 CNN 阵营正面交锋的核心成绩单。五列模型依次为 `Ours-JFT (ViT-H/14)`、`Ours-JFT (ViT-L/16)`、`Ours-I21k (ViT-L/16)`、强监督迁移 CNN 基线 `BiT-L (ResNet152x4)`，以及半监督高效 CNN 基线 `Noisy Student (EfficientNet-L2)`（ImageNet 与 JFT-300M 去标签训练）。纵向覆盖 7 个基准（ImageNet、ImageNet ReaL、CIFAR-10、CIFAR-100、Oxford-IIIT Pets、Oxford Flowers-102、VTAB 19 tasks），末尾附 `TPUv3-core-days` 预训练成本；ViT 与 BiT 报告三次微调运行的均值 $\pm$ 标准差，粗体标出每行最高分。
-核心战绩与精准细节：
-- 旗舰 `ViT-H/14 (JFT)` 几乎横扫全表：拿下 7 项中的 6 项第一——ImageNet `88.55 ± 0.04`（超越 BiT-L 的 `87.54 ± 0.02` 与 Noisy Student 的 `88.4/88.5*`）、ImageNet ReaL `90.72 ± 0.05`、CIFAR-10 `99.50 ± 0.06`、CIFAR-100 `94.55 ± 0.04`（领先 BiT-L 超 1 个百分点）、Oxford-IIIT Pets `97.56 ± 0.03`、VTAB `77.63 ± 0.23`（领先 BiT-L 的 `76.29 ± 1.70` 达 1.34 个百分点，且方差小得多）。唯一一项由同门 `ViT-L/16 (JFT)` 拔得头筹的是 Oxford Flowers-102（`99.74 ± 0.00` 对 ViT-H/14 的 `99.68 ± 0.02`）。
-- 轻量级对比 `ViT-L/16 (JFT)` 性价比惊人：预训练只花了 `0.68k` TPUv3-core-days，不到 `BiT-L`（`9.9k`）的十五分之一，却在 ImageNet（`87.76` 对 `87.54`）、CIFAR-100（`93.90` 对 `93.51`）、Pets（`97.32` 对 `96.62`）和 Flowers（`99.74` 对 `99.63`）上全面胜出，在 ReaL（`90.54`）与 VTAB（`76.28 ± 0.46` 对 `76.29 ± 1.70`）上基本持平且稳定性高得多。
-- 公开数据集 `ViT-L/16 (I21k)` 实用性强：只用公开的 ImageNet-21k 和 `0.23k` TPUv3-core-days（8 核标准云 TPUv3 约跑 30 天），就能拿到 ImageNet `85.30`、CIFAR-100 `93.25`、VTAB `72.72`。
-- 算力门槛对照：`ViT-H/14` 耗费 `2.5k` TPUv3-core-days，约为 `BiT-L`（`9.9k`）的四分之一、`Noisy Student`（`12.3k`）的五分之一。
-阅读边界：本表里的 ImageNet 分数动用了额外冲刺技巧——ViT-L/16 微调分辨率升至 512、ViT-H/14 升至 518，并叠加系数 0.9999 的 Polyak 权重平均（附录 Table 5 是统一 384 分辨率、无 Polyak 平均的纯结果，两者不能直接混比）；此外如作者在正文所述，不同论文的预训练成本还受优化器、日程与正则设置影响，严格同条件的控制变量算力对比应看 Fig5。
+- **位置与目的**：位于 Section 4.2（Comparison to State of the Art），原题名为 *Comparison with state of the art on popular image classification benchmarks*，用于检验 ViT 最大模型在主流图像分类迁移基准上能否在更低预训练算力下追平或超越当时最先进 CNN。
+- **读法与比较协议**：共 5 个模型列——本文三项 `Ours-JFT (ViT-H/14)`、`Ours-JFT (ViT-L/16)`、`Ours-I21k (ViT-L/16)`，与两项 CNN 强基线 `BiT-L (ResNet152x4)`（在 JFT-300M 上有监督预训练）及 `Noisy Student (EfficientNet-L2)`（在 ImageNet 与去标签 JFT-300M 上半监督自训练）。前 7 行为下游微调准确率（单位 `%`，报告 3 次微调运行的均值 $\pm$ 标准差，粗体标示同行最高值；`−` 表示未报告结果），末行 `TPUv3-core-days` 为预训练总算力（所用 TPU v3 核心数乘训练天数，每芯片 2 核）。脚注 `*` 注明 Noisy Student 在 ImageNet 上 `88.4/88.5*` 中略高一档的 $88.5\%$ 来自 Touvron et al. (2020)。
+- **逐组展开**：
+  - **大型通用识别（ImageNet 与 ImageNet ReaL）**：`Ours-JFT (ViT-H/14)` 以 **88.55 ± 0.04** 与 **90.72 ± 0.05** 居首，小幅超过 `Noisy Student`（`88.4/88.5*` 与 `90.55`）及 `BiT-L`（87.54 ± 0.02 与 90.54）；`Ours-JFT (ViT-L/16)` 在 ImageNet 上达到 87.76 ± 0.03（高于 BiT-L 0.22 个百分点），在 ImageNet ReaL 上为 90.54 ± 0.03（与 BiT-L 的 90.54 持平）；公开数据预训练的 `Ours-I21k (ViT-L/16)` 为 85.30 ± 0.02 与 88.62 ± 0.05。
+  - **中小规模细粒度与标准分类（CIFAR-10 / CIFAR-100 / Pets / Flowers-102）**：`ViT-H/14` 在 CIFAR-10（**99.50 ± 0.06**）、CIFAR-100（**94.55 ± 0.04**）和 Oxford-IIIT Pets（**97.56 ± 0.03**）上全部领跑；例外出现在 Oxford Flowers-102，规模较小的 `Ours-JFT (ViT-L/16)` 以 **99.74 ± 0.00** 微弱领先 `ViT-H/14`（99.68 ± 0.02），反映在样本少且精度近饱和的数据集上继续扩容收益有限。公开预训练的 `Ours-I21k (ViT-L/16)` 在 CIFAR-10（99.15）与 Flowers-102（99.61）上非常接近 JFT 模型，但在 Pets（94.67 vs 97.32）上仍有明显差距。
+  - **低样本多领域迁移（VTAB 19 tasks）**：`ViT-H/14` 取得 **77.63 ± 0.23**，高出 `BiT-L`（76.29 ± 1.70）1.34 个百分点且方差显著更小；`Ours-JFT (ViT-L/16)` 为 76.28 ± 0.46，均值比 BiT-L 低 0.01 个百分点（处于误差带内），但稳定性明显更高（标准差 0.46 vs 1.70）。
+  - **预训练算力（`TPUv3-core-days`）**：`Ours-I21k (ViT-L/16)` 仅需 `0.23k`（正文说明用标准 8 核云 TPUv3 约 30 天即可完成），`Ours-JFT (ViT-L/16)` 为 `0.68k`，`Ours-JFT (ViT-H/14)` 为 `2.5k`；相比之下 `BiT-L` 消耗 `9.9k`（约为 ViT-H/14 的 $4\times$、ViT-L/16 的 $14.6\times$），`Noisy Student` 消耗 `12.3k`（约为 ViT-H/14 的 $4.9\times$）。
+- **异常观察与正文口径核对**：核对正文 Section 4.2 发现一处轻微过誉表述——正文称 JFT 预训练的 `ViT-L/16` 在“所有任务（on all tasks）”上均超越 `BiT-L`，但查核 Table 2 实测数字，`ViT-L/16` 在 ImageNet ReaL 上与 `BiT-L` 完全打平（90.54 vs 90.54），在 VTAB 上均值反低 0.01 个百分点（76.28 vs 76.29），严格全胜 `BiT-L` 的是 `ViT-H/14`（全部 7 项均值均更高）。此外，Noisy Student 在 5 个下游基准上无报告值（`−`），BiT-L 与 Noisy Student 在 ImageNet ReaL 上未报告标准差。
+- **结论与边界**：Table 2 有力证明在 JFT-300M 预训练条件下，ViT 可用显著更低的 TPUv3 预训练核心天数刷新多项分类基准 SOTA。但需严格区分两组混杂条件：其一，Table 2 中 ImageNet 结果使用了比默认 384 更高的微调分辨率（ViT-L/16 用 512，ViT-H/14 用 518）及 0.9999 系数 Polyak 平均（Section 4.1）；其二，作者在 Section 4.2 主动承认不同文献基线的优化器、权重衰减与训练步数不尽相同，因此纯架构算力效率须以 Section 4.4 控制变量研究（[Fig5 精读](#fig5)）为准。
 <a id="fig2"></a>
 #### Fig2:
-位置与目的：位于第 4.2 节，把 Table 2 里 VTAB 19 个低样本迁移任务（每任务仅 1,000 张训练图）拆成总分与三个语义子组，用柱状图对比四个代表模型：蓝色 `ViT-H/14`、紫色 `BiT-L (R152x4)`、绿色 `VIVI-Ex-100% (R50x3)`（ImageNet 加 YouTube 视频联合训练）、橙色 `S4L (R50x1)`（ImageNet 监督加半监督）。
-四组柱状图走势清晰（纵轴范围按子组各异，读数看刻度）：
-- `VTAB (19 tasks)` 总分（纵轴 65%–80%）：`ViT-H/14`（77.63%）领跑，`BiT-L`（76.29%）第二，明显甩开 `VIVI`（约 70%）和 `S4L`（约 67%）。
-- `Natural (7 tasks)` 自然图像组（纵轴 70%–90%）：`ViT-H/14`（约 87%+）领先 `BiT-L`（约 86%），大幅领先另外两者。
-- `Specialized (4 tasks)` 医疗与卫星专用图像组（纵轴 80%–90%）：`ViT-H/14` 与 `BiT-L` 几乎齐平（均在约 87%），都显著高于 `VIVI` 和 `S4L`（约 83%）。
-- `Structured (8 tasks)` 几何计数与空间定位等结构化任务组（纵轴 50%–70%）：<font color="#ff0000">差距拉得最大</font>，`ViT-H/14` 冲到约 64%，把 `BiT-L` 与 `VIVI`（约 61%–62%）和 `S4L`（约 54%–55%）甩开一截。
-结论：缺少硬编码二维卷积先验的 ViT，在大规模预训练后不仅擅长常见自然物体分类，在最考验空间几何关系的 Structured 任务组上反而建立了最大优势。各子任务明细见附录 Table 9。
+- **位置与目的**：位于 Section 4.2，原题名为 *Breakdown of VTAB performance in Natural, Specialized, and Structured task groups*，旨在拆解 Table 2 中 VTAB 19 项低样本任务（每任务仅 1000 张训练图）在不同视觉域上的表现来源，验证 ViT 的优势是否局限于自然图像。
+- **读法与坐标核查**：横向并排 4 个分组柱状子图，共用顶部图例，依次为蓝色 `ViT-H/14`、紫粉色 `BiT-L (R152x4)`、蓝绿色 `VIVI-Ex-100% (R50x3)`（ImageNet 与 YouTube 联合训练的 ResNet）和棕黄色 `S4L (R50x1)`（ImageNet 有监督加半监督 ResNet）。<font color="#ff0000">需特别留意纵轴截断与刻度差异</font>：四个子图纵轴均为准确率（`Accuracy [%]`），但下界与跨度完全不同——总图 65–80%，Natural 70–90%，Specialized 80–90%（刻度标为非均匀的 `80, 82, 85, 88`），Structured 50–70%；顶部图例条略微遮挡后三个子图的顶端边框线，且柱顶均未绘制误差棒。
+- **逐子图展开**：
+  - **`VTAB (19 tasks)` 总览**：`ViT-H/14`（约 77.6%，精确值 77.63%）居首，领先 `BiT-L`（约 76.3%，精确值 76.29%），大幅拉开 `VIVI-Ex-100%`（约 70.4%）与 `S4L`（约 67.5%）。
+  - **`Natural (7 tasks)` 自然图像子组**（如 CIFAR、Pets 等）：`ViT-H/14`（约 86.7%）高于 `BiT-L`（约 85.5%），两者均大幅领先 `S4L`（约 73%）与 `VIVI-Ex-100%`（约 72%）。
+  - **`Specialized (4 tasks)` 专业影像子组**（医学与卫星影像）：`ViT-H/14`（约 87.0%）与 `BiT-L`（约 86.8%）几乎并驾齐驱，均明显高于 `VIVI-Ex-100%`（约 83.4%）与 `S4L`（约 82.9%）。
+  - **`Structured (8 tasks)` 结构化几何理解子组**（如定位、计数、距离估计）：`ViT-H/14`（约 65.0%）取得四个子组中对 `BiT-L`（约 62.7%）最突出的相对领先，`VIVI-Ex-100%`（约 62.2%）紧随 `BiT-L`，而 `S4L` 落后明显（约 54.6%）。
+- **趋势、异常与正文对应**：正文精准概括为 `ViT-H/14` 在 Natural 和 Structured 上优于 `BiT-R152x4` 与其余基线、在 Specialized 上前两名相近。一个易被忽略的细节是：在 Natural 子组中 `S4L` 略高于 `VIVI-Ex-100%`，但在 Specialized 与 Structured 中 `VIVI-Ex-100%` 反超明显；此外，Structured 组中几何定位类任务往往被认为高度依赖 CNN 的空间偏置，ViT 在该组反获最大优势，说明大规模预训练后的全局自注意力能够有效支持几何关系推理（具体单任务分解留于 Appendix Table 9）。
+- **结论与边界**：Fig2 证明 `ViT-H/14` 的低样本迁移优势覆盖自然图像与结构化几何任务，并未因缺乏卷积结构而在几何类任务中崩塌；但四类对比模型使用了截然不同的预训练数据（JFT-300M、ImageNet+YouTube、ImageNet）与不同骨干容量，因此 Fig2 反映系统级对比结果，且未展示重复运行的方差范围。
 <a id="fig3"></a>
 #### Fig3:
-位置与目的：位于第 4.3 节，是验证全篇核心命题“大规模训练压倒归纳偏置”的决定性视觉证据。横轴依次列出三个体量呈数量级跃升的预训练数据集：`ImageNet`（1.3M）、`ImageNet-21k`（14M）、`JFT-300M`（303M）；纵轴是微调到 ImageNet 后的 Top-1 准确率（70%–90%，统一 384 分辨率，详见附录 Table 5）。灰色阴影带代表不同规模 `BiT` ResNet 模型张成的性能区间（底边对应较小 ResNet，顶边对应最大 ResNet），彩色圆点表示 5 个 ViT 变体（圆点大小与颜色区分模型容量：`ViT-B/32`、`ViT-B/16`、`ViT-L/32`、`ViT-L/16`、`ViT-H/14`）。
-横跨三个数据集可以看到一次戏剧性的“双反转”：
-- 第一反转（ViT vs CNN 跨带反超）：在最小的 `ImageNet` 上预训练时，即便调优了权重衰减、dropout 和标签平滑三项正则，所有 ViT 变体都落于 BiT 阴影带中下端甚至下方（例如 ViT-B/16 77.91%、ViT-B/32 73.38%，而 BiT 顶边超过 81%）；在 `ImageNet-21k` 上，大号 ViT（L/16 85.15%、H/14 85.13%）追平并触及 BiT 阴影带上沿；到了 `JFT-300M`，`ViT-H/14`（88.04%）直接跃出 BiT 阴影带上沿（约 87.5%），实现全面反超。
-- 第二反转（大 ViT vs 小 ViT 内部反超）：在 `ImageNet` 上，大容量模型反而更差——`ViT-L/16`（76.53%）输给 `ViT-B/16`（77.91%），`ViT-L/32`（71.16%）输给 `ViT-B/32`（73.38%），典型表现为数据不足导致大容量过拟合；到 `ImageNet-21k`，L/16 与 H/14 基本打平并甩开 Base；到 `JFT-300M`，容量越大的模型稳稳排在越上面（H/14 > L/16 > L/32 $\approx$ B/16 > B/32），充分释放大模型红利。
-阅读细节：在 `ImageNet` 预训练列里，模型依然在 ImageNet 上做了一次 384 更高分辨率微调（原文脚注 2），所以性能受益于分辨率提升，但仍明显弱于同数据集上的 BiT。
+- **位置与目的**：位于 Section 4.3（Pre-training Data Requirements），原题名为 *Transfer to ImageNet*，用于直接回答全篇最核心的质疑：归纳偏置远弱于 ResNet 的 ViT，究竟需要多大规模的预训练数据才能反超 CNN，以及不同大小 ViT 模型间何时出现规模反转。
+- **读法**：横轴为离散的三档递增预训练数据集——`ImageNet`（1.3M）、`ImageNet-21k`（14M）、`JFT-300M`（303M）；纵轴为微调至 ImageNet 后的 `ImageNet Top1 Accuracy [%]`（范围 70–90%）。灰色阴影带由上下两条带灰方块的折线界定，表示不同尺寸 `BiT` ResNet 模型所覆盖的性能区间；彩色圆点对应 5 个 ViT 变体，圆点半径随模型容量与序列粒度增大而变大，依次为小蓝点 `ViT-B/32`、粉点 `ViT-B/16`、绿点 `ViT-L/32`、大天蓝点 `ViT-L/16` 和最大橙点 `ViT-H/14`。预训练于小数据集时作者对权重衰减、Dropout 和标签平滑三项基础正则超参进行了调优；正文脚注 2 说明 ImageNet 预训练模型也在 ImageNet 上再次高分辨率微调（384 分辨率，不含 Table 2 的 512/518 与 Polyak 平均）。
+- **逐档展开与交叉验证**：
+  - **`ImageNet`（1.3M）档**：`BiT` 阴影带位于约 76.8%–81.3%。所有 ViT 均低于 BiT 上界，且出现明显“大模型反倒更差”现象：`ViT-B/16`（77.91%，落于 BiT 区间偏下部）高于 `ViT-L/16`（76.53%），`ViT-B/32`（73.38%）高于 `ViT-L/32`（71.16%）；`ViT-H/14` 在此档未绘制（Appendix Table 5 亦记为缺失 `-`）。
+  - **`ImageNet-21k`（14M）档**：`BiT` 阴影带升至约 80.0%–85.2%。ViT 整体大幅跃升并追平 BiT 上界：`ViT-L/16`（85.15%）与 `ViT-B/16`（83.97%）反超至区间最上部，`ViT-B/32`（81.28%）与 `ViT-L/32`（80.99%）也已位于阴影带内部（此时 Base 与 Large 性能大体持平；Appendix Table 5 中 `ViT-H/14` 为 85.13%，图中与大号天蓝点 `ViT-L/16` 高度重合或未显露）。
+  - **`JFT-300M`（303M）档**：`BiT` 阴影带上下界约为 79.0%–87.9%。更大 ViT 模型的规模红利全面释放：`ViT-H/14`（88.04%）跃居 BiT 阴影带上界之上，`ViT-L/16`（87.12%）紧贴 BiT 上界，且 `ViT-L/32`（84.37%）反超 `ViT-B/16`（84.15%），完全扭转了小数据时的强弱排序。
+- **关键异常与正文对应**：视觉与 Appendix Table 5 交叉核对暴露出两项正文未强调的细微现象：其一，最小容量粗切块的 `ViT-B/32` 从 ImageNet-21k（81.28%）切换至 JFT-300M（80.73%）时精度反降约 0.55 个百分点（BiT 下界同样略降），同时 `ViT-B/16` 仅微升 0.18 个百分点——这说明当数据域从 ImageNet 超集（ImageNet-21k）转为跨分布的 JFT-300M 时，小容量模型既受限于表达容量，又受限于 JFT 上更短的训练轮数（7 epochs vs 90 epochs），只有 Large/Huge 模型才显著吃下 300M 数据红利；其二，块尺寸从 32 缩小到 16 在三档数据上都带来约 3–5 个百分点的稳定收益。
+- **结论与边界**：Fig3 实证确立了“14M 是 ViT 追平同级 ResNet 的门槛，300M 才充分释放 Large/Huge 扩容收益”的核心规律；但因三个数据集在类别体系、图像域分布和正则化超参上同时变化，单凭 Fig3 尚无法完全剥离正则化与数据分布混杂因素，需要紧接着看控制同一数据分布与同一超参的 [Fig4 精读](#fig4)。
 <a id="fig4"></a>
 #### Fig4:
-位置与目的：位于第 4.3 节，弥补 Fig3 的一个变量漏洞——Fig3 换数据集时既换了分布也调了正则强度，Fig4 则改用同一数据集 JFT-300M 的随机子集（9M、30M、90M、300M，对数横轴刻度标为 `10 M, 30 M, 100 M, 300 M`），对所有子集固定完全相同的超参数、不加额外正则（仅用早停取最优验证点），评测冻结特征下的 ImageNet 线性 5-shot Top-1 准确率（纵轴 30%–75%），纯净检验架构本身的样本效率与扩展潜力。
-图中对比 6 条曲线：2 条灰色方块实线为 CNN（`ResNet50x1 (BiT)`、`ResNet152x2 (BiT)`），4 条彩色圆点实线为 ViT（`ViT-L/16`、`ViT-L/32`、`ViT-B/32` 以及把全部隐藏维度减半的极小模型 `ViT-b/32`）。
-读出两组堪称教科书级的“交叉剪刀差”：
-- 中等算力档对比（`ViT-B/32` 蓝线 vs `ResNet50x1` 浅灰线，前者速度略快于后者）：在 9M 子集上，ViT-B/32（约 38%）远落后于 ResNet50x1（约 48%）；30M 时迅速迫近并小幅反超；到 90M 与 300M，ResNet50x1 早早进入平台期（停在约 52%），ViT-B/32 则继续爬升并稳定超出（约 55%）。
-- 大算力档对比（`ViT-L/16` 浅蓝线 vs `ResNet152x2` 深灰线）：在 9M 子集上，ResNet152x2（约 53%）大幅领先 ViT-L/16（约 42%）；30M 时差距缩小（约 67% 对 58%）；到 90M–300M 时，ResNet152x2 明显放缓趋平（约 69%–69.5%），而 ViT-L/16 陡峭上扬实现反超（突破 71%）。
-- 容量瓶颈对照：`ViT-b/32`（黄线）因隐维度减半、容量过小，数据再多也卡在 42% 左右动弹不得，说明大数据的红利必须配合足够大的模型容量才能兑现。
-核心结论：在严格排除数据分布差异与额外正则干扰后，卷积归纳偏置在千万级以下子集优势明显，但一旦跨过约 90M–100M 样本门槛，CNN 更早撞到天花板，纯 ViT 直接从数据学到的表示反而更具后劲。
+- **位置与目的**：位于 Section 4.3 右上方，原题名为 *Linear few-shot evaluation on ImageNet versus pre-training size*，旨在严格控制数据分布与训练超参（不在小子集上增加额外正则化），通过同一 JFT 数据集的随机子采样直接探测 ViT 与 ResNet 的内在样本效率与过拟合差异。
+- **读法**：横轴为对数坐标的 `Number of JFT pre-training samples`，刻度标示 `10 M`、`30 M`、`100 M`、`300 M`（正文精确指出四个采样点为随机子集 `9M`、`30M`、`90M` 与全量 `300M`，故左起第 1、3 个点略偏于 `10 M`、`100 M` 刻度左侧）；纵轴为 `Linear 5-shot ImageNet Top1 [%]`（范围约 28–74%，通过冻结表示上的闭式正则化最小二乘回归计算，采用验证集早停）。6 条折线包括 2 条灰方块 BiT ResNet 基线（浅灰 `ResNet50x1 (BiT)`、深灰 `ResNet152x2 (BiT)`）和 4 条彩圆 ViT 曲线（天蓝 `ViT-L/16`、绿 `ViT-L/32`、深蓝 `ViT-B/32`、橄榄黄 `ViT-b/32`，图注定义 `ViT-b` 为将 `ViT-B` 所有隐藏维度减半的缩小版）。
+- **逐组展开与交汇点**：
+  - **高算力组对照（`ViT-L/16` vs `ResNet152x2 (BiT)`）**：在 9M 子集上，`ResNet152x2`（约 52.8%）大幅领先 `ViT-L/16`（约 42.0%，甚至低于小得多的 `ResNet50x1` 的 47.9%）；升至 30M 时 `ResNet152x2` 跳升至约 66.8% 后即趋于平缓（90M 约 69.0%、300M 约 69.4%）；而 `ViT-L/16` 持续陡峭爬升（30M 约 57.8%），在 **90M 处实现反超**（约 70.1% vs 69.0%）并在 300M 达约 71.5%，且曲线斜率仍略高于 ResNet。
+  - **中等算力组对照（`ViT-B/32`、`ViT-L/32` vs `ResNet50x1 (BiT)`）**：`ResNet50x1` 在 9M 起步约 47.9% 随后迅速进入平台期（30M 约 50.7%、90M 约 51.8%、300M 约 52.0%）；速度略快于 ResNet50 的 `ViT-B/32` 在 9M 严重落后（约 38.0%），但到 **30M 时即已反超 `ResNet50x1`**（约 52.8% vs 50.7%），并在 90M/300M 稳居约 54.8%/55.3%。`ViT-L/32` 在 9M 垫底（约 36.1%，过拟合最重），但在 30M 反超 `ResNet50x1` 与 `ViT-B/32`（约 53.7%），到 300M 攀升至约 65.4%。
+  - **极小容量对照（`ViT-b/32`）**：在 9M 起步约 37.0%，此后随数据扩大 33 倍至 300M 仅缓升至约 42.0%，全程远低于 `ResNet50x1`。
+- **趋势、异常与正文核对**：图中有两项突出洞察：第一，模型容量越大、ViT 在 9M 处的过拟合越明显，但在 30M→300M 区间斜率越陡；反之 `ViT-b/32` 证明并非只要数据够大任意 ViT 都能反超 CNN——当隐藏维度过小时模型容量本身构成硬瓶颈。第二，细核正文表述可见小幅保守：正文举例称 `ViT-B/32` 在 9M 远差于 `ResNet50`、在 `90M+` 更好，而从曲线实测位置看，`ViT-B/32` 早在 30M 子集上就已超过 `ResNet50x1` 约 2 个百分点。
+- **结论与边界**：Fig4 在剥离正则化调优与数据域变化后，直接证实卷积归纳偏置在小数据区（≤30M）显著抑制过拟合、但在大数据区（≥90M）导致 ResNet 更早遭遇平台期；局限在于纵轴为 5-shot 线性探测精度而非端到端全量微调精度，且未画出多次采样的误差带。
 <a id="fig5"></a>
 #### Fig5:
-位置与目的：位于第 4.4 节，在 JFT-300M 这一“数据不再卡脖子”的受控环境里，统一用 Adam 预训练 18 个模型（7 个 ResNet、6 个 ViT、5 个 Hybrid，具体数据见附录 Table 6），以对数横轴 `Total pre-training compute [exaFLOPs]`（$10^{18}$ 次浮点运算，覆盖约 $50$ 到 $4262$ exaFLOPs）为标尺，比较三大架构家族的迁移精度与计算效率。左子图为 5 个下游数据集的平均迁移准确率 `Average-5`（ImageNet、CIFAR-10、CIFAR-100、Pets、Flowers，纵轴约 88%–96.5%），右子图为单独 `ImageNet` 准确率（纵轴 75%–90%）；蓝色圆点代表 `Transformer (ViT)`，灰色方块代表 `ResNet (BiT)`，橙色加号代表 `Hybrid`。
-从散点包络线一眼读出三大规律：
-- 第一，ViT 全面支配 ResNet 的精度—算力前沿：无论左图还是右图，蓝色 ViT 点集整体位于灰色 ResNet 点集的左上方（相同算力精度更高，相同精度算力更省）。在 Average-5 上达到同等迁移精度，ViT 大约只需 ResNet 的 $1/2$ 到 $1/4$ 预训练算力（例如 224 exaFLOPs 的 ViT-B/16 与 563 exaFLOPs 的 ResNet152x2 在多项任务上已十分接近；783 exaFLOPs 的 ViT-L/16 在 ImageNet 达 86.30%，超过 1126 exaFLOPs 的 ResNet152x2 的 85.56%）。
-- 第二，Hybrid 的优势只存在于小预算区间，在大规模下消失：在较低算力（约 $10^2$–$3\times 10^2$ exaFLOPs）时，橙色 Hybrid 加号清晰高出蓝色 ViT 圆点（例如 106 exaFLOPs 的 R50x1+ViT-B/32 拿到 ImageNet 84.90%，甚至超过 224 exaFLOPs 的纯 ViT-B/16 的 84.15%）；可一旦算力跨过 $10^3$ exaFLOPs，14 epoch 的 `ViT-L/16`（1567 exaFLOPs, ImageNet 87.12%）与 `R50x1+ViT-L/16`（1668 exaFLOPs, ImageNet 87.12%）几乎重合，说明模型足够大时，前置卷积层提取局部特征的加成被纯 Transformer 自身完全消化掉了。
-- 第三，未见饱和迹象：最右侧 `ViT-H/14`（4262 exaFLOPs, ImageNet 88.08%）的上升斜率依然健挺，为后续继续放大 ViT 提供了直接动力。
+- **位置与目的**：位于 Section 4.3–4.4 之间（正文讨论于 Section 4.4 Scaling Study），原题名为 *Performance versus pre-training compute for different architectures: Vision Transformers, ResNets, and hybrids*，用于在排除数据量瓶颈（全在 JFT-300M 上预训练）和训练方案差异的前提下，建立三种架构族的严格“性能-预训练算力”帕累托前沿对照。
+- **读法与模型清单**：左右两幅并排散点图共享对数横轴 `Total pre-training compute [exaFLOPs]`（刻度 $10^2$、$10^3$，覆盖约 50 至 4262 exaFLOPs），纵轴为微调迁移准确率 `Transfer accuracy [%]`（左图 `Average-5` 为 ImageNet、CIFAR-10、CIFAR-100、Pets、Flowers 五数据集均值，范围约 88–97%；右图 `ImageNet` 为单基准 Top-1 准确率，范围 75–90%）。三类标记共绘出 18 个控制变量模型（精确数值对应 Appendix Table 6）：
+  - **蓝色圆点 `Transformer (ViT)`（6 个点）**：7 轮预训练的 `ViT-B/32`（55 eF）、`ViT-L/32`（196 eF）、`ViT-B/16`（224 eF）、`ViT-L/16`（783 eF），以及 14 轮预训练的 `ViT-L/16`（1567 eF）与 `ViT-H/14`（4262 eF）。
+  - **灰色方块 `ResNet (BiT)`（7 个点）**：7 轮预训练的 `R50x1`（50 eF）、`R101x1`（96 eF）、`R152x1`（141 eF）、`R50x2`（199 eF）、`R152x2`（563 eF），以及 14 轮预训练的 `R152x2`（1126 eF）与 `R200x3`（3306 eF）。
+  - **橙色十字 `Hybrid`（5 个点）**：7 轮预训练的 `R50+ViT-B/32`（106 eF）、`R50+ViT-L/32`（246 eF）、`R50+ViT-B/16`（274 eF）、`R50+ViT-L/16`（859 eF），以及 14 轮预训练的 `R50+ViT-L/16`（1668 eF）；此处名称末尾数字代表 ResNet50 骨干的总下采样倍率而非原始图像块边长。
+- **双面板逐项展开**：
+  - **左面板（`Average-5` 五基准均值）**：全算力区间内，蓝点（ViT）与橙十字（Hybrid）整体悬浮在灰方块（ResNet）上方。在同等五基准均值下，ViT 所需算力约为 ResNet 的 $1/2$ 至 $1/4$（例如 783 eF 的 `ViT-L/16` 已达约 95.1%，而 `ResNet200x3` 需耗费 3306 eF 才达到同等约 95.1%，差距逾 $4\times$）。在小算力区（100–300 eF），橙色 Hybrid 明显高于同算力纯 ViT（如 106 eF 的 `R50+ViT-B/32` 达 94.27%，超过 224 eF 的 `ViT-B/16` 的 94.08%）；但到 800–1700 eF，橙十字与蓝圆几乎重合（1567 eF 的 `ViT-L/16` 甚至微幅反超 1668 eF 的 `R50+ViT-L/16`）。
+  - **右面板（`ImageNet` 单基准）**：整体层级与左图一致，ViT 与 Hybrid 全面压制 ResNet，但高端算力下的倍数差距略收窄至约 $2\times$（如 1567 eF 的 `ViT-L/16` 14 轮达 87.12%，3306 eF 的 `R200x3` 达 87.22%）。小算力区 Hybrid 同样领先纯 ViT（106 eF 达 84.90% vs 224 eF 达 84.15%），而到 1600 eF 左右两者完全汇合（均达 87.12%）。
+- **细微异常与正文对应**：第一，在纯 ViT 内部约 200 eF 处，196 eF 的 `ViT-L/32` 在两张子图上均略胜算力更高的 224 eF 的 `ViT-B/16`（ImageNet 84.37% vs 84.15%），印证单纯缩小块尺寸并非总优于加深模型；第二，在最高算力点 `ViT-H/14`（4262 eF）处并未配备对应的 `Hybrid` 模型，故“大模型下 Hybrid 与纯 ViT 差距完全消失”的实证范围严格止于约 1668 eF；第三，ViT 在 4262 eF 内仍呈对数近似线性上升，未见明显折返饱和。
+- **结论与边界**：Fig5 是全篇支撑“ViT 在性能-算力权衡上全面占优且尚未饱和”的最强控制变量证据，同时揭示了“卷积前端仅在中小算力预算下有增益、在大算力下被纯注意力追平”这一反直觉发现。证据边界在于：全部点均以 JFT-300M 预训练为前提，且理论 exaFLOPs 不等价于所有硬件上的真实墙钟吞吐量（TPUv3 实际速度与显存上限需另参考 Appendix D.5）。
 <a id="fig6"></a>
 #### Fig6:
-位置与目的：位于第 4.5 节，通过 Attention Rollout（Abnar & Zuidema, 2020；详见附录 D.8——原图注误写成 D.7）可视化 `ViT-L/16` 最终输出分类 token 对输入图像空间各区域的累计注意力分布。图分两列（左 `Input` 原图，右 `Attention` 叠暗掩码的注意力图），共三行代表样例：
-- 第一行（草地上的毛绒小狗）：注意力精准照亮了整只小狗的头部与身躯轮廓，大片绿色草坪被暗化抑制；
-- 第二行（云层中飞行的喷气客机）：注意力紧紧聚焦在机身、机翼与尾翼上，厚重云团背景基本变暗；
-- 第三行（枝叶/树皮背景上的斑纹爬行/节肢类小动物，原文未标具体类别名）：注意力主要点亮了该动物的头部与身体主体，周围亮黄色背景被大幅压暗（局部相近前景区域仍有少量泛光）。
-意义与解读边界：这组样例直观展示了 ViT 在没有硬编码卷积层级池化的前提下，依然能把最终分类决策的注意力汇聚到与类别语义高度相关的前景物体上。具体做法是对各层多头注意力取均值后连乘各层矩阵，以追踪跨层信息混合路径；更大规模的 128 张随机抽样样例见附录 Fig14。
+- **位置与目的**：位于 Section 4.5（Inspecting Vision Transformer）右侧栏嵌入图，原题名为 *Representative examples of attention from the output token to the input space*，用于直观检验训练完成的 ViT 在分类决策时，最终 `[class]` 输出词元是否将注意力汇聚于图像中与类别语义相关的前景物体区域。
+- **读法与计算口径**：共 3 行 × 2 列图像网格，左列为原始 `Input` 图像，右列为叠加了注意力掩膜的 `Attention` 图像（亮区表示从输出词元回溯到该空间位置的注意力权重较高，暗区表示权重较低）。根据 Appendix D.8 说明，该图基于 `ViT-L/16` 模型采用 **Attention Rollout**（Abnar & Zuidema, 2020）计算：先在每层内对所有注意力头的权重矩阵取平均，再逐层递归相乘以追踪信息跨层混合后从最终输出词元到输入图像空间的传播权重。
+- **三组代表样本逐项展开**：
+  - **第 1 行（草地上的棕色长毛犬）**：输入图含大片亮绿草地、蓝天与牵引绳；右侧注意力图几乎把草地与天空背景压暗，高亮区精准覆盖犬的头部与身躯。
+  - **第 2 行（云层背景中的客机）**：输入图背景为高对比度白色积云与蓝天；右侧注意力图将大片白云压黑，高亮区紧贴客机机身、机翼与尾翼轮廓。
+  - **第 3 行（黄叶与岩石间的斑纹蛇）**：输入图包含色泽醒目的大块黄叶与复杂纹理岩石；右侧注意力图将前景右侧灰石与上方背景压暗，重点保留蛇身盘绕区（蛇身下方紧邻黄叶边缘处也残留部分亮度）。
+- **图文核对与误引发现**：核查原文发现一处明确的交叉引用笔误——Fig6 图注写着 `See Appendix D.7 for details`，但原文 Appendix D.7 实际讲述的是 `Attention Distance`（对应 Fig7 右图），真正说明 Fig6 所用 Attention Rollout 计算细节的章节是 **Appendix D.8（Attention Maps）**。
+- **结论与边界**：Fig6 为“ViT 全局自注意力能够自动聚焦于分类相关前景语义区域”提供了直观视觉佐证，但解释强度有两重明确边界：其一，正文仅挑选了 3 张“代表性样本”（随机抽样的 128 张样本另置于 Appendix Fig 14，不能以 3 张精选图推断全集零误聚焦）；其二，Attention Rollout 对所有头取平均且忽略了值向量 $\mathbf{v}$ 的范数、残差比例与非线性 MLP 变换，因此仅刻画注意力权重的空间相关性，不构成严格因果归因。
 <a id="fig7"></a>
 #### Fig7:
-位置与目的：位于第 4.5 节，是全篇剖析 ViT“黑盒内部到底学到了什么”的三联核心诊断图，直接回应了“缺少视觉归纳偏置的模型凭什么能看懂图”的深层疑问。三个子图从输入层一路解剖到深层注意力：
-- 左图 `RGB embedding filters (first 28 principal components)`：展示 `ViT-L/32` 第一层共享线性投影矩阵 $\mathbf{E}$ 学到的 RGB 滤波器的前 28 个主成分（排列成 $4\times 7$ 个彩色小方格）。肉眼可见清晰的斜向条纹、棋盘高频纹理、红绿/蓝黄颜色拮抗斑点，像极了传统 CNN 第一层卷积核和 Gabor 基函数——说明单靠线性投影加反向传播，ViT 自发学会了表达图块内部精细纹理与色彩的低维基。
-- 中图 `Position embedding similarity`：展示 `ViT-L/32` 在 $7\times 7$ 图块网格（$224/32=7$）上学到的一维位置编码 $\mathbf{E}_{pos}$ 的两两余弦相似度。大图是一个 $7\times 7$ 阵列（横轴 `Input patch column` 1–7，纵轴 `Input patch row` 1–7），其中位于指定行与列的每一个小方块本身又是一张 $7\times 7$ 热力图，标示该图块与全图所有图块位置编码的余弦相似度（右侧色条从深紫 $-1$ 到亮黄 $+1$）。震撼之处在于：<font color="#ff0000">初始化时毫无二维概念的一维向量表，训练后自动恢复出了完整的二维几何拓扑</font>——每个小方块里最亮黄的中心恰好落在自身所在行列位置且向四周柔和衰减（学会了空间距离），同时浮现出清晰的“十字亮带”（同一行或同一列的图块相似度普遍更高）。这也直接解释了为何附录 D.4 中手工设计二维位置编码毫无额外收益。
-- 右图 `Mean attention distance (pixels)`：把 `ViT-L/16` 在 224 像素图像上的“平均注意力距离”（按注意力权重加权的像素空间距离，类比 CNN 感受野大小，纵轴 0–120 像素）按网络深度（横轴 `Network depth (layer)`，0 到 23 共 24 层）和注意力头（每层 16 个彩色圆点代表 16 个头）绘出散点。呈现两个惊艳机制：第一，在最底层的第 0–4 层，16 个头就自发完成了“分工”——部分头的平均距离极短（约 15–25 像素，等价于早期小核卷积专攻局部纹理），另一些头的平均距离一上来就冲到 100–120 像素（从第 1 层起就直接做全图全局整合，这是浅层 CNN 绝对做不到的）；第二，随着层数加深，局部头逐渐放大视野，从大约第 10 层往后的后半段网络里，几乎全部注意力头都收敛到 100–120 像素的全局尺度。需附带核对一处原文笔误：正文第 4.5 节称混合模型浅层局部头更少“见 Fig7 右图”，实际上 Fig7 右图只画了纯 `ViT-L/16`，与 `R50x1+ViT-L/16` 的并排对比图实际放在附录 D.7 的 Fig11。
-## 8.Experiments
-对应原文 Section 4。以下对正文全部实验小节（4.1–4.6）及四个完整附录（Appendix A–D）进行结构化速读，把每一块的实验目的、关键设定、核心结论与边界条件拎清；正文已精读的图表直接通过锚点链接关联。
-
-## 9.Setup
-对应原文 Section 4.1，交代整套实验的评测骨架：
-- 预训练与下游数据集：预训练横跨三个量级——`ImageNet`（ILSVRC-2012，1k 类，1.3M 图）、`ImageNet-21k`（21k 类，14M 图）和内部 `JFT`（18k 类，303M 高清图），按 BiT 协议针对所有下游测试集做了去重以防数据泄漏。下游评测涵盖 ImageNet 原标签与去噪后的 ImageNet-ReaL、CIFAR-10/100、Oxford-IIIT Pets、Oxford Flowers-102，以及 19 任务低样本基准 VTAB（每任务仅 1,000 张训练图，分为 Natural、Specialized、Structured 三大组）。
-- 对比模型家族：ViT 三档标准配置见 [Table1 精读](#table1)；CNN 基线采用 BiT 版 ResNet（将 BatchNorm 替换为 GroupNorm 并采用标准化卷积，显著增强迁移能力）；Hybrid 混合模型把 ResNet50 中间特征图按 $1\times 1$ 图块送入 ViT，通过取标准 stage 4 输出或把 stage 4 层并入 stage 3 扩展后取输出，构造 $1\times$ 与 $4\times$ 两种序列长度。
-- 训练与微调：所有模型（含 ResNet）预训练统一用 Adam（$\beta_1=0.9, \beta_2=0.999$，batch size 4096，高权重衰减 0.1，线性学习率 warmup 与衰减，细节见附录 B.1）；微调统一用带动量的 SGD、batch size 512（细节见附录 B.1.1）。Table 2 中的 ImageNet 冲刺成绩采用了更高微调分辨率（ViT-L/16 用 512，ViT-H/14 用 518）与系数 0.9999 的 Polyak 权重平均。
-- 两类评测指标：主报告全量微调准确率（fine-tuning accuracy）；在需要快速横向扫描的大规模对比中，改用线性少样本准确率（few-shot accuracy）——冻结特征，求解将少量训练样本映射到 $\{-1, 1\}^K$ 目标向量的正则化最小二乘回归，可直接拿到闭式精确解，计算极快。
-
-## 10.Comparison to State of the Art
-对应原文 Section 4.2。将最大两款模型 `ViT-H/14` 和 `ViT-L/16` 与当时两大巅峰 CNN——监督大迁移 `BiT-L (ResNet152x4)` 和半监督 `Noisy Student (EfficientNet-L2)`——放在同一张成绩单上（[Table2 精读](#table2)），并在 TPUv3 硬件上统计预训练消耗的 `TPUv3-core-days`（核心数 $\times$ 训练天数，每芯片 2 核）。
-核心发现：JFT-300M 预训练的 `ViT-L/16` 用不到十五分之一的预训练计算量击败或追平 `BiT-L`；更大容量的 `ViT-H/14` 进一步在 ImageNet（88.55%）、CIFAR-100（94.55%）和 VTAB（77.63%）上拉开差距，总预训练成本（2.5k core-days）仍只有 BiT-L 的四分之一、Noisy Student 的五分之一。公开数据集 ImageNet-21k 预训练的 `ViT-L/16` 只需 8 核标准云 TPUv3 跑约 30 天即可训完，同样在多项基准上保持高水准。VTAB 分组拆解（[Fig2 精读](#fig2)）显示 `ViT-H/14` 在 Natural 与 Structured 组双双胜出，Specialized 组与 BiT-L 持平。作者同时指出跨论文的预训练耗时还受训练日程、优化器和正则参数影响，更严格的同条件算力对比转入第 4.4 节。
-
-## 11.Pre-training Data Requirements
-对应原文 Section 4.3。设计两组互补实验，回答“缺少卷积先验的 ViT 到底有多吃数据”：
-1. 跨数据集量级扫描（[Fig3 精读](#fig3)）：在 ImageNet、ImageNet-21k、JFT-300M 上逐级放大数据，并在小数据集上精细调优权重衰减、dropout 和标签平滑三项正则。结果清楚呈现双重反转：ImageNet 上大 ViT 过拟合弱于小 ViT，且全线弱于 BiT；ImageNet-21k 上追平 BiT 顶部；JFT-300M 上大模型全面反超小模型和 BiT。
-2. 同源子集受控扫描（[Fig4 精读](#fig4)）：从 JFT-300M 随机抽取 9M、30M、90M 子集与全量 300M，全程锁定相同超参数、不加额外正则，配合早停测 ImageNet 线性 5-shot 准确率。同算力档的 `ViT-B/32` vs `ResNet50x1` 与 `ViT-L/16` vs `ResNet152x2` 双双走出剪刀差：在 9M 小子集上 CNN 凭归纳偏置大幅领先，但在 90M 以上 ResNet 率先趋于饱和，ViT 顺势反超。结合 VTAB 低样本迁移表现，作者认为大规模预训练后的 ViT 在极少样本下游迁移中颇具潜力。
-
-## 12.Scaling Study
-对应原文 Section 4.4。在数据充裕的 JFT-300M 上控制全部训练条件一致，系统评测 18 个模型（7 个 ResNet：R50x1/R50x2/R101x1/R152x1/R152x2 训 7 epoch 外加 R152x2/R200x3 训 14 epoch；6 个 ViT：B/32、B/16、L/32、L/16 训 7 epoch 外加 L/16、H/14 训 14 epoch；5 个 Hybrid：R50+ViT-B/32、B/16、L/32、L/16 训 7 epoch 外加 L/16 训 14 epoch，注意混合模型后缀数字指 ResNet 总下采样倍数而非图块边长）的性能与预训练总计算量关系（[Fig5 精读](#fig5)，完整数值见附录 Table 6）。
-三大结论：第一，在 5 任务均值上达到同等精度，ViT 比 ResNet 节省约 2–4 倍预训练算力；第二，混合架构只在小计算预算时略胜纯 ViT，预算扩大后差距完全消失，打破了“局部卷积前端总能帮上忙”的直觉；第三，在实测规模上限内 ViT 尚未饱和。
-
-## 13.Inspecting Vision Transformer
-对应原文 Section 4.5。从输入投影、位置编码、层级注意力距离和输出注意力热图四个切面拆开 ViT 内部机制：
-- 线性嵌入基（[Fig7 精读](#fig7) 左）：$\mathbf{E}$ 的前 28 个主成分自发形成类 Gabor 边缘与色彩基函数，捕捉图块内精细局部结构。
-- 位置拓扑涌现（[Fig7 精读](#fig7) 中）：一维位置编码 $\mathbf{E}_{pos}$ 自动学出二维像素邻近度与行列相关性（更大网格下有时还涌现出正弦周期条纹，见附录 Fig10），直接解释了手工二维编码为何不增分。
-- 浅层分工与全局整合（[Fig7 精读](#fig7) 右与附录 Fig11）：通过类似 CNN 感受野的“平均注意力距离”统计发现，纯 ViT 最底层就同时演化出极短距离的局部头（功能类似早期卷积层）和横跨全图的全局头，而中后层几乎所有头都转向全局整合；加入 ResNet 前端的混合模型在浅层则明显少了高度局部化的头，侧面印证纯 ViT 的浅层局部头正是在干早期卷积的活。
-- 语义区域聚焦（[Fig6 精读](#fig6) 与附录 Fig14）：用 Attention Rollout 追溯输出 token 对输入像素的贡献，可见模型稳健聚焦于分类相关的前景主体。
-
-## 14.Self-Supervision
-对应原文 Section 4.6。为了探索 NLP 里 BERT 式自监督能否复制到视觉，作者对 `ViT-B/16` 做了掩码图块预测（masked patch prediction）的初步试验（详细设计见附录 B.1.2）。结果在 ImageNet 上达到 79.9% 准确率——比从零监督训练大幅提高 2 个百分点，验证了自监督方向的可行性，但仍落后大规模监督预训练约 4 个百分点。作者将对比学习等更强自监督预训练留作后续工作。
-
-## 15.Multihead Self-Attention
-对应原文 Appendix A。补充写出了正文公式（2）中 $\mathrm{MSA}$ 算子的标准矩阵定义（公式 5 至 8）。对输入序列 $\mathbf{z} \in \mathbb{R}^{N \times D}$（这里 $N$ 泛指进入注意力层的序列长度；在 ViT 中实际传入含 $\mathbf{x}_{\mathrm{class}}$ 的 $N+1$ 个向量），单头 qkv 自注意力（SA）分三步计算：
-$$
-[\mathbf{q}, \mathbf{k}, \mathbf{v}] = \mathbf{z} \mathbf{U}_{qkv}, \qquad \mathbf{U}_{qkv} \in \mathbb{R}^{D \times 3 D_h},
-$$
-$$
-A = \mathrm{softmax}\!\left(\mathbf{q}\mathbf{k}^\top / \sqrt{D_h}\right), \qquad A \in \mathbb{R}^{N \times N},
-$$
-$$
-\mathrm{SA}(\mathbf{z}) = A\mathbf{v}.
-$$
-直觉与维度推导十分清晰：先用拼接权重矩阵 $\mathbf{U}_{qkv}$ 一次矩阵乘法同时算出查询 $\mathbf{q}$、键 $\mathbf{k}$、值 $\mathbf{v}$（各自形状 $N \times D_h$）；再算所有位置对 $(\mathbf{q}^i, \mathbf{k}^j)$ 的点积相似度 $\mathbf{q}\mathbf{k}^\top$，除以 $\sqrt{D_h}$ 防止高维点积方差过大把 softmax 推入梯度饱和区，逐行做 $\mathrm{softmax}$ 得到注意力权重矩阵 $A$（元素 $A_{ij}$ 代表第 $i$ 个位置对第 $j$ 个位置的关注比例）；最后按 $A$ 对值向量 $\mathbf{v}$ 加权求和得到输出 $A\mathbf{v} \in \mathbb{R}^{N \times D_h}$。
-多头自注意力（MSA）并行运行 $k$ 个独立的 SA“头”，沿特征维拼接后经线性矩阵 $\mathbf{U}_{msa}$ 融合回 $D$ 维（公式 8，原文在右侧括号内排版为普通斜体 $z$，数学对象与左侧 $\mathbf{z}$ 相同）：
-$$
-\mathrm{MSA}(\mathbf{z}) = [\mathrm{SA}_1(\mathbf{z}); \, \mathrm{SA}_2(\mathbf{z}); \, \cdots; \, \mathrm{SA}_k(\mathbf{z})] \mathbf{U}_{msa}, \qquad \mathbf{U}_{msa} \in \mathbb{R}^{k \cdot D_h \times D}.
-$$
-通常令单头维度 $D_h = D/k$，这样无论拆成多少个头，拼接后的维度 $k \cdot D_h = D$、总参数量与计算量都保持恒定，又能让不同头在同一层同时关注不同距离和语义特征（正如 Fig7 右图所见）。
-
-## 16.Experiment Details
-对应原文 Appendix B，完整公开了预训练、微调与自监督的超参数配方：
-- B.1 Training（附 Table 3）：所有预训练模型统一用分辨率 224、batch size 4096、10k 步线性学习率 warmup。正则策略随数据集体量明显梯度加码：JFT-300M 训 7 或 14 epoch，线性衰减，weight decay 0.1，dropout 0.0；ImageNet-21k 训 30 或 90 epoch，weight decay 0.03，dropout 0.1；最小的 ImageNet 从零训 300 epoch，改用余弦衰减、强 weight decay 0.3、dropout 0.1 外加全局梯度裁剪（范数 1）。Dropout 施加在除 qkv 投影外的每个全连接层之后，以及图块加位置编码之后。Hybrid 模型沿用对应 ViT 的全部设定。
-- B.1.1 Fine-tuning（附 Table 4）：全部模型统一用 SGD（动量 0.9）、余弦学习率衰减、batch size 512、无 weight decay、全局梯度裁剪 1，默认分辨率 384。按数据集做小规模学习率网格搜索（用训练集划出的小开发集选优：Pets/Flowers 10%、CIFAR 2%、ImageNet 1%，定好后在全训练集重训；ImageNet 20k 步、CIFAR 10k 步、Pets/Flowers 500 步）。ResNet 额外加跑 0.06 学习率并与 BiT 原微调配置取优。VTAB 19 任务遵循 BiT 协议共用同一超参（学习率 0.01、2500 步），但全部统一到 384 高分辨率。
-- B.1.2 Self-Supervision：仿照 BERT 掩码语言建模，随机破坏 50% 的图块嵌入（80% 换成可学习 `[mask]` 嵌入，10% 换成其他随机图块嵌入，10% 保持原样），让对应输出预测被遮图块的 3-bit 平均颜色（512 类离散分类）。作者在 JFT 上训 1M 步（约 14 epoch，Adam，基础学习率 $2\times 10^{-4}$），对比了 3 种预测目标（单块 3-bit 均色、$4\times 4$ 降采样 16 个 3-bit 色、全图块 RGB 的 L2 回归）以及 15% 掩码率，最终发现 50% 掩码 + 3-bit 均色在 few-shot 上表现最佳；同时观察到 100k 步后收益递减，在 ImageNet 上自监督预训练也能拿到相近涨幅。
-
-## 17.Additional Results
-对应原文 Appendix C，提供正文两张核心曲线图背后的完整数值底表：
-- Table 5（对应正文 [Fig3 精读](#fig3)）：完整列出 `ViT-B/16`、`B/32`、`L/16`、`L/32`、`H/14` 在 ImageNet、ImageNet-21k、JFT-300M 上预训练后，统一在 384 分辨率（不加 512 分辨率和 Polyak 平均）微调到 6 个数据集的 Top-1 准确率。表格清晰展示了 ImageNet 预训练时 Base 反超 Large，而 JFT-300M 下 `ViT-H/14` 冲上 ImageNet 88.04%、CIFAR-100 94.55% 的完整梯度。
-- Table 6（对应正文 [Fig5 精读](#fig5)）：完整列出扩展研究全部 18 个配置（6 ViT + 7 ResNet + 5 Hybrid）的 epoch 数、6 个下游基准准确率以及精确的预训练算力（exaFLOPs，从 ResNet50x1 的 50 exaFLOPs 到 ViT-H/14 的 4262 exaFLOPs），为复现和绘制精度—算力曲线提供一手数字。
-
-## 18.Additional Analyses
-对应原文 Appendix D，一口气通过 10 个专项消融与分析小节（D.1–D.10）扫清了几乎所有审稿人关心的架构与工程疑问：
-1. D.1 SGD vs. Adam for ResNets（Table 7）：回应“用 Adam 训 ResNet 会不会压低了 CNN 基线”的公平性质疑。在 JFT 7-epoch 设定下对比 `ResNet50` 与 `ResNet152x2` 用 Adam 与 BiT 推荐 SGD 预训练的 5 任务迁移结果，Adam 在 5 任务均值上反倒略胜 SGD（R50: 89.33% 对 88.79%；R152x2: 94.01% 对 93.72%），证明统一用 Adam 并未亏待 ResNet。
-2. D.2 Transformer Shape（Fig 8）：以 8 层、$D=1024$、$D_{MLP}=2048$、$P=32$ 为基准，分别单独放大深度、宽度、MLP 宽度、缩小图块尺寸，以及全维度按比例联合放大，在 ImageNet 与 5 任务线性 5-shot 上观察收益。结论干脆：加深层数收益最大（一路涨到 64 层，不过 16 层后边际收益递减）；缩小图块尺寸（不增参数只加序列算力）收益出人意料地稳健；单扩宽度收益最小。这说明总计算量比纯参数量更能预测性能，整体按比例联合扩展最稳妥。
-3. D.3 Head Type and Class Token（Fig 9）：对比 BERT 式 `[class]` token（配 $\tanh$ 单隐藏层 MLP 头）与 ResNet 式全局平均池化（GAP，所有图块平均后接线性层）。初试时 GAP 用和 CLS 一样的学习率 $8\times 10^{-4}$ 表现很差，但只要把 GAP 的学习率调低到 $3\times 10^{-4}$，两条曲线立刻难分伯仲。这说明 `[class]` token 并非 ViT 生效的神秘前提，调准学习率后 GAP 同样好用。
-4. D.4 Positional Embedding（Table 8 & Fig 10）：系统对比四种位置编码（无位置编码、默认 1D、拆成各 $D/2$ 维的 $X/Y$ 拼接 2D、基于偏移 $p_q - p_k$ 的 1D 相对注意力偏置）和三种注入位置（仅输入层 stem、每层独立加、每层共享加）。在 `ViT-B/16` 的 ImageNet 5-shot 线性评测上：去掉位置编码从 `0.642` 骤降到 `0.61382`，说明位置信息至关重要；但只要给了位置编码，1D/2D/相对位置与不同注入层的差距极小（全部落在 `0.63964`–`0.64292` 之间），因为图块级网格（如 $14\times 14$）比像素级小得多，模型极易自行学懂。Fig 10 补充显示，不同学习率、权重衰减与训练时长会改变 `ViT-L/16` 学到的 $14\times 14$ 位置相似度条纹形态（含明显周期正弦纹理）。
-5. D.5 Empirical Computational Costs（Fig 12）：在真实 TPUv3 硬件上实测 64 到 512 像素多种输入尺寸的峰值推理吞吐量（左图）与单核最大可容纳 batch size（右图）。结果打破“自注意力必然很慢很费显存”的刻板印象：在 512 以下常见分辨率里，ViT 的理论四次方（随边长 $H$ 为 $N^2 \propto H^4$）衰减才刚刚露头，实测速度与同级别 ResNet 相当；而在显存效率上，大号 ViT 能塞进的单核最大 batch size 远高于 ResNet（如 `ViT-H/14` 显著高于 `R152x4`），对大规模训练极为友好。
-6. D.6 Axial Attention（Fig 13）：复现 `AxialResNet50` 并构造按行、列交替做注意力加 MLP 的 `AxialViT-B/32` 与 `AxialViT-B/16`。轴向 ViT 虽然 5-shot 精度比同型号标准 ViT 更高，但因为每个全局块被拆成“行块+MLP”与“列块+MLP”两段，总 FLOPs 反而上升；而 `AxialResNet50` 在左图 FLOPs 看似划算，到了右图真实 TPU 吞吐量却惨遭垫底（注意右图横轴吞吐量从左到右递减，越靠左越快；原图注将右图误印为 left），实锤了引言关于“特制注意力模式难吃满硬件加速器”的判断。
-7. D.7 Attention Distance & D.8 Attention Maps（Fig 11 & Fig 14）：Fig 11 并排对比纯 `ViT-L/16` 与混合 `R50x1+ViT-L/16` 在 128 张 224 像素图上的平均注意力距离，直观证实纯 ViT 浅层独有大量低距离局部头，而加了 ResNet 前端的混合模型浅层最小距离明显抬高（约 40 像素以上），说明前端卷积替代了浅层局部注意力。D.8 说明 Attention Rollout 对所有头取平均后逐层矩阵连乘的计算细节，并在 Fig 14 附上了 128 张随机图像的注意力热图供全面目视检查。
-8. D.9 ObjectNet Results & D.10 VTAB Breakdown（Table 9）：D.9 报告旗舰 `ViT-H/14` 在更具分布外挑战的 ObjectNet 基准上达到 82.1% Top-5 和 61.7% Top-1 准确率；D.10 的 Table 9 完整列出 `ViT-H/14 (JFT)`、`ViT-L/16 (JFT)`、`ViT-L/16 (I21k)` 在 VTAB 全部 19 个单项任务上的得分明细（均值依次为 77.6、76.3、72.7），可见更大模型与更多数据整体领先，但在个别子任务（如 sNORB-Azim、Camelyon）上存在细微波动。
+- **位置与目的**：位于 Section 4.5 末尾，无总标题而分设 `Left`、`Center`、`Right` 三段图注，旨在从“底层线性投影滤波器 → 1D 位置嵌入几何结构 → 全网络各层各头注意力距离”三个纵深切面剖析 ViT 内部究竟如何处理二维图像。
+- **三面板读法与逐项展开**：
+  - **左面板（`RGB embedding filters (first 28 principal components)`）**：可视化 `ViT-L/32` 第一层共享线性投影矩阵 $\mathbf{E} \in \mathbb{R}^{(32^2 \cdot 3) \times 1024}$ 学得滤波器的前 28 个主成分，排成 4 行 × 7 列共 28 个正方形小块。首行左部呈现高频黑白棋盘格与竖/横条纹光栅，首行右部与次行出现定向斜边缘（类 Gabor 滤波器）及红青、绿紫、蓝黄等颜色拮抗中心-周边结构，第三、四行过渡为更复杂的局部空间频率混合纹理。这表明即便没有卷积核先验，纯全连接块投影仍能自发学出低维局部视觉基函数。
+  - **中面板（`Position embedding similarity`）**：展示 `ViT-L/32` 在 $224 \times 224$ 分辨率下（$224/32 = 7$，故为 $7 \times 7 = 49$ 个图像块）学得的 1D 位置嵌入之间的余弦相似度。全图构成 $7 \times 7$ 的热力图大网格（纵轴 `Input patch row` 1–7，横轴 `Input patch column` 1–7），每个单元格内部再绘制一张 $7 \times 7$ 小热力图，颜色条 `Cosine similarity` 从深紫 `-1` 渐变至亮黄 `+1`，表示该行列位置块与全部 49 个块的位置嵌入余弦相似度。视觉上呈现两重鲜明结构：每个小格都在自身坐标及紧邻二维周边出现亮黄峰值（距离越近相似度越高），同时沿相同行与相同列延伸出清晰的亮色十字条带（行列结构）。这直接解释了为何 1D 位置嵌入足以捕获 2D 图像拓扑，从而使手工 2D 位置编码无明显额外增益（Appendix D.4）。
+  - **右面板（`ViT-L/16`，平均注意力距离随深度变化）**：横轴为 `Network depth (layer)`（0 至 23，对应 `ViT-L/16` 共 24 层编码器），纵轴为 `Mean attention distance (pixels)`（0 至约 130 像素，图像宽度 224 像素；Appendix D.7 注明在 128 张样本图上按注意力权重加权平均查询位置与其他所有位置的像素距离），图例示出 `Head 1`、`Head 2`、`Head 3`、`...`。每一层垂直分布 16 个彩色圆点，分别代表该层 16 个注意力头的全图平均注意力距离。图像呈现三段清晰演化：在最底层（第 0–5 层），16 个头严重分化——部分头的平均距离极小（最低约 8–20 像素，相当于单个 $16 \times 16$ 块邻域的局部感知），同时另一些头在首层即已跨越 85–125 像素（超过半张图像宽度，实现全图全局整合）；在中层（第 5–12 层），最小注意力距离从约 20 像素迅速爬升至约 95 像素，头间离散度显著收窄；在后半段（第 12–23 层），几乎全部 16 个头紧密汇聚在 105–120 像素的高位平台（仅第 19 层存在一个约 99 像素的轻度偏低点），全头执行大范围全局聚合。
+- **关键异常与正文误引核查**：<font color="#ff0000">视觉核对原文发现一处实质性图文错位</font>——Section 4.5 正文在论证低层局部注意力头类似 CNN 早期卷积层时写道：“This highly localized attention is less pronounced in hybrid models that apply a ResNet before the Transformer (Figure 7, right)”。但亲自核验 Fig7 右图可见，该图**仅绘制了纯模型 `ViT-L/16`**，完全没有出现任何混合模型曲线或散点；真正把 `ViT-L/16` 与混合模型 `R50x1 + ViT-L/16` 并排对比的图位于 **Appendix Figure 11**（在混合模型中，最底层最小平均注意力距离升至约 37–50 像素，不再出现纯 ViT 中 8–20 像素的超局部头）。此外，Fig7 左中两面板取自 `ViT-L/32`，而右面板取自 `ViT-L/16`，三面板并非同一模型实例。
+- **结论与边界**：Fig7 三联图是解释 ViT“为何无需硬编码卷积偏置也能在大数据下胜任视觉识别”的核心机制证据——它表明底层投影可学出类卷积基函数、1D 位置嵌入可自发涌现 2D 网格拓扑、多头自注意力可在低层同时兼顾类卷积局部头与全图全局头。但解释边界同样清晰：PCA 主成分、余弦相似度热力图与平均注意力距离均属于对已训练参数的表征描述（且 Appendix D.4 图 10 指出位置嵌入相似度形态强烈依赖训练学习率与权重衰减等超参），能够合理解释实验趋势，但不足以替代因果干预证明其对泛化能力的充分必要性。
+## 5.Conclusion Revisit
+结合 `## 1` 至 `## 4` 的正文机制、公式推导与全量图表实证，回查已在 First Time（`## 3.Conclusion`）精读过的 Section 5（Conclusion），可将结论中的核心论断与具体证据一一对齐并修正边界：第一，结论声明“除初始切块外未引入图像专用归纳偏置”，而精读 Section 3.2 与 Eq. (1) 可见，高分辨率微调时对 $\mathbf{E}_{pos}$ 执行的 2D 位置插值是正文明确指出的第二处手工 2D 结构偏置；第二，结论关于“预训练相对廉价”的主张，在 [Table2 精读](#table2) 中体现为 TPUv3 核心天数降低约 $4\text{–}15\times$，在排除超参与训练策略混杂的 [Fig5 精读](#fig5) 中则严格收束为五基准均值下约 $2\text{–}4\times$ 的理论算力优势；第三，结论提出的三项后续挑战均有清晰正文对应——检测与分割受限于当前单尺度非金字塔词元网格及仅使用 $\mathbf{z}_L^0$ 的分类头，自监督掩码块预测（Section 4.6）虽比从零训练高 2 个百分点（79.9%）但仍落后有监督预训练 4 个百分点，继续扩容则基于 [Fig5 精读](#fig5) 在 4262 exaFLOPs 内尚未饱和的趋势。本篇按预设范围已跳读 Section 4 独立实验章的剩余非图表/公式文字与 Appendix A–D，不再另设剩余阅读小节。
 
 # Overall Review
 
-- <font color="#ff0000">主要贡献：</font> 全篇做出了架构与范式两个层面的历史性贡献。第一，提出 Vision Transformer（ViT），通过“固定尺寸切块展平 → 共享线性投影 → 拼接分类标记与 1D 位置编码 → 标准 Pre-LN Transformer 编码器”的极简设计（[Fig1 精读](#fig1)），证明无需 CNN 骨架或特制局部注意力，原生 NLP Transformer 就能直接胜任常见分辨率的图像识别。第二，用严密的数据量级扫描与控制算力实验（[Fig3 精读](#fig3)、[Fig4 精读](#fig4)、[Fig5 精读](#fig5)），系统揭示并证实了视觉表示学习的关键规律——“大规模训练压倒归纳偏置”，打破了 CNN 在大规模图像识别中对高精度与高扩展性的长期垄断。
-- <font color="#ff0000">技术优点：</font> 极简带来的工程与扩展优势贯穿全文。首先，架构几乎零魔改，直接复用高度优化的标准矩阵乘法与 Transformer 并行生态，在 TPUv3 上实现了与同级 ResNet 相当的实测吞吐和更高的单核显存利用率（附录 Fig 12），同等迁移精度下预训练算力节省 2–4 倍（[Table2 精读](#table2)、[Fig5 精读](#fig5)）。其次，分辨率适配干净优雅：依靠固定 $P, D$ 加二维位置编码插值，即可平滑从 224 迁移到 384 乃至 518 高分辨率微调。再次，实验设计逻辑严密、消融扎实——从跨数据集到同源 JFT 子集，从 Adam/SGD 公平性核验到形状缩放、CLS vs GAP 学习率排雷、位置编码消融以及内部滤波器和注意力距离解剖（[Fig7 精读](#fig7)），环环相扣地支撑了主结论。
-- <font color="#ff0000">潜在不足：</font> 一是数据与算力门槛高：在仅有百万级数据的 ImageNet 上从零训练时，ViT 仍逊于同级 ResNet，最亮眼的 SOTA 结果依赖未公开的 3 亿级内部数据集 JFT-300M（虽已提供 ImageNet-21k 公开预训练版本，但精度仍有约 2.5–3 个百分点差距）。二是任务覆盖局限于图像分类，尚未在需要多尺度密集特征的目标检测与语义分割上展开验证。三是高分辨率下全局自注意力的二次序列复杂度会随像素边长呈四次方增长，当分辨率远超 512 时计算瓶颈必然凸显。四是自监督掩码图块预测（79.9%）距离大规模监督预训练仍有约 4 个百分点鸿沟；此外 Table 2 中 ImageNet 最高分依赖 512/518 高分辨率微调与 Polyak 平均，横向对照标准 384 设置时须区分口径（对照附录 Table 5）。
-- <font color="#ff0000">相关工作定位：</font> ViT 是将 NLP 的 BERT/Transformer 范式彻底引入计算机视觉核心主干的分水岭之作。在它之前，视觉注意力长期处于“给 CNN 打辅助（Non-local、DETR）”或“用局部/轴向窗口模仿卷积（Stand-Alone SA、Axial-DeepLab）”的阶段，Cordonnier et al. (2020) 虽率先用 $2\times 2$ 图块跑通全局自注意力却受限于极低分辨率；ViT 通过增大图块尺度把序列压进百级、并依托 BiT 奠定的超大规模迁移范式一举打通了视觉与 NLP 的底层主干壁垒，也直接催生了后续数据高效训练（DeiT）、分层窗口架构（Swin Transformer）以及大规模视觉自监督（MAE、BEiT、DINO）整整一代视觉大模型浪潮。
-- <font color="#ff0000">启发与延伸：</font> 读完 ViT 最大的研究启发是“硬件友好性与可扩展性往往比精巧的手工先验更具长期生命力”——当数据与算力跨越临界点，让模型自己从数据里学出局部性和二维拓扑，上限反而更高。顺着作者留下的三个缺口延伸，正对应后续最火的几条路线：用强数据增强与蒸馏解决中小数据集过拟合（DeiT 路线）；结合多尺度分层设计与局部窗口将 ViT 拓展到高分辨率检测与分割（Swin、PVT 路线）；改进高掩码率像素重建或对比蒸馏以补齐自监督短板（MAE、DINO 路线）；以及把统一图块化思想推向视频、多模态图文对齐与原生视觉生成（DiT、CLIP、多模态大语言模型）。
-- <font color="#ff0000">适合谁读：</font> 所有深度学习、计算机视觉与多模态方向的必读奠基论文。对于初学视觉 Transformer 的同学，精读符号表、第 4–6 节配合 [Fig1 精读](#fig1) 和附录 A 的 $\mathrm{MSA}$ 展开，半小时就能彻底摸清图块嵌入、Pre-LN 编码器与高分辨率二维位置插值的每一处维度细节；对于关注大模型扩展律、归纳偏置与训练配方的研究者，第 11–13 节的 [Fig3 精读](#fig3) 至 [Fig7 精读](#fig7) 以及附录 D 的全部工程消融（尤其是 GAP 学习率陷阱、形状缩放和硬件吞吐实测）都极具一线实战参考价值。
+- <font color="#ff0000">主要贡献：</font> 本文提出并实证验证了两项奠基性贡献。第一，在架构层面，将二维图像切分为固定尺寸图像块并经共享线性投影与 1D 位置嵌入转化为词元序列（Eqs. (1)–(4)、[Fig1 精读](#fig1)），证明无需卷积主干、无需特化局部或轴向注意力，直接复用标准 NLP Transformer 编码器（Vision Transformer，ViT）即可在主流图像识别任务上追平甚至超越最先进 CNN。第二，在实证缩放层面，通过跨数据集规模对比（[Fig3 精读](#fig3)）、同分布 JFT 子集无额外正则消融（[Fig4 精读](#fig4)）与控制变量算力帕累托实验（[Fig5 精读](#fig5)），系统确立了“大规模预训练压倒人工归纳偏置”的边界规律，在 JFT-300M 预训练下以显著更低的算力开销刷新多项分类基准最优成绩（ViT-H/14 达 ImageNet 88.55%、ImageNet ReaL 90.72%、CIFAR-100 94.55%、VTAB 77.63%，[Table2 精读](#table2)）。需严格区分已有组件与本文创新：标准 Transformer 编码器、Pre-LN、GELU、BERT 风格 `[class]` 词元以及 BiT 的高分辨率微调与 VTAB/ReaL 迁移评测协议均为既有工作，本文的实质增量在于面向中等分辨率图像的块序列化接入方案与千万至三亿级视觉缩放的系统验证。
+- <font color="#ff0000">技术优点：</font> 首先，架构极简且高度硬件友好——全程由规则稠密矩阵乘法主导，可直接复现 NLP 社区的分布式训练与加速器优化（回查 Appendix D.5 可见，ViT 在 TPUv3 上实际推理吞吐量与同级 ResNet 相当，且单核可容纳的最大批大小明显大于 ResNet，显存效率占优，避免了 Appendix D.6 中 AxialResNet 在 TPU 上极度缓慢的工程陷阱）。其次，跨层表征兼具全局视野与涌现局部性——[Fig7 精读](#fig7) 显示线性块投影 $\mathbf{E}$ 能自发学出类 Gabor 边缘与颜色拮抗基函数，1D 位置嵌入能自发涌现 2D 距离与行列拓扑（回查 Appendix D.4 消融表 8，1D、2D 与相对位置编码在 ImageNet 5-shot 上几乎无差），多头注意力则在最底层同时分化出极局部头（8–20 像素）与跨半图全局头（85–125 像素）。再次，Section 3.2 的 2D 位置嵌入插值机制使模型得以低成本地从 224 预训练分辨率平滑迁移至 384/512/518 高分辨率微调；且在大规模预训练后，ViT 在 VTAB 低样本迁移上展现出比 BiT-L 更低方差（0.23 vs 1.70，[Table2 精读](#table2)）以及在几何结构化任务上的突出优势（[Fig2 精读](#fig2)）。
+- <font color="#ff0000">潜在不足：</font> 需按证据来源分层审视其局限。在**作者承认的局限**方面：中等数据集（ImageNet-1k）缺乏强正则时 ViT 明显过拟合且落后于同规模 ResNet（[Fig3 精读](#fig3)、[Fig4 精读](#fig4)）；尚未验证目标检测与语义分割等密集预测任务（Section 5）；自监督掩码块预测虽较从零训练提升 2 个百分点（ViT-B/16 达 79.9%），但仍落后有监督预训练 4 个百分点且回查 Appendix B.1.2 显示在 100k 步后边际收益递减；[Table2 精读](#table2) 所对比的外部 SOTA 基线在优化器、学习率表与训练步数上并非完全对齐。在**实证数据暴露的局限**方面：峰值 SOTA 高度依赖 Google 内部私有数据集 JFT-300M（公开 ImageNet-21k 预训练的 ViT-L/16 在 ImageNet 上为 85.30%，与 JFT 预训练 ViT-H/14 的 88.55% 存在 3.25 个百分点落差）；过小容量模型（`ViT-b/32`）即使给足 300M 数据仍在 5-shot 评测中停滞于约 42%（[Fig4 精读](#fig4)），而 `ViT-B/32` 从 ImageNet-21k 换到 JFT-300M 后 ImageNet 微调精度反而小幅下降 0.55 个百分点（[Fig3 精读](#fig3) 与 Appendix Table 5）；全局自注意力随分辨率呈 $O(H^2 W^2 / P^4 \cdot D)$ 双二次增长，对更小块或更高分辨率构成显存与算力硬约束；此外精读核查发现原文存在三处轻微表述或引用偏差——Section 4.2 称 JFT `ViT-L/16` 在所有任务上超过 `BiT-L` 但 Table 2 中 ImageNet ReaL 打平且 VTAB 均值低 0.01 个百分点、Fig6 图注误将 Attention Rollout 细节指向 Appendix D.7（实为 D.8）、Section 4.5 提及混合模型局部注意力时误引 `(Figure 7, right)`（混合模型实绘于 Appendix Figure 11）。在**尚缺验证之处**方面：[Fig5 精读](#fig5) 最高算力点（4262 exaFLOPs）缺少对应的 Hybrid 模型对照；正文未探索强数据增强或知识蒸馏在无 JFT 条件下能否补齐归纳偏置缺口；回查 Appendix D.1 与 D.3 可见优化超参极为敏感（如 ResNet 改用 Adam、GAP 头部相对 `[class]` 词元需另寻学习率），且全篇以经验归纳为主，缺乏关于数据规模阈值与泛化界的理论分析。
+- <font color="#ff0000">相关工作定位：</font> ViT 是将 NLP 标准 Transformer 真正推向大规模视觉识别主战场的分水岭工作。在纯注意力脉络上，它直接推进了 Cordonnier et al. (2020) 的 $2 \times 2$ 图像块全注意力思路，用 $14 \times 14$ / $16 \times 16$ / $32 \times 32$ 切块跨过分辨率门槛，同时绕开了 Image Transformer、SASA、Sparse Transformer 与 Axial-DeepLab 等特化稀疏/局部注意力在加速器上难以高效实现的工程壁垒；在生成式视觉 Transformer 脉络上，它与低分辨率压缩色彩空间的无监督 iGPT（ImageNet 最高 72%）形成鲜明对比，用全彩中高分辨率与大规模有监督预训练打开了精度天花板；在大规模视觉迁移脉络上，它直接站在同团队 BiT（Kolesnikov et al., 2020）建立的 ImageNet-21k / JFT-300M / VTAB / ReaL 评测基础设施之上，完成了一次从 ResNet 主干到纯 Transformer 主干的范式切换。
+- <font color="#ff0000">启发与延伸：</font> 结合本文机制与已暴露缺口，直接催生四条高价值延伸方向：其一，面向中小数据规模的高效训练范式——通过强数据增强、正则化或 CNN 教师蒸馏降低 ViT 对千万至三亿级私有预训练数据的依赖；其二，面向密集预测的多尺度层级视觉 Transformer——引入局部窗口注意力或金字塔下采样结构以兼顾高分辨率检测/分割的线性复杂度与多尺度特征输出；其三，突破有监督预训练天花板的视觉自监督学习——改进掩码图像建模（如像素重建或离散词元预测）与对比学习，弥合 Section 4.6 观察到的 4 个百分点鸿沟；其四，跨模态统一骨干——既然图像块与文本词元可共享完全同构的编码器与训练设施，自然引出视觉-语言原生统一架构与更大规模多模态基座模型。
+- <font color="#ff0000">适合谁读：</font> 适合已熟悉经典 CNN（ResNet）与基础 Transformer（Vaswani et al., 2017、BERT）架构的深度学习研究者、计算机视觉工程师及研究生精读。若目标是理解视觉骨干如何从卷积归纳偏置转向纯注意力大规模缩放、掌握 ViT 的极简公式（Eqs. (1)–(4)）、Pre-LN、2D 位置插值以及“数据规模 × 模型容量 × 算力效率”的实证边界，本文属于必读奠基文献；对缺乏千万级预训练数据与 TPU 集群的实践者而言，直接复现 JFT-300M 预训练门槛过高，更务实的落地路径是调用开源 ImageNet-21k 预训练权重做下游高分辨率微调，或结合后续数据高效 ViT 训练方法使用。需如实说明：本篇按预设精读范围跳过了 Section 4 独立实验章的非图表/公式正文与 Appendix A–D 的逐章精读，但在本通篇总结中已回查全部可访问原文（含 Appendix A–D 的公式、超参表、消融数据与 TPUv3 硬件实测）以保障评价依据完整准确。
