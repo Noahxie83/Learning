@@ -26,6 +26,10 @@ Thumbs.db
 /.agent-review/
 /.agents/nutstore-sync/
 
+# Local Copilot cache and skills
+/.copilot/
+/copilot/
+
 # Build and debugger artifacts
 **/*.ilk
 **/*.obj

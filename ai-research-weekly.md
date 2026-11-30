@@ -838,3 +838,142 @@ FLINT 与本周主题的联系很集中：它把初始源噪声优化与采样�
 **本周唯一最优先任务：完成一维双峰流的无训练状态重置对照，形成一页推导、数据流图、指标表和固定种子轨迹图。**不同时启动 FlowDPS、FLAIR 或 FLINT 的代码复现。
 
 **可带到科研组讨论的问题：**在同骨干、同初始噪声、同数据步和同 NFE 的条件下，把数据一致性修正后的状态重新混合进参考流，究竟贡献了新的条件信息，还是主要通过减少后续随机扰动来“保住”这次修正？应设计哪些消融和轨迹统计量，才能把“条件信息利用”与“随机误差控制”区分开？
+
+
+## 2026-W49（2026-11-30 至 2026-12-06）
+
+**整理与检索日期：**2026-11-30（北京时间）。
+
+**近期研究检索范围：**重点检索执行日前一个完整北京时间自然周 `2026-11-23 至 2026-11-29`（对应 UTC `2026-11-22 16:00` 至 `2026-11-29 15:59:59`）的 arXiv 逆问题与流匹配/后验采样提交，并扩展至近 30 天窗口（UTC `2026-10-31` 至 `2026-11-29`）筛选直接关联工作。在最近一周窗口内检索到 [Denoising Diffusion with Progressive Posterior Sampling（PPS，arXiv:2611.31558v1，2026-11-23 提交）](https://arxiv.org/abs/2611.31558) 等扩散逆问题新作；在近 30 天窗口内检索到 [Anchored Inertial Proposals with Objective Verification for Diffusion-Prior Inverse Problems（PIVOT，arXiv:2611.25551v1，2026-11-19 提交，标注 NeurIPS 2026 录用）](https://arxiv.org/abs/2611.25551)。结合当前学习衔接，本周主读和可选精读优先承接本地逆问题专题的现有主线，将 PIVOT 列为 P3 预览（PPS 本期仅作检索记录，不纳入精读）。
+
+**采用的学习进度及依据：**以 2026-10-09 明确自述（Linear Regression、Softmax、MLP、Dropout 的 PyTorch 练习）作为实现难度基线；以 2026-11-03 用户确认的“当前主线为阅读 HDPS、FLAIR”及 Flow Matching 已完成状态作为主题依据；结合 2026-11-12 归档核对（D2L 已标为学完、Kira 概率论前两章完成、MIT 6.041SC 学了 U3 随机过程）。本次只读核对根目录 [README.md](./README.md)、[AI learning/README.md](./AI%20learning/README.md)、[D2L Practice README.md](./AI%20learning/D2L-%E6%9D%8E%E6%B2%90/Practice/README.md)、[Paper/README.md](./Paper/README.md)、[Paper/AGENTS.md](./Paper/AGENTS.md) 与 [Inverse-Problems/README.md](./Paper/Generative-Models/Inverse-Problems/README.md) 及近期 `git log`：2026-11-29 仓库更新了包含 `FlowLPS.md` 在内的 16 篇精读笔记格式/内容，但本地导航仍将 HDPS、FLAIR 标为“阅读中”，`FlowLPS.md` 与 `FlowDPS.md` 标为 `read_status: 待确认`、`repro_status: 未复现`。笔记归档更新不等于个人已掌握或已复现，W48 的一维双峰流实验亦无完成确认。
+
+**本周主题：有限步数预算下如何在“随机探索”与“确定性测量细化”之间分配算力——接续 W48 的 FLAIR 轨迹调整与 FlowDPS 分支分解，理解 FlowLPS 的朗之万-近端混合机制及其解耦退火源头 DAPS。**
+
+### 本期选文总览
+
+| 论文名称 | 年份及发表状态 | 阅读类别 | 难度 | 本周优先级 |
+| --- | --- | --- | --- | --- |
+| [FlowLPS: Langevin-Proximal Sampling for Flow-based Inverse Problem Solvers](https://arxiv.org/abs/2512.07150) | 2025 首发，2026-05 更新 v2；arXiv 预印本 | 现在适合精读（衔接 W47/W48 主线与已有笔记） | 中高；4/5 | P1，本周主读 |
+| [Improving Diffusion Inverse Problem Solving with Decoupled Noise Annealing（DAPS）](https://arxiv.org/abs/2407.01521) | 2024 首发，2025-08 更新 v3；CVPR 2025 Oral | 补小前置后，可选精读（HDPS 与 FlowLPS 的共同源头） | 中高；4/5 | P2，可选精读 |
+| [Anchored Inertial Proposals with Objective Verification for Diffusion-Prior Inverse Problems（PIVOT）](https://arxiv.org/abs/2611.25551) | 2026-11 提交 v1；arXiv 与官方代码页标注 NeurIPS 2026 | 可以先了解、以后再深入（近 30 天净目标校验续作） | 高；4/5 | P3，后续预览 |
+
+### 现在适合精读
+
+#### P1｜FlowLPS: Langevin-Proximal Sampling for Flow-based Inverse Problem Solvers
+
+**论文信息。**Jonghyun Park、Jong Chul Ye（KAIST）。arXiv v1 提交于 2025-12-08，v2 更新于 2026-05-12；本次核对 [arXiv 摘要页](https://arxiv.org/abs/2512.07150) 与 [v2 HTML 全文](https://arxiv.org/html/2512.07150v2)。发表状态为 arXiv 预印本（未在原始记录与 v2 正文中确认正式会议录用信息）；未在原文或 arXiv 页面确认官方代码仓库，因此不提供代码链接。本地 [FlowLPS 笔记](./Paper/Generative-Models/Inverse-Problems/FlowLPS/FlowLPS.md) 已归档三遍精读结构，目前 `read_status` 为 `待确认`。
+
+**问题与贡献。**W47 的 HDPS 讨论了隐空间解码器导致的“一阶流形盲区”，W48 的 FLAIR 与 FlowDPS 分别展示了“独立数据步 + 轨迹调整”和“干净/噪声分支梯度注入”。FlowLPS 紧接着提出一个更贴近实际算力预算的问题：在潜空间流模型（如 SD3.5-Medium）和有限推理步数（如 40 NFE、每步 15 次内层测量更新）下，为什么两类主流策略会各自暴露短板？作者将已有求解器按有限步操作行为分为两极（原文 Fig. 2 概念图）：以 Flower、FLAIR、DDS 为代表的“细化主导型”能迅速压低测量残差，但在高度非线性的 VAE 潜空间中对初始点高度敏感、容易陷入过平滑或产生生成偏置；以 DAPS 为代表的“采样主导型”擅长随机探索，却在有限步预算内难以收束到锐利且严格满足观测的解。为此，FlowLPS 把每个外层流步拆成三阶段：（1）**Phase 1** 用少量 $N_L$ 步未调整朗之万更新（ULA）围绕流模型一步预测 $\hat{\mathbf{z}}_{0|t}$ 做面向后验的随机初始化；（2）**Phase 2** 从该随机起点出发执行 $N_P = N_T - N_L$ 步局部 MAP 风格近端细化；（3）**Phase 3** 用单步受控 pCN 风格再加噪刷新噪声分支以保持轨迹连贯性。
+
+**直接基线、主要证据与局限。**在作者报告的主实验（v2 Table 1，FFHQ 1k 与 DIV2K 0.8k，$768\times 768$，测量噪声 $\sigma_n = 0.03$，5 类线性逆问题）中，全部方法统一适配至 SD3.5-Medium、40 NFE（多步优化类每步至多 15 次更新），直接基线包括 DAPS、RLSD、FlowDPS、FlowChef、FLAIR 与 Flower。**作者报告的证据**显示：FlowLPS 在全部 10 组（5 任务 $\times$ 2 数据集）LPIPS 上均为最优，在 8/10 组 FID 上最优；在两项未拿 FID 第一的 FFHQ 任务上（高斯去模糊 FID 31.22 次于 FLAIR 29.03；$\times 12$ 超分辨 FID 34.54 次于 FLAIR 31.33），作者在 Appendix D.1 Fig. 11 用视觉对比指出 FLAIR 的锐利人脸伴随身份/语义漂移，而 FlowLPS 更忠实于观测结构；重细化基线 Flower 在 7/10 组 SSIM 与 4/10 组 PSNR 上最高，但 FID 往往劣化至 FlowLPS 的 2–3 倍（例如 FFHQ 高斯去模糊 Flower FID 94.34 对 FlowLPS 31.22），直观体现感知—失真权衡。**消融方面**，Table 2（FFHQ 0.2k 框修复）表明 $\rho_t = \sqrt{1-t}$ 的 FID 为 37.40、LPIPS 0.101，优于独立重加噪 $\rho_t = 0$（FID 54.21、LPIPS 0.116，PSNR 22.29 对 21.89）；Table 3 表明从模型预测噪声 $\hat{\mathbf{z}}_{1|t}$ 启动 pCN 刷新相比 $\mathcal{N}(0,I)$ 显著压低超分辨与框修复的 FID（73.43 $\to$ 63.08；48.69 $\to$ 37.40）；Appendix C.4 Table 12 的 $2\times 2$ 消融进一步确认朗之万与受控 pCN 单独开启均降 FID（45.37 $\to$ 30.95 / 28.81），联合使用进一步降至 21.90。以上数值均为作者报告，本次未独立复测。
+
+**必须区分的局限与核对发现。**至少存在四项重要边界：（1）**作者在 §6 Limitations 明确承认**，方法高度依赖预训练主干先验，高度分布外（OOD）输入易产生伪影或幻觉细节，医疗、法证与科学成像等高风险场景需谨慎使用；（2）**实验与算力瓶颈**——在 DIV2K $\times 12$ 超分辨上 FlowLPS 的 PSNR/SSIM（21.16 / 0.505）明显落后于 Flower（22.16 / 0.567）、FlowChef（21.86 / 0.563）和 FlowDPS（21.77 / 0.543）；在 RTX 3090 上使用标准 SD3 Large VAE 单图耗时约 264.5 秒（Appendix B.3 Table 6，与 FLAIR 288.7 秒、Flower 270.8 秒同量级），换用 Tiny VAE 可降至 31.65 秒（Table 10）但论文未报告对应的画质指标变化；主表 Table 1 未报告多随机种子方差，且 $(N_L, \alpha)$ 与 SGD 衰减需按任务配置（Table 4）；（3）**理论适用边界**——§4.3 的 Proposition 2 与 Lemma 1 仅在局部强凸光滑凸邻域 $\Omega_B$ 且假定迭代不逃逸的理想条件下成立，不能证明朗之万初始化在全局非凸隐空间一定跳入最优吸引盆；（4）**本次核对公式与伪代码细微差异**——Proposition 1（Eq. 12）省去了解码器 $\mathcal{D}$ 且以原始模型预测 $\hat{\mathbf{z}}_{0|t}$ 为近端中心，但 Algorithm 1 第 11 行实际在 $\mathcal{A}(\mathcal{D}(\mathbf{z}))$ 上优化并将近端锚点中心移至朗之万输出 $\hat{\mathbf{z}}_{0|t}^{(N_L)}$；此外正文 §4.4 写 $\rho_t = \sqrt{1-t}$，而 Algorithm 1 第 6 行按目标时刻 $t-\Delta t$ 取 $\sqrt{1-(t-\Delta t)}$。
+
+**与已有基础的连接、前置知识与进入公式前的小补充。**你在 W47 已接触 HDPS 的跨空间梯度与朗之万校正，在 W48 已学过 FLAIR 的轨迹重置 $\alpha\hat{x}_1 + \sqrt{1-\alpha^2}\epsilon$（Eq. 15）与 FlowDPS 的一步干净/噪声端点分解。FlowLPS 正好把这两者接在一起：它的 pCN 噪声公式（Eq. 19）把 FLAIR 中基于缓存状态的 $\hat{x}_1$ 替换成当步一步预测 $\hat{\mathbf{z}}_{1|t}$，并把混合系数从 $1-t$ 改为 $\sqrt{1-t}$。
+
+| 知识模块 | 已确认基础 | 待补缺口与本周需达到的程度 |
+| --- | --- | --- |
+| 线性代数与微积分 | D2L 矩阵求导；W47 二维雅可比练习 | 会区分强凸常数 $\mu$ 与光滑常数 $L$（二阶导/Hessian 特征值上下界），解释步长为何要求 $\tau \le 1/L$ |
+| 概率统计 | Kira 前两章；MIT 6.041SC U3；W48 正态线性组合 | 理解高斯条件先验 $\mathcal{N}(\hat{\mathbf{z}}_{0|t}, s_t^2 I)$ 与二次近端项 $\frac{\sigma_n^2}{2s_t^2}\|\mathbf{z}_0-\hat{\mathbf{z}}_{0|t}\|^2$ 的负对数等价关系；会拆解独立噪声方差累加 $\mathbb{E}\|\boldsymbol{\xi}_k\|^2 = d$ |
+| 随机采样与优化 | Softmax/MLP 练习；W47 像素朗之万概念 | 分清 ULA 梯度上升（$+\nabla\log p + \sqrt{2\eta}\boldsymbol{\epsilon}$）与近端 SGD 下降（$-\nabla\Phi$）；理解为何多步 ULA 在高维 $d$ 下有噪声底 |
+| 流匹配接口 | Flow Matching 已完成确认；W48 Eq. (15) 与 Eq. (27)–(28) | 能写出线性流 $\mathbf{z}_t=(1-t)\mathbf{z}_0+t\mathbf{z}_1$ 下 $\hat{\mathbf{z}}_{0|t}$ 与 $\hat{\mathbf{z}}_{1|t}$ 的闭式反解 |
+
+**进入正文公式前的小补充（15–20 分钟）：**先用纸笔完成两步检查。（1）由线性流 $\mathbf{z}_t = (1-t)\mathbf{z}_0 + t\mathbf{z}_1$ 与 $\mathbf{v}_t(\mathbf{z}_t) = \mathbb{E}[\mathbf{z}_1 - \mathbf{z}_0 \mid \mathbf{z}_t]$，消元验证 Eq. (5) 的两式 $\hat{\mathbf{z}}_{0|t} = \mathbf{z}_t - t\mathbf{v}_t(\mathbf{z}_t)$ 与 $\hat{\mathbf{z}}_{1|t} = \mathbf{z}_t + (1-t)\mathbf{v}_t(\mathbf{z}_t)$；（2）设 $q = 1 - \tau\mu \in (0,1)$，展开两步递推 $a_1 \le q^2 a_0 + 2\tau d$、$a_2 \le q^2 a_1 + 2\tau d$，观察几何级数如何自然出现（为读 Lemma 1 铺路）。
+
+**本周明确阅读目标与暂缓部分（统一按 arXiv v2 编号）。**
+
+1. **Fig. 2 与 §3 Eq. (5)–(6)**：弄清三类操作状态（细化主导、采样主导、混合状态）的几何差别，以及标准欧拉步 Eq. (6) 为何等价于用 $(1-(t-\Delta t))$ 和 $(t-\Delta t)$ 重组干净端与噪声端。
+2. **§4.1–4.2（Eq. 9–12）与 Algorithm 1**：沿单步外层循环画出数据流，特别标出“Phase 2 优化目标（Eq. 12）以 $\hat{\mathbf{z}}_{0|t}$ 为锚点”与“Algorithm 1 第 11 行以 $\hat{\mathbf{z}}_{0|t}^{(N_L)}$ 为锚点并穿过 $\mathcal{D}$”的差异。
+3. **§4.3（Proposition 2 Eq. 13–15 与 Lemma 1 Eq. 16–17）**：重点读懂确定性收敛因子 $q^N$ 与 ULA 方差下界 $2\tau d\frac{1-q^{2N}}{1-q^2}$ 的对比，并对接本周唯一优先实践。
+4. **§4.4（Eq. 18–19）、§5.3（Fig. 4–5、Table 2–3）与 Appendix C.4（Table 12）**：把 $\rho_t = \sqrt{1-t}$ 与 W48 FLAIR 的 $\alpha = 1-t$ 并排对照，解释二者在混合方向、保留旧噪声比例上的异同。
+
+**暂缓部分：**Appendix B.4 的非线性相位恢复实现细节、Appendix D.3 的大规模视觉图集以及 SD3.5-Medium 推理脚本适配本周均暂缓。
+
+**理解标准。**能脱稿画出 FlowLPS 单步“$\mathbf{v}_t \to (\hat{\mathbf{z}}_{0|t}, \hat{\mathbf{z}}_{1|t}) \to$ pCN 噪声 $\hat{\boldsymbol{\epsilon}}_{1|t}$ / Phase 1 朗之万 $N_L$ 步 $\to$ Phase 2 近端 $N_P$ 步 $\to$ 仿射步进 $\mathbf{z}_{t-\Delta t}$”的数据流与张量角色；能用自己的话解释为什么固定预算 $N_T = N_L + N_P$ 下，$N_L=0$ 与 $N_L=N_T$ 各自会失效。
+
+---
+
+#### P2｜Improving Diffusion Inverse Problem Solving with Decoupled Noise Annealing（DAPS）
+
+**论文信息。**Bingliang Zhang、Wenda Chu、Julius Berner、Chenlin Meng、Anima Anandkumar、Yang Song。arXiv v1 提交于 2024-07-01，v3 更新于 2025-08-15；官方仓库明确标注为 **CVPR 2025 Oral**。本次核对 [arXiv 摘要页](https://arxiv.org/abs/2407.01521)、[v3 HTML 全文](https://arxiv.org/html/2407.01521v3) 及官方代码 [zhangbingliang2019/DAPS](https://github.com/zhangbingliang2019/DAPS) 的 README。本地逆问题专题的待读资料目录已收录 `DAPS_2407.01521.pdf`。
+
+**为什么作为本周可选精读。**W47 的 HDPS 直接借鉴了 DAPS 的“退火像素空间朗之万校正”思想，本周 P1 的 FlowLPS 更把 DAPS 设为“采样主导型”的代表基线（在 FlowLPS 中令 $N_P = 0$ 就退化为类似 DAPS 的更新，且 FlowLPS Table 1、Table 5、Table 7 多处直接与 DAPS 对照）。如果只读 HDPS 和 FlowLPS 而不看 DAPS，很容易不清楚“把相邻时间步解耦（给定 $\mathbf{x}_0$ 时 $\mathbf{x}_t$ 与 $\mathbf{x}_{t+\Delta t}$ 条件独立）”最初究竟在解决什么问题。
+
+**问题、贡献与主要证据。**传统扩散逆问题求解器（如 DPS）在每一步仅从 $p(\mathbf{x}_t \mid \mathbf{x}_{t+\Delta t}, \mathbf{y})$ 做小幅局部修改，导致早期噪声步一旦锁入错误模态，后期极难跨出（尤其在相位恢复等复杂非线性逆问题上）。DAPS 的核心贡献是提出**解耦退火后验采样**（v3 Eq. 2）：不再沿着强耦合的逆向 SDE 局部微调，而是在每个噪声水平 $t_1 \to t_2$ 依次做三件事：（1）求解无条件概率流 ODE（few-step Euler）估计 $\hat{\mathbf{x}}_0(\mathbf{x}_{t_1})$，构造高斯近似 $p(\mathbf{x}_0 \mid \mathbf{x}_{t_1}) \approx \mathcal{N}(\mathbf{x}_0; \hat{\mathbf{x}}_0(\mathbf{x}_{t_1}), r_{t_1}^2 \bm{I})$（Eq. 5）；（2）在干净空间用多步朗之万动力学（Eq. 4 / Eq. 7）从近似局部后验 $p(\mathbf{x}_0 \mid \mathbf{x}_{t_1}, \mathbf{y}) \propto p(\mathbf{x}_0 \mid \mathbf{x}_{t_1}) p(\mathbf{y} \mid \mathbf{x}_0)$ 采样 $\mathbf{x}_{0\mid \mathbf{y}}$；（3）用前向加噪 $\mathcal{N}(\mathbf{x}_{0\mid \mathbf{y}}, \sigma_{t_2}^2 \bm{I})$ 跳到下一噪声水平。作者还给出了潜空间版本 LatentDAPS（Eq. 8，梯度穿过解码器 $\mathcal{D}$）。
+
+**直接基线、证据与局限。**DAPS 在 FFHQ 与 ImageNet $256\times 256$（各 100 张验证图）上对比 DDRM、DPS、DDNM、DiffPIR、RED-diff、PSLD、ReSample 等基线：线性任务用 DAPS-1K（250 退火步 $\times$ 4 ODE NFE = 1000 NFE），非线性任务用 DAPS-4K（400 步 $\times$ 10 ODE NFE = 4000 NFE），像素端每轮使用 100 步朗之万（LatentDAPS 用 50 步）。在作者报告的 Table 1 中，DAPS 在 FFHQ 相位恢复（$\beta_{\mathbf{y}}=0.05$，按 DPS 协议 4 次独立采样择优）取得 PSNR $30.63_{\pm 3.13}$、SSIM $0.851_{\pm 0.072}$（正文引述对比前作提升 1.98 dB 的口径为 30.72 dB，HDR 为 $27.12_{\pm 3.53}$），大幅降低传统局部引导方法的崩溃率。**需要辨识的关键局限（Appendix E.2 及实验设置对比）：**（1）作者明确指出其 LatentDAPS 实现较朴素，朗之万更新后的样本可能落出干净图像流形，导致只在干净流形上训练的自编码器重构质量下降（这正是 HDPS 采用解码器反演对齐、FlowLPS 加入近端与 pCN 的直接动机之一）；（2）主实验 NFE 高达 1000–4000（以及每步 50–100 次 MCMC 迭代），而 FlowLPS 将其压缩适配到 SD3 的 40 NFE 协议（20 外步 $\times$ 2 ODE 步）时表现明显变弱（甚至在 FlowLPS Table 7 的 120 NFE 下感知指标仍落后于 40 NFE 的 FlowLPS），说明“纯粹依靠长程朗之万探索”的策略高度依赖充足的退火步与 MCMC 步数；（3）相位恢复采用 4 次独立运行取最优，不代表单次运行成功率。
+
+**本周阅读定位与暂缓。**与 FlowLPS（P1）配套时，本周**只精读 §3.1–3.3（Eq. 2–8）与 Appendix E.2（Limitations）**，并用三行对比表写清“DAPS Eq. (7)/(8) vs. FlowLPS Eq. (11)+(12) vs. HDPS §4.2–4.3”在（a）是否保留纯朗之万、（b）是否加近端/优化细化、（c）重加噪是否完全独立 $\mathcal{N}(0, I)$ 三个维度上的差异。MRI 实验（§4.3）、离散扩散扩展（Appendix C）与完整代码运行本周暂缓。
+
+**理解标准。**能说明为什么 DAPS 通过“先到干净空间采样 $\mathbf{x}_0$ 再加噪回 $\sigma_{t_2}$”打破了相邻噪声步的强锁死；能解释为什么在 40 NFE 严格预算下，单纯做 DAPS 式朗之万会遇到 Lemma 1 所指出的方差收敛瓶颈。
+
+---
+
+### 可以先了解、以后再深入
+
+#### P3｜Anchored Inertial Proposals with Objective Verification for Diffusion-Prior Inverse Problems（PIVOT）
+
+**预览信息。**Minwoo Kim、Seunghyeok Shin、Dabin Kim、Hongki Lim（Inha University）。2026-11-19 提交至 arXiv（近 30 天窗口内），arXiv 记录与官方仓库均明确标注被 **NeurIPS 2026** 录用。已核对 [arXiv 摘要页](https://arxiv.org/abs/2611.25551)、[v1 HTML 全文](https://arxiv.org/html/2611.25551v1) 及官方代码 [Seunghyeok0715/PIVOT2026](https://github.com/Seunghyeok0715/PIVOT2026)（README 给出像素预算 `K=40, J=15` 与 FFHQ 4× 超分示例命令）。
+
+**与本周主题的关联。**如果说 FlowLPS（P1）和 DAPS（P2）都在每个外层步里先得到去噪锚点 $\bm{\mu}_k = \hat{\mathbf{z}}_{0|t}$，再去优化形如 $\Phi_k(\mathbf{z}) = \ell(F(\mathbf{z}), \mathbf{y}) + \frac{\beta_k}{2}\|\mathbf{z} - \bm{\mu}_k\|_2^2$ 的干净空间近端目标（PIVOT v1 Eq. 1），那么 PIVOT 紧接着问了一个非常尖锐的工程与理论问题：**如果在非凸或梯度截断情况下，内层的激进迭代反而让 $\Phi_k$ 变差了怎么办？** PIVOT 用“惯性提议（Heavy-ball，按割线估计曲率计算步长与动量，Eq. 4）+ 显式目标校验（Eq. 5）”将“提出候选”与“是否接受”解耦——只有当候选解确实严格降低 $\Phi_k$ 时才接受，否则退回原去噪器预测 $\bm{\mu}_k$（*Propose with Inertia, Verify with an Objective Test*）。论文主实验仍以像素/潜空间扩散（FFHQ/ImageNet $256\times 256$ 各 100 图及 fastMRI 96 样本）为主，且作者在 §5 提到在多数高动态范围（HDR）设定下 PSNR 仍落后于最强基线，完整评估细节需结合正文与 Appendix E。
+
+**转为精读的条件：**先完成本周 FlowLPS（P1）的 §4.3 推导与下述一维对照实验，能够脱稿写清“重加噪方式（独立高斯 vs. pCN/DTA）”和“内层探索—细化分配（$N_L$ vs. $N_P$）”的作用；之后再精读 PIVOT 如何用二阶曲率估计与单调性校验来保护干净空间近端更新，本周不为此另开实验。
+
+---
+
+### 本周唯一优先实践任务：一维双机制下的“探索—细化”有限步预算对照
+
+**任务目的。**把 FlowLPS §4.3（Proposition 2 与 Lemma 1）以及“为什么不能永远只取 $N_L = 0$”做成一个**零训练、可精确核对解析解**的 1D 合成验证，而不是启动 SD3.5-Medium 或任何图像复现。本次整理仅预先核算了以下算例的参考数值与方程根，**没有运行任何模型训练或图像恢复实验**。
+
+**固定环境与预算。**普通 Python（NumPy 或 PyTorch 均可），`float64`，纯 CPU；预计用时 1–2 小时。**固定单步外层总更新预算 $N_T = N_L + N_P = 15$**（对齐 FlowLPS 主实验设定），统一用至少 $M = 2000$ 条并行粒子（固定随机种子，如 `seed = 42`）统计期望误差与越障比例。
+
+#### 实验 A｜单吸引盆精确收缩 vs. ULA 方差底（对应 Proposition 2 & Lemma 1）
+
+构造 1D 线性观测近端目标（$d=1$，算子 $A=1$，观测 $y=1$，先验锚点 $\hat{z}=0$，权衡系数 $\lambda=1$）：
+
+$$
+\Phi(z) = \frac{1}{2}(z - 1)^2 + \frac{1}{2}(z - 0)^2 = z^2 - z + \frac{1}{2}.
+$$
+
+该二次函数的精确曲率为 $\mu = L = 2$，唯一全局极小点为 $z^\star = 0.5$。取初始点 $z_0 = 0.0$、固定步长 $\tau = 0.1 \le 1/L = 0.5$，则精确收缩因子 $q = 1 - \tau\mu = 0.8$。在固定总步数 $N_T = 15$ 下对比三种分配（保持 $\Phi$ 的二次锚点固定在 $\hat{z}=0$）：
+
+1. **纯近端细化（$N_L = 0, N_P = 15$）**：纯梯度下降 $z_{k+1} = z_k - \tau\Phi'(z_k)$。由 Proposition 2 可解析算得终态误差 $|z_{15} - z^\star| = 0.5 \times 0.8^{15} \approx 0.01759219$，均方误差 $(z_{15} - z^\star)^2 \approx 3.09485 \times 10^{-4}$。
+2. **纯 ULA 采样（$N_L = 15, N_P = 0$）**：执行 $z_{k+1} = z_k - \tau\Phi'(z_k) + \sqrt{2\tau}\,\xi_k$（$\xi_k \sim \mathcal{N}(0, 1)$）。在一维二次函数下 Lemma 1 的不等式精确取等，理论期望平方误差为
+   $$
+   \mathbb{E}[(z_{15} - z^\star)^2] = q^{30}(z_0 - z^\star)^2 + 2\tau\frac{1 - q^{30}}{1 - q^2} \approx 0.55517730,
+   $$
+   已非常接近稳态噪声底 $\frac{2\tau}{1 - q^2} \approx 0.55555556$。
+3. **混合策略（$N_L = 5, N_P = 10$）**：先跑 5 步 ULA、再切为 10 步确定性梯度下降，理论期望平方误差收缩为 $q^{20}\big(q^{10}(z_0 - z^\star)^2 + 2\tau\frac{1 - q^{10}}{1 - q^2}\big) \approx 0.00602686$。
+
+**额外对照检查（对应 Algorithm 1 第 11 行细节）：**如果在 $N_L = 5, N_P = 10$ 中，Phase 2 改按 Algorithm 1 第 11 行把锚点中心从 $\hat{z}=0$ 重设到 $z^{(5)}$（即最小化 $\frac{1}{2}(z-1)^2 + \frac{1}{2}(z-z^{(5)})^2$），极小点会漂移到 $\frac{1+z^{(5)}}{2}$；记录这一变化对平均均方误差的影响，直观理解 Proposition 1（Eq. 12）与 Algorithm 1 之间的差异。
+
+#### 实验 B｜双吸引盆非线性观测：为什么不能永远选 $N_L = 0$？
+
+将线性观测换成 1D 相位恢复式非线性观测 $A(z) = z^2$、$y = 1$（正负两个解 $z = \pm 1$ 均满足观测），并设先验一步预测落在错误一侧的边缘 $\hat{z} = -0.2$，取 $\lambda = 0.2$：
+
+$$
+\Phi_{\mathrm{dw}}(z) = \frac{1}{2}(z^2 - 1)^2 + \frac{0.2}{2}(z + 0.2)^2.
+$$
+
+其驻点方程为 $\Phi_{\mathrm{dw}}'(z) = 2z(z^2 - 1) + 0.2(z + 0.2) = 0$，三个实根（本次已独立核算）分别位于左极小点 $z_-^\star \approx -0.95960508$、势垒极大点 $z_{\mathrm{bar}} \approx +0.02223444$ 和右极小点 $z_+^\star \approx +0.93737064$。假设真实目标位于正分支 $z_+^\star$ 附近，固定总步数 $N_T = 15$、步长 $\tau = 0.05$、起点 $z_0 = \hat{z} = -0.2$，扫描 $N_L \in \{0, 3, 5, 10, 15\}$（固定同一组粒子随机数矩阵以控制对照方差）。
+
+**指标与核对标准：**记录每个 $N_L$ 下的两项指标——（1）**跨过势垒比例** $P(z_{15} > 0)$；（2）**正分支内条件均方误差** $\mathbb{E}[(z_{15} - z_+^\star)^2 \mid z_{15} > 0]$。在本次核算参考值（`seed = 42`，2000 粒子）下：$N_L = 0$ 时跨垒比例严格为 $0$（所有粒子停在负分支 $\approx -0.6332$）；$N_L = 5, N_P = 10$ 时约 $34.35\%$ 跨垒且正分支条件 MSE 约 $0.1606$；而 $N_L = 15, N_P = 0$ 时跨垒比例增至约 $43.40\%$，但正分支条件 MSE 恶化至约 $0.2444$。
+
+**完成标准与预期产物。**
+
+1. **解析推导与代码一致性**：手写推导实验 A 中 Lemma 1 的 1D 递归等式，并在 `M = 2000` 粒子上验证经验 MSE 与理论公式误差处于蒙特卡洛标准误量级内；用多项式求根或符号验证实验 B 的势垒位于 $z_{\mathrm{bar}} > 0$，证明 $N_L = 0$ 确定无法跨垒。
+2. **数据流图与对比曲线**：绘制 $N_L \in \{0, 3, 5, 10, 15\}$ 下的“跨垒比例 vs. 正分支条件 MSE”双指标折线图（直观复刻 FlowLPS Fig. 5 在 1D 中的 U 型权衡），并附一张手画或脚本绘制的 FlowLPS 单外层步数据流图。
+3. **结论边界说明**：用 150–250 字说明该 1D 合成实验只能隔离“局部强凸收缩 vs. 跨盆随机跳出”的机制，不能代表高维 VAE 解码器 $\mathcal{D}$ 诱导的各向异性非凸景观，也不构成对真实图像 PSNR/FID 的直接预测。
+
+---
+
+### 核查边界、阅读顺序与科研组讨论
+
+**核查边界。**本期通过 arXiv 摘要页、HTML 全文（FlowLPS v2、DAPS v3、PIVOT v1）、官方 GitHub README（DAPS、PIVOT）及本地笔记完成题录、版本、发表状态、公式编号、实验配置与局限的核对；FlowLPS v2 未发现官方开源代码与正式会议录用标注，按预印本记录。除上文明确注明的 1D Toy 算例参考数值/多项式根的纯算术核对外，本期未下载模型权重、未复现三篇论文的图像恢复代码、未修改既有笔记或实验文件。文中“作者报告”“本次独立核对”与“机制推断”已分开标注。
+
+**最值得精读的 1–2 篇与阅读顺序：**首选 **P1（FlowLPS）**，余力允许再读 **P2（DAPS）指定部分**。推荐顺序为：**（1）先做 FlowLPS 小补充推导 Eq. (5) 与 Lemma 1 递推 $\to$（2）精读 FlowLPS Fig. 2、§4.1–4.4、Algorithm 1 与 Table 2–3/12 $\to$（3）完成本周唯一优先实践（实验 A+B） $\to$（4）读 DAPS §3.1–3.3（Eq. 2–8）与 Appendix E.2，写三栏对照表对比 DAPS、FlowLPS 与 HDPS**。PIVOT（P3）留到能清晰解释“锚定近端目标”与“探索-细化预算权衡”之后再深入。
+
+**本周唯一最优先任务：**完成上述 **1D“探索—细化”有限步预算对照（实验 A+B）**，产出包含手写推导、实验对比表/折线图、FlowLPS 单步数据流图与边界说明的一页笔记（仅留本地，不改动原 `Paper/` 笔记正文）。
+
+**可带到科研组讨论的问题：**在潜空间逆问题求解器（如 HDPS、FLAIR、FlowLPS）的文献对比中，很多消融只固定外层 NFE（例如 40 NFE），而内层通过 VAE 解码器 $\mathcal{D}$ 的反向传播次数（如 $N_T = 15$，单图耗时 200–290 秒）才是实际显存与时间瓶颈。如果在“固定总 wall-clock 时间或固定解码器反传总次数”而非仅固定外层 NFE 的协议下重新比较，DAPS 式的纯采样方法、FlowDPS 式的分支梯度与 FlowLPS 式的混合内循环各自可能会如何重新排序？我们应如何设计一个同时对齐外层 NFE 与总梯度开销的公平评测表？
