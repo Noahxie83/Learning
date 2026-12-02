@@ -47,7 +47,7 @@ tags:
 | 问题 | 如何将强大的预训练潜空间流匹配模型（如 SD3）以训练无关方式用作图像逆问题先验，同时克服含噪中间态似然难解、先验与退化观测目标冲突、重建偏离观测三大障碍（摘要句 1–3） |
 | 方法 | 基于已有变分分数蒸馏与硬数据一致性思路，提出四个核心组件的组合：（1）退化无关的流匹配变分正则目标；（2）确定性轨迹调整以引导先验进入高后验密度区；（3）解耦数据项与正则项实现硬数据一致性；（4）基于离线模型误差估计的时变正则权重校准（摘要句 4–7） |
 | 结果 | 在标准图像逆问题基准上，相比既有扩散与流模型后验采样基线，在重建质量与样本多样性方面均稳定占优；具体数据集（FFHQ、DIV2K、CelebA-HQ）、任务（超分、去模糊、补全）与指标口径（LPIPS、pFID、SSIM、PSNR、后验方差）在摘要中未展开，见 Section 5 与 Appendix（摘要句 8） |
-| 意义 | 作者主张该统一框架首次将潜空间生成建模、流匹配与变分推理结合到逆问题求解中（见 Section 1），在保持零训练成本的前提下兼顾高感知保真、强观测一致性与后验多样性；其实际适用边界受限于基座模型先验偏差、额外超参数及迭代数据项带来的计算开销 |
+| 意义 | 该统一框架将潜空间生成建模、流匹配与变分推理结合到逆问题求解中（见 Section 1），在零训练成本下兼顾感知保真、观测一致性与后验多样性；实际表现受基座模型先验偏差、额外超参数及迭代数据项计算开销制约 |
 
 ## 3.Conclusion and Limitations
 <font color="#ff0000">定位与结构说明：</font> 原文拥有独立结论节 **Section 6 Conclusion and Limitations**，由两段组成：第 1 段总结框架贡献与实验结论，第 2 段集中交代局限性与潜在滥用风险。
@@ -59,8 +59,8 @@ tags:
 - <font color="#ff0000">继承自基座生成模型的三类局限：</font> （1）训练数据选择引入的分布偏差；（2）输出分辨率受预训练模型制约（正文潜空间实验固定在 $768 \times 768$，像素空间固定在 $256 \times 256$）；（3）恢复分布外（out-of-distribution）模态的能力有限（Appendix A.14 进一步展示了 DIV2K 复杂高频纹理出现颗粒伪影与人脸局部语义失调两类失败案例）。
 - <font color="#ff0000">算法自身开销与调参局限：</font> 作者明确承认确定性轨迹调整引入了需要调控的额外超参数（正文未在此展开运行速度问题，但在 Appendix A.10 可见标准大 VAE 硬数据一致性单图需 172.34 s，远慢于 FlowChef 的 15.23 s，需借助 tinyVAE 与步数上限才降至 22.46 s）。
 - <font color="#ff0000">社会伦理风险：</font> 高保真图像恢复与编辑能力可能被滥用于不道德的图像篡改（例如正文 Figure 4 展示的文本引导局部编辑）。
-<font color="#ff0000">摘要与结论一致性核对：</font> 相比摘要，结论节新增了三方面信息：（1）通过“(latent)”将适用范围从潜空间扩展至像素空间流模型；（2）更明确强调“感知质量、观测贴合、样本多样性三者兼得”的综合主张；（3）补充了基座模型偏差、分辨率限制、分布外恢复受限、额外超参数与伦理滥用五项约束，但未在结论段提及硬数据一致性带来的推理耗时瓶颈及文本提示词（DAPE）对 DIV2K 性能的影响（后两者仅出现在 Appendix A.7 与 A.10）。
-<font color="#ff0000">直觉类比与适用边界：</font> 可以把用预训练流模型做逆问题恢复类比为**请一位只看过大量高清名画的修复大师，参照一张破损底稿复原画作**。如果每修一笔都让助手随机泼洒颜料干扰画面再让大师凭记忆补全（类似标准分数蒸馏的纯随机重加噪），画作很容易偏离破损底稿的真实结构，或因为反复平均而变得糊成一团（模式坍缩）。FLAIR 的三板斧分别对应：（1）**确定性轨迹调整**——每次让大师先看清自己刚才那一笔预判的草图趋势，只混入少量受控随机性，避免把画面拉离观测支持的区域；（2）**解耦硬数据一致性**——大师每润色一次细节，都把画布压回原始未破损底稿的边界上强制对齐，防止越画越偏；（3）**离线精度校准权重**——事先摸清大师在“构图阶段”最稳、而在“收尾微调极细笔触阶段”反而容易画蛇添足（对应 $t \lt 0.2$ 时 SD3 的流匹配误差急剧升高），于是只在大师最可靠的阶段采纳其建议，临近收尾时干脆收手。该类比的适用边界在于：大师的“画风记忆”代表固定的预训练流模型 $v_\theta$，无法修补其从未见过的分布外结构；而实际“压回底稿”在潜空间中必须经过非线性 VAE 解码器 $D$ 做迭代梯度下降，并非一次瞬时几何投影，因此会带来显著额外算力开销并依赖噪声早停阈值。
+<font color="#ff0000">摘要与结论对比：</font> 相比摘要，结论节新增了三方面信息：（1）通过“(latent)”将适用范围从潜空间扩展至像素空间流模型；（2）更明确强调“感知质量、观测贴合、样本多样性三者兼得”的综合主张；（3）补充了基座模型偏差、分辨率限制、分布外恢复受限、额外超参数与伦理滥用五项约束，但未在结论段提及硬数据一致性带来的推理耗时瓶颈及文本提示词（DAPE）对 DIV2K 性能的影响（后两者仅出现在 Appendix A.7 与 A.10）。
+<font color="#ff0000">直觉类比：</font> 可以把用预训练流模型做逆问题恢复类比为**请一位只看过大量高清名画的修复大师，参照一张破损底稿复原画作**。如果每修一笔都让助手随机泼洒颜料干扰画面再让大师凭记忆补全（类似标准分数蒸馏的纯随机重加噪），画作很容易偏离破损底稿的真实结构，或因为反复平均而变得糊成一团（模式坍缩）。FLAIR 的三板斧分别对应：（1）**确定性轨迹调整**——每次让大师先看清自己刚才那一笔预判的草图趋势，只混入少量受控随机性，避免把画面拉离观测支持的区域；（2）**解耦硬数据一致性**——大师每润色一次细节，都把画布压回原始未破损底稿的边界上强制对齐，防止越画越偏；（3）**离线精度校准权重**——事先摸清大师在“构图阶段”最稳、而在“收尾微调极细笔触阶段”反而容易画蛇添足（对应 $t \lt 0.2$ 时 SD3 的流匹配误差急剧升高），于是只在大师最可靠的阶段采纳其建议，临近收尾时干脆收手。实际实现中，数据一致性在潜空间需经非线性 VAE 解码器 $D$ 迭代梯度下降求解，开销较高并依赖噪声早停阈值。
 
 # Second Time
 
@@ -71,7 +71,7 @@ tags:
 2. <font color="#ff0000">迭代加噪导致中间态数据似然不可解析计算：</font> 生成过程是逐时间步去噪的，中间状态 $x_t$ 混有随时间变化的随机噪声，无法像干净图像 $x_0$ 那样直接评估 $p(y \mid x_t)$，导致精确贝叶斯后验引导不可直接计算。
 3. <font color="#ff0000">先验高密度偏置损害观测保真度：</font> 生成模型天然偏向训练分布的高密度区域；当待恢复的真实测试样本落在先验低密度区域时，先验梯度会过强地把估计拉向“先验上更常见但与观测 $y$ 不符”的图像，引发目标冲突与观测偏离。
 <font color="#ff0000">总体框架与四项贡献：</font> 基于上述矛盾，作者提出训练无关的变分推理框架 FLAIR，并通过 [Fig1 精读](#fig1) 直观展示“伴随初始化 $\rightarrow$ 交替执行流匹配正则更新与硬数据一致性投影”的迭代机制。作者宣称这是首个将潜空间生成建模、流匹配与变分推理统一到逆问题求解中的框架，并将贡献归纳为四点：（1）面向流匹配先验的新变分目标；（2）引导先验进入与观测更一致区域的确定性轨迹调整；（3）解耦数据项与正则项以实现硬数据一致性；（4）基于离线模型精度估计的时变正则权重校准方案。
-<font color="#ff0000">证据归属与边界说明：</font> “首个统一三者”属于作者基于现有文献的定位主张；潜空间非线性和似然难解是领域共识（见 Section 2 文献梳理）；而“确定性轨迹调整、硬数据一致性、离线权重校准各自不可或缺”的主张则在 Section 5.3 消融实验（[Table3 精读](#table3)、[Fig6 精读](#fig6)）与 Appendix A.6（[FigA1 精读](#figa1)）中接受直接实证检验。本节末尾自然引出 Section 2，对深度学习先验与后验采样各技术路线展开定位对比。
+<font color="#ff0000">章节衔接：</font> 确定性轨迹调整、硬数据一致性与离线权重校准三项核心设计的独立贡献均在 Section 5.3 消融实验（[Table3 精读](#table3)、[Fig6 精读](#fig6)）与 Appendix A.6（[FigA1 精读](#figa1)）中检验；随后 Section 2 对深度学习先验与后验采样各技术路线展开定位对比。
 
 ## 2.Related Work
 <font color="#ff0000">本节定位与脉络结构：</font> Section 2 将逆问题求解文献按“先验类型”与“后验采样范式”两条轴线梳理，旨在精确标定 FLAIR 在既有技术谱系中的继承来源与核心差异。
@@ -92,8 +92,8 @@ y = \mathcal{A}x + \nu
 $$
     直觉上，真实干净图像 $x \in \mathbb{R}^n$ 先经过退化测量过程 $\mathcal{A}: \mathbb{R}^n \mapsto \mathbb{R}^m$ 损失信息，再叠加随机测量噪声 $\nu \in \mathbb{R}^m$，最终得到退化观测 $y \in \mathbb{R}^m$。其中 $x$ 为未知目标信号，$y$ 为已知输入，$\mathcal{A}$ 为已知前向算子，$\nu$ 为标准差为 $\sigma_\nu$ 的加性高斯随机噪声。
   - <font color="#ff0000">数学性质与推导检验：</font> 本式为问题定义式。当 $m \lt n$（如 $8\times$/$12\times$ 超分、遮挡 1/3 的补全）或 $\mathcal{A}$ 存在大量接近零的奇异值（如 61 像素运动模糊核）时，$\mathcal{A}$ 不可逆或严重病态（ill-conditioned），直接求逆会将噪声 $\nu$ 剧烈放大，导致逆问题不适定（ill-posed）。
-  - <font color="#ff0000">维度、条件与原文边界：</font> 维度满足 $\mathcal{A}x \in \mathbb{R}^m$ 与 $\nu \in \mathbb{R}^m$ 逐元素相加；正文隐含 $\nu \sim \mathcal{N}(0, \sigma_\nu^2 \mathrm{Id})$ 各向同性零均值假设（见 Eq. (4)）。需注意 Eq. (1) 仅定义像素空间线性观测模型，进入潜空间后 $\mathcal{A}$ 需与非线性解码器 $D$ 复合。
-  - <font color="#ff0000">后续作用与证据边界：</font> 决定观测似然 $p(y \mid x)$ 的高斯二次型形式，直接生成后续硬数据一致性子问题 $\lVert y - \mathcal{A}(\mu_x) \rVert^2$。本文全部实验均假定 $\mathcal{A}$ 已知且噪声为已知低水平高斯白噪声（$\sigma_\nu = 0.5\%$），未验证盲退化（未知模糊核）或强噪声/泊松噪声情形。
+  - <font color="#ff0000">维度与适用条件：</font> 维度满足 $\mathcal{A}x \in \mathbb{R}^m$ 与 $\nu \in \mathbb{R}^m$ 逐元素相加；正文隐含 $\nu \sim \mathcal{N}(0, \sigma_\nu^2 \mathrm{Id})$ 各向同性零均值假设（见 Eq. (4)）。需注意 Eq. (1) 仅定义像素空间线性观测模型，进入潜空间后 $\mathcal{A}$ 需与非线性解码器 $D$ 复合。
+  - <font color="#ff0000">作用与实验设定：</font> 决定观测似然 $p(y \mid x)$ 的高斯二次型形式，直接生成后续硬数据一致性子问题 $\lVert y - \mathcal{A}(\mu_x) \rVert^2$。本文实验假定 $\mathcal{A}$ 已知且噪声为已知低水平高斯白噪声（$\sigma_\nu = 0.5\%$）。
 - <font color="#ff0000">公式 2（Section 3.1 Eq. (2)：变分能量泛函）：</font>
   - <font color="#ff0000">定位与目的：</font> 将不适定逆问题转化为可优化的正则化能量最小化形式，建立数据项与先验项的标准拆解框架。
   - <font color="#ff0000">原式与直觉：</font>
@@ -101,7 +101,7 @@ $$
 \mathcal{E}(x,y) = \mathcal{D}(x,y) + \mathcal{R}(x)
 $$
     能量泛函 $\mathcal{E}(x,y)$ 衡量候选解 $x$ 的总体代价：$\mathcal{D}(x,y)$ 惩罚 $x$ 偏离观测 $y$ 的程度，$\mathcal{R}(x)$ 惩罚 $x$ 偏离自然图像先验规律的程度。
-  - <font color="#ff0000">数学性质与边界：</font> 本式为定义式，默认两项之间的相对权重已被吸收进 $\mathcal{D}(x,y)$ 或 $\mathcal{R}(x)$ 内部（在贝叶斯形式中由噪声方差 $\sigma_\nu^2$ 隐式调控，在 FLAIR 中则由 $\lambda_{\mathcal{R}}(t)$ 与交替解耦优化显式调控）。
+  - <font color="#ff0000">数学性质：</font> 本式为定义式，默认两项之间的相对权重已被吸收进 $\mathcal{D}(x,y)$ 或 $\mathcal{R}(x)$ 内部（在贝叶斯形式中由噪声方差 $\sigma_\nu^2$ 隐式调控，在 FLAIR 中则由 $\lambda_{\mathcal{R}}(t)$ 与交替解耦优化显式调控）。
   - <font color="#ff0000">后续作用：</font> 全文方法设计均围绕如何用预训练流模型构造 $\mathcal{R}(x)$，以及如何独立精准地最小化 $\mathcal{D}(x,y)$ 展开。
 - <font color="#ff0000">公式 3（Section 3.1 无编号行内公式：贝叶斯后验与负对数域对应关系）：</font>
   - <font color="#ff0000">定位与目的：</font> 在变分优化（Eq. (2)）与概率统计建模之间建立一一映射，为引入生成模型先验 $p(x)$ 提供理论桥梁。
@@ -119,10 +119,10 @@ $$
 $$
     直觉上，$\psi_t(x)$ 是一条随时间 $t \in [0,1]$ 光滑演化的样本流轨迹，$v_{\theta,t}(\cdot)$（文中同时记作 $v_\theta(x_t, t)$）给出轨迹在每一点处的瞬时速度向量。注意本文采用从噪声 $t=1$ 指向数据 $t=0$ 的时间约定（与 SD3/Rectified Flow 的常见反向积分约定一致）：采样时从 $t=1$ 处的初始简单分布 $p_1(x)$（标准高斯）出发，沿时间递减方向积分 ODE 至 $t=0$ 到达复杂目标数据分布 $p_0(x)$。
   - <font color="#ff0000">维度、条件与潜空间过渡：</font> 若运行在潜空间，状态 $\psi_t(x) \in \mathbb{R}^d$ 且 $v_{\theta,t}: \mathbb{R}^d \mapsto \mathbb{R}^d$；要求速度场关于空间变量满足局部 Lipschitz 连续以保证 ODE 解存在唯一。Section 3.2 紧接着引入预训练自编码器 $E: \mathbb{R}^n \mapsto \mathbb{R}^d$ 与 $D: \mathbb{R}^d \mapsto \mathbb{R}^n$（$d \ll n$），指出 $D$ 的非线性把原本线性的 $\mathcal{A}$ 变为非线性前向算子，解释了像素空间线性方法难以迁移的根源。
-  - <font color="#ff0000">用途与边界：</font> 本式在推理时并不直接作为无条件采样器求解，而是说明冻结参数 $\theta$ 的速度场 $v_\theta$ 已编码了数据流形结构，可供 Section 4 提取近似分数与构造流匹配正则项。
+  - <font color="#ff0000">用途与范围：</font> 本式在推理时并不直接作为无条件采样器求解，而是说明冻结参数 $\theta$ 的速度场 $v_\theta$ 已编码了数据流形结构，可供 Section 4 提取近似分数与构造流匹配正则项。
 - <font color="#ff0000">公式 5（Section 3.3 Eq. (4)：高斯观测似然下的贝叶斯后验）：</font>
   - <font color="#ff0000">定位与目的：</font> 将 Section 3.1 的贝叶斯框架具体化到时间 $t=0$ 的干净目标 $x_0$，明确噪声似然的参数形式。
-  - <font color="#ff0000">原式与细节核对：</font>
+  - <font color="#ff0000">原式与细节：</font>
 $$
 p(x_0 \mid y) \propto p(y \mid x_0)p(x_0)
 $$
@@ -160,7 +160,7 @@ $$
     本式引用自最大似然扩散训练结果（Song et al. `[50]`）与 Stein 单粒子近似（`[31]`）：
     1. <font color="#ff0000">数据项变形：</font> 先将高斯变分分布方差设为 $\sigma_x^2 = 0$（退化为集中在 $\mu_x$ 处的 Dirac 分布，即单粒子近似），把高斯似然 $p(y \mid x_0) = \mathcal{N}(f(x_0), \sigma_\nu^2 \mathrm{Id})$ 代入 $-\log p(y \mid x_0)$，忽略与 $\mu_x$ 无关的对数归一化常数 $\frac{m}{2}\log(2\pi\sigma_\nu^2)$，即得二次残差项 $\frac{\lVert y - f(\mu_x) \rVert^2}{2\sigma_\nu^2}$。
     2. <font color="#ff0000">正则项变形：</font> 按 `[50]` 的定理，当两个分布沿同一前向扩散过程演化至各噪声时刻 $t \in [0, T]$ 时，其初末态 KL 散度之差可表为整条轨迹上的加权 Fisher 散度积分 $\int_0^T \omega(t)\,\mathbb{E}_{q(x_t \mid y)}[\lVert \nabla_x \log q(x_t \mid y) - \nabla_x \log p(x_t) \rVert^2]\,\mathrm{d}t$；特别地，在连续扩散 SDE 中取 $\omega(t) = \beta(t)/2$ 时可精确恢复 ELBO 梯度（忽略 $t=T$ 处边界 KL 残差，假设 $q(x_T \mid y) \approx p(x_T)$）。
-  - <font color="#ff0000">条件核查与缺口说明：</font> （1）当 $\sigma_x^2 = 0$ 时，$q(x_0 \mid y)$ 为点质量，$\text{KL}(q(x_0 \mid y) \parallel p(x_0))$ 在严格测度论意义下为无穷大，但一旦加噪至 $t \gt 0$，卷积核使 $q(x_t \mid y)$ 成为光滑高斯分布，分数 $\nabla_x \log q(x_t \mid y)$ 解析存在；（2）正文把 $f(\mu_x)$ 放入 $\mathbb{E}_{q(x_0 \mid y)}[\cdot]$ 中，因 $f(\mu_x)$ 已不含随机变量 $x_0$，该期望实为冗余记法（直接等于 $\frac{\lVert y - f(\mu_x) \rVert^2}{2\sigma_\nu^2}$）；（3）直接对 Eq. (7) 关于 $\mu_x$ 求梯度需要反向传播穿过预训练生成模型的雅可比矩阵，显存与算力开销极高，因此引出 Eq. (8)。
+  - <font color="#ff0000">前提条件与细节：</font> （1）当 $\sigma_x^2 = 0$ 时，$q(x_0 \mid y)$ 为点质量，$\text{KL}(q(x_0 \mid y) \parallel p(x_0))$ 在严格测度论意义下为无穷大，但一旦加噪至 $t \gt 0$，卷积核使 $q(x_t \mid y)$ 成为光滑高斯分布，分数 $\nabla_x \log q(x_t \mid y)$ 解析存在；（2）正文把 $f(\mu_x)$ 放入 $\mathbb{E}_{q(x_0 \mid y)}[\cdot]$ 中，因 $f(\mu_x)$ 已不含随机变量 $x_0$，该期望实为冗余记法（直接等于 $\frac{\lVert y - f(\mu_x) \rVert^2}{2\sigma_\nu^2}$）；（3）直接对 Eq. (7) 关于 $\mu_x$ 求梯度需要反向传播穿过预训练生成模型的雅可比矩阵，显存与算力开销极高，因此引出 Eq. (8)。
 - <font color="#ff0000">公式 9（Section 3.3 Eq. (8)：正则项的 Wasserstein 梯度流近似梯度）：</font>
   - <font color="#ff0000">定位与目的：</font> 绕过对生成模型分数网络反向求导的昂贵雅可比计算，给出可直接用于梯度下降的正则项更新方向。
   - <font color="#ff0000">原式与推导依据：</font>
@@ -172,7 +172,7 @@ $$
 
 ## <font color="#ff0000">4.Method</font>
 <font color="#ff0000">本节定位与核心架构总览：</font> Section 4 是全文核心方法章，围绕四项关键机制构建 FLAIR 框架：（1）<font color="#ff0000">流匹配变分表述（Flow Formulation，Proposition 1）</font> 将 Eq. (7)–(8) 的分数差重写为速度场差，直接对接冻结流模型 $v_\theta$；（2）<font color="#ff0000">解耦硬数据一致性与伴随初始化（Hard Data Consistency）</font> 替代软惩罚，强制每步估计回归观测流形；（3）<font color="#ff0000">离线精度校准权重（Accuracy Calibration）</font> 按流模型各时间步误差倒数自适应调节正则强度并在 $t \lt 0.2$ 截断；（4）<font color="#ff0000">确定性轨迹调整（Deterministic Trajectory Adjustment，Proposition 2）</font> 将上一步预测的确定性噪声端 $\hat{x}_1$ 与新随机噪声 $\epsilon$ 混合，把加噪潜变量牵引至高后验密度区以克服 SDS 类方法的模式坍缩。随后 Section 4.1 给出完整迭代流程 [Algorithm1 精读](#algorithm1)，并与导言机制图 [Fig1 精读](#fig1) 一一对应。
-<font color="#ff0000">实现边界与原文核对说明：</font> 潜空间主实验基于 SD3.5-Medium（含 FFHQ 固定文本 / DIV2K DAPE 描述提示词与 CFG scale = 2）；像素空间实现（Section 5.2 与 Appendix A.9）无需编码器 $E$ 与解码器 $D$，直接在像素域优化 $\mu_x$；Algorithm 1 伪代码循环头字面写为 $t \leftarrow 1$ 至 $0$，但 Section 4 与 Section 4.1 明确说明因 $t \lt 0.2$ 时置 $\lambda_{\mathcal{R}}(t) = 0$ 而实际于 $t = 0.2$ 终止。每轮循环仅调用一次 $v_\theta(x_t, t)$，其结果在正则更新（`REG`）与确定性噪声预测（`DTA`）两处复用。
+<font color="#ff0000">实现细节说明：</font> 潜空间主实验基于 SD3.5-Medium（含 FFHQ 固定文本 / DIV2K DAPE 描述提示词与 CFG scale = 2）；像素空间实现（Section 5.2 与 Appendix A.9）无需编码器 $E$ 与解码器 $D$，直接在像素域优化 $\mu_x$；Algorithm 1 伪代码循环头字面写为 $t \leftarrow 1$ 至 $0$，但 Section 4 与 Section 4.1 明确说明因 $t \lt 0.2$ 时置 $\lambda_{\mathcal{R}}(t) = 0$ 而实际于 $t = 0.2$ 终止。每轮循环仅调用一次 $v_\theta(x_t, t)$，其结果在正则更新（`REG`）与确定性噪声预测（`DTA`）两处复用。
 下面按原文出现顺序，对 Section 4 与 Section 4.1 中的全部 11 项数学关系执行完整六步推导与严格一致性核查。
 - <font color="#ff0000">公式 10（Section 4 Proposition 1 Eq. (9) 与公式 11 Eq. (10)：流匹配变分目标与正则梯度）：</font>
   - <font color="#ff0000">定位与目的：</font> Proposition 1 是 FLAIR 将分数基变分采样（Eq. (7)–(8)）改写为速度场基流匹配目标的核心命题，使冻结的速度场预测网络 $v_\theta(x_t, t)$ 无需转换回去噪或分数参数化即可直接充当正则器。
@@ -189,10 +189,10 @@ $$
 \nabla_x \log q(x_t \mid y) - \nabla_x \log p(x_t) \approx -\frac{(1-t)u_t(x_t \mid \epsilon) + x_t}{t} - \left(-\frac{(1-t)v_\theta(x_t, t) + x_t}{t}\right) = \frac{1-t}{t}\left(v_\theta(x_t, t) - u_t(x_t \mid \epsilon)\right)
 $$
     可见 $x_t / t$ 项精确抵消！将其代入 Eq. (8) 的 Wasserstein 梯度流并选择权重 $\omega(t) = \frac{t}{1-t}\lambda_{\mathcal{R}}(t)$（Appendix A.1 先取 $\omega(t) = \frac{t}{1-t}$ 化为单位权重），立得梯度 $\mathbb{E}_{t, q(x_t \mid y)}[\lambda_{\mathcal{R}}(t)(v_\theta(x_t, t) - u_t(x_t \mid \epsilon))]$。
-  - <font color="#ff0000">严格核对发现的两处原文细节瑕疵：</font>
+  - <font color="#ff0000">两处原文细节差异：</font>
     1. <font color="#ff0000">Eq. (10) 漏写括号的笔误：</font> 原文 Eq. (10) 字面写成 $\lambda_{\mathcal{R}}(t) v_\theta(x_t, t) - u_t(x_t \mid \epsilon)$，导致标量权重 $\lambda_{\mathcal{R}}(t)$ 仅乘在 $v_\theta$ 上而非整个差值上；对照 Eq. (8) 的 $\omega(t)(\nabla_x \log q - \nabla_x \log p)$、Appendix A.1 Eq. (26) 以及 Algorithm 1 的 $\nabla_{\mu_x} R \leftarrow v_\theta(x_t, t) - u_t(x_t \mid \hat{\epsilon})$ 与 $\mu_x \leftarrow \mu_x - \lambda_R \nabla_{\mu_x} R$，可确认数学本意应为 $\lambda_{\mathcal{R}}(t)\big(v_\theta(x_t, t) - u_t(x_t \mid \epsilon)\big)$，Eq. (10) 属于排版漏括号。
     2. <font color="#ff0000">目标函数与梯度的权重幂次差异：</font> 把分数差 $\frac{1-t}{t}(v_\theta - u_t)$ 代入 Eq. (7) 的**平方范数**会产生因子 $\frac{(1-t)^2}{t^2}$，因此由 Eq. (7) 严格得到单位权重的 Eq. (25) 需要 $\omega(t) = \frac{t^2}{(1-t)^2}$；而代入 Eq. (8) 的**线性分数差**仅产生一次因子 $\frac{1-t}{t}$，需要 $\omega(t) = \frac{t}{1-t}$。Appendix A.1 统一写“取 $\omega(t) = \frac{t}{1-t}$ 得到条件流匹配目标”，严格而言仅对线性梯度形式精确成立，对平方目标隐含额外吸收了一次因子 $\frac{t}{1-t}$ 或将其统一归入后续设计的 $\lambda_{\mathcal{R}}(t)$ 中。
-  - <font color="#ff0000">推理用途与边界：</font> 推理时并不直接最小化 Eq. (9) 整体，而是按梯度方向（Eq. (10) 修正括号后，即 Algorithm 1）做随机梯度步，并把 $\mathcal{D}(x,y)$ 解耦为独立硬约束步。该目标对退化算子 $\mathcal{A}$ 完全无依赖（degradation-agnostic），因为 $\mathcal{R}(x)$ 中不出现 $y$ 或 $\mathcal{A}$。
+  - <font color="#ff0000">推理用途：</font> 推理时并不直接最小化 Eq. (9) 整体，而是按梯度方向（Eq. (10) 修正括号后，即 Algorithm 1）做随机梯度步，并把 $\mathcal{D}(x,y)$ 解耦为独立硬约束步。该目标对退化算子 $\mathcal{A}$ 完全无依赖（degradation-agnostic），因为 $\mathcal{R}(x)$ 中不出现 $y$ 或 $\mathcal{A}$。
 - <font color="#ff0000">公式 12（Section 4 无编号行内公式：线性条件流与高斯变分重参数化）：</font>
   - <font color="#ff0000">定位与目的：</font> 规定变分分布 $q(x_0 \mid y)$ 沿最优传输（OT）线性流前向加噪至任意时刻 $t$ 时的解析分布与采样公式，为 Eq. (11) 提供起点。
   - <font color="#ff0000">原式与展开：</font>
@@ -216,7 +216,7 @@ $$
 u_t(x_t \mid \epsilon) = \epsilon - \frac{x_t - t\epsilon}{1 - t} = \frac{(1 - t)\epsilon - x_t + t\epsilon}{1 - t} = \frac{\epsilon - x_t}{1 - t}
 $$
     3. <font color="#ff0000">第三步（反解噪声项并代回分数式）：</font> 由上式解出 $\epsilon = (1 - t)u_t(x_t \mid \epsilon) + x_t$，代入 $-\frac{\epsilon}{t}$ 即得 Eq. (11)。
-  - <font color="#ff0000">核查与边界：</font> 全程为**精确恒等式**，成立条件为 $t \in (0, 1)$ 且 $x_t = (1-t)\mu_x + t\epsilon$。正文记号写作 $\nabla_x$，Appendix A.1 记作 $\nabla_{x_t}$，二者指代同一对当前含噪状态的梯度。
+  - <font color="#ff0000">核心分析：</font> 全程为**精确恒等式**，成立条件为 $t \in (0, 1)$ 且 $x_t = (1-t)\mu_x + t\epsilon$。正文记号写作 $\nabla_x$，Appendix A.1 记作 $\nabla_{x_t}$，二者指代同一对当前含噪状态的梯度。
 - <font color="#ff0000">公式 14（Section 4 Eq. (12)）与公式 15（Section 4 Eq. (13)：流速度场与加噪先验分数的互换近似）：</font>
   - <font color="#ff0000">定位与目的：</font> 证明最优传输流匹配模型 $v_\theta(x_t, t)$ 与加噪数据先验分数 $\nabla_x \log p(x_t)$ 之间存在闭合线性变换，从而允许用冻结速度网络替代难以直接获得的分数函数。
   - <font color="#ff0000">原式：</font>
@@ -241,7 +241,7 @@ $$
 \nabla_{x_t} \log p_t(x_t) = -\frac{x_t - (1 - t)\big(x_t - t v^*(x_t, t)\big)}{t^2} = -\frac{t x_t + t(1 - t)v^*(x_t, t)}{t^2} = -\frac{(1 - t)v^*(x_t, t) + x_t}{t}
 $$
     4. <font color="#ff0000">网络近似与反解：</font> 用预训练模型 $v_\theta(x_t, t)$ 近似最优速度 $v^*(x_t, t)$ 即得 Eq. (13)；把 Eq. (13) 两边同乘 $-t$、减 $x_t$ 再除以 $1-t$ 即得等价形式 Eq. (12)。
-  - <font color="#ff0000">近似来源与核查：</font> 对理论最优 $v^*(x_t, t)$ 上式为精确等式，近似号 $\approx$ 仅来自有限容量网络 $v_\theta$ 的逼近误差（以及推理时开启 CFG scale = 2 后 $v_\theta$ 偏离严格无条件边际速度场的事实——原文未讨论 CFG 对该精确对应关系的扰动）。此外，正文 Section 4 两处引用附录证明时均显示 `subsection A.3`，其中 Eq. (12)–(13) 的确对应 Appendix A.3，但后文 Proposition 2 的推导实际位于 Appendix A.2（因 TeX 源码中 A.2 与 A.3 误用了相同的 `\label`）。
+  - <font color="#ff0000">近似来源：</font> 对理论最优 $v^*(x_t, t)$ 上式为精确等式，近似号 $\approx$ 仅来自有限容量网络 $v_\theta$ 的逼近误差（以及推理时开启 CFG scale = 2 后 $v_\theta$ 偏离严格无条件边际速度场的事实——原文未讨论 CFG 对该精确对应关系的扰动）。此外，正文 Section 4 两处引用附录证明时均显示 `subsection A.3`，其中 Eq. (12)–(13) 的确对应 Appendix A.3，但后文 Proposition 2 的推导实际位于 Appendix A.2（因 TeX 源码中 A.2 与 A.3 误用了相同的 `\label`）。
 - <font color="#ff0000">公式 16（Section 4 无编号行内公式：解耦硬数据一致性与伴随初始化）：</font>
   - <font color="#ff0000">定位与目的：</font> 解决既有变分方法（RED-Diff、RSD）采用软惩罚容易偏离观测的缺陷，借鉴 ReSample `[47]` 的硬数据一致性思路，同时利用变分框架自由初始化的优势从观测域直接起步。
   - <font color="#ff0000">原式与机制解析：</font>
@@ -249,7 +249,7 @@ $$
 \min \mathbb{E}_{q(x_0 \mid y)}[-\log p(y \mid x_0)], \qquad \mu_x = E(A^\top y)
 $$
     在单粒子近似 $\sigma_x^2 = 0$ 与高斯似然下，数据项最小化化简为 Algorithm 1 中的 $\mu_x \leftarrow \arg\min_{\mu_x} \lVert y - \mathcal{A}(\mu_x) \rVert^2$（潜空间中隐含先经解码器 $D(\mu_x)$ 再施加像素退化算子 $\mathcal{A}$）。伴随初始化先用像素空间线性前向算子的伴随 $A^\top$ 将观测 $y$ 映射回图像维空间 $\mathbb{R}^n$，再经冻结编码器 $E$ 压入潜空间得到初值 $\mu_x$。
-  - <font color="#ff0000">实现细节与符号核对：</font> （1）正如 Appendix A.4 披露，实际实现中并非求解精确无噪等式 $\mathcal{A}(D(\mu_x)) = y$，而是采用求和平方误差的 SGD，并在损失降至早停阈值 $1 \times 10^{-4} \cdot \text{len}(y)$ 时提前终止，以防把观测噪声 $\nu$ 过拟合进潜变量；（2）Section 4 正文写作伴随 $A^\top$（$\mu_x = E(A^\top y)$），而 [Fig1 精读](#fig1) 图中标注为伪逆形式 $\mu_0 = A^\dagger y$，两者对掩码补全算子一致，但对一般下采样或模糊算子存在尺度与频谱差异，正文强调“其他初始化策略也同样可行”。
+  - <font color="#ff0000">实现细节与符号：</font> （1）正如 Appendix A.4 披露，实际实现中并非求解精确无噪等式 $\mathcal{A}(D(\mu_x)) = y$，而是采用求和平方误差的 SGD，并在损失降至早停阈值 $1 \times 10^{-4} \cdot \text{len}(y)$ 时提前终止，以防把观测噪声 $\nu$ 过拟合进潜变量；（2）Section 4 正文写作伴随 $A^\top$（$\mu_x = E(A^\top y)$），而 [Fig1 精读](#fig1) 图中标注为伪逆形式 $\mu_0 = A^\dagger y$，两者对掩码补全算子一致，但对一般下采样或模糊算子存在尺度与频谱差异，正文强调“其他初始化策略也同样可行”。
 - <font color="#ff0000">公式 17（Section 4 Eq. (14)：离线精度校准的时变正则权重）：</font>
   - <font color="#ff0000">定位与目的：</font> 不同噪声水平 $t$ 下流模型速度预测难度显著不均（参见 Karras et al. `[21]` 及 [FigA1 精读](#figa1)），需要按模型在各时刻的实际可靠度自动调节正则化步长，并在精度崩塌的低噪声区切断正则项。
   - <font color="#ff0000">原式与截断规则：</font>
@@ -257,8 +257,8 @@ $$
 \lambda_{\mathcal{R}}(t) = \frac{1}{N} \left( \sum_{i=1}^N \left\lVert v_\theta(x_t^{(i)}, t) - u_t(x_t^{(i)} \mid \epsilon) \right\rVert^2 \right)^{-1}, \qquad \lambda_{\mathcal{R}}(t) = 0 \quad \text{for } t \lt 0.2
 $$
   - <font color="#ff0000">直觉与离线构造流程：</font> 正则项 $\mathcal{R}(x)$ 在形式上与预训练流模型的条件流匹配训练损失 $\mathcal{L}_{CFM}$ 一致，因此可离线抽取 $N$ 张校准图像（Appendix A.6 使用 $N=100$），在 $t \in [0, 1]$ 上取 100 个线性等距时间步，计算流模型预测速度 $v_\theta(x_t^{(i)}, t)$ 与真实条件速度 $u_t(x_t^{(i)} \mid \epsilon)$ 的均方误差并求逆。误差越大的时间步获得越小的正则权重，反之亦然；在 $t \lt 0.2$ 区间由于 SD3 难以从微弱残余噪声中分离高频细节且小预测误差会被放大，误差急剧攀升至超过 $t=1$ 处初值（见 [FigA1 精读](#figa1)），故直接置 $\lambda_{\mathcal{R}}(t) = 0$。
-  - <font color="#ff0000">公式与文字表述的严谨核对：</font> 本式为经验设计式（empirical）。核对文字“average the error over all images to obtain the expected model error... take the reciprocal of the model error $\lambda_{\mathcal{R}}(t) = \mathcal{L}_{CFM,t}^{-1}$”与 Eq. (14) 数学写法可见一处因子位置差异：若先对 $N$ 张图求平均再取倒数，结果应为 $\left(\frac{1}{N}\sum_{i=1}^N \lVert v_\theta(x_t^{(i)}, t) - u_t(x_t^{(i)} \mid \epsilon) \rVert^2\right)^{-1} = N \left(\sum_{i=1}^N \lVert \cdot \rVert^2\right)^{-1}$，而 Eq. (14) 将 $\frac{1}{N}$ 写在了逆括号之外（相差常数倍 $N^2$）。由于正则项优化采用 SGD（学习率为 1，见 Appendix A.4），标量常数缩放会直接影响有效步长，实现时以 Appendix A.6 定义的 $\mathcal{L}_{CFM,t}^{-1}$ 口径为准更符合其文字本意。
-  - <font color="#ff0000">作用与证据边界：</font> 消融实验（[Table3 精读](#table3)、[Fig6 精读](#fig6)）表明将其退化为简单线性权重 $\lambda_{\mathcal{R}}(t) = t$ 会使 FFHQ LPIPS 从 0.259 恶化至 0.363、图像显著变糊；Appendix A.6 与 [TableA1 精读](#tablea1) 进一步对比了平移变体 $\lambda_{\text{shift}}$。需注意该权重依赖离线校准集分布与具体预训练模型误差曲线，更换基座模型或强领域迁移时需重新离线校准。
+  - <font color="#ff0000">公式与文字对应：</font> 本式为经验设计式（empirical）。核对文字“average the error over all images to obtain the expected model error... take the reciprocal of the model error $\lambda_{\mathcal{R}}(t) = \mathcal{L}_{CFM,t}^{-1}$”与 Eq. (14) 数学写法可见一处因子位置差异：若先对 $N$ 张图求平均再取倒数，结果应为 $\left(\frac{1}{N}\sum_{i=1}^N \lVert v_\theta(x_t^{(i)}, t) - u_t(x_t^{(i)} \mid \epsilon) \rVert^2\right)^{-1} = N \left(\sum_{i=1}^N \lVert \cdot \rVert^2\right)^{-1}$，而 Eq. (14) 将 $\frac{1}{N}$ 写在了逆括号之外（相差常数倍 $N^2$）。由于正则项优化采用 SGD（学习率为 1，见 Appendix A.4），标量常数缩放会直接影响有效步长，实现时以 Appendix A.6 定义的 $\mathcal{L}_{CFM,t}^{-1}$ 口径为准更符合其文字本意。
+  - <font color="#ff0000">消融效果与前提：</font> 消融实验（[Table3 精读](#table3)、[Fig6 精读](#fig6)）表明将其退化为简单线性权重 $\lambda_{\mathcal{R}}(t) = t$ 会使 FFHQ LPIPS 从 0.259 恶化至 0.363、图像显著变糊；Appendix A.6 与 [TableA1 精读](#tablea1) 进一步对比了平移变体 $\lambda_{\text{shift}}$。该权重依赖具体预训练模型的离线误差曲线，更换基座模型或跨分布迁移时需重新离线校准。
 - <font color="#ff0000">公式 18（Section 4 Proposition 2 Eq. (15)）与公式 19（Eq. (16)：确定性轨迹调整的变分分布与参考速度场）：</font>
   - <font color="#ff0000">定位与目的：</font> 解决分数蒸馏类方法最致命的痛点——直接用纯随机噪声构造 $x_t = (1-t)\mu_x + t\epsilon$ 在缺少强文本条件约束时容易落入预训练先验 $p(x_t)$ 的低密度区，产生失真梯度与模式坍缩。Proposition 2 通过把上一步模型预测的确定性噪声端 $\hat{x}_1$ 融入加噪过程，将 $x_t$ 牵引回高密度先验流形。
   - <font color="#ff0000">原式：</font>
@@ -285,11 +285,11 @@ $$
 u_t(x_t \mid \epsilon) = \alpha\hat{x}_1 + \sqrt{1-\alpha^2}\epsilon - \frac{x_t - t\alpha\hat{x}_1 - t\sqrt{1-\alpha^2}\epsilon}{1 - t} = \frac{(1-t)(\alpha\hat{x}_1 + \sqrt{1-\alpha^2}\epsilon) - x_t + t(\alpha\hat{x}_1 + \sqrt{1-\alpha^2}\epsilon)}{1 - t} = \frac{\alpha\hat{x}_1 + \sqrt{1-\alpha^2}\epsilon - x_t}{1 - t}
 $$
        精确得到 Eq. (16)。
-  - <font color="#ff0000">理论假设核查与深层发现：</font> （1）推导过程隐含把 $\alpha$ 和 $\hat{x}_1$ 视为与时间求导无关的局部固定量，而 Algorithm 1 实际取时变调度 $\alpha = 1 - t$，故 Eq. (16) 是在每一步冻结当前 $(\alpha, \hat{x}_1)$ 后的局部条件线流速度；（2）核查 Appendix A.2 Eq. (30) 可见，调整后高斯分布的真实分数为 $\nabla_{x_t}\log q(x_t \mid y) = -\frac{\epsilon}{t\sqrt{1-\alpha^2}}$；当 $\alpha \gt 0$ 时，该分数与 $-\frac{(1-t)u_t(x_t \mid \epsilon) + x_t}{t} = -\frac{\alpha\hat{x}_1 + \sqrt{1-\alpha^2}\epsilon}{t}$ 并**不**代数相等！换言之，Proposition 2 并非继续从分数差严格推导出速度差，而是先在 Proposition 1 确立速度匹配形式后，在 Proposition 2 中直接将修改条件流导出的参考速度 $u_t(x_t \mid \epsilon)$ 替换进 $v_\theta - u_t$ 中，原文 Appendix A.2 推导到 Eq. (34) 即止，未展开 $\alpha \gt 0$ 时与原 KL 分数差的偏差分析；（3）正文 Section 4 末尾写“conditioning $x_t$ on the estimated 'end-point' $\mu$”，此处 $\mu$ 实指模型预测的端点引导（即后文紧接定义的 $\hat{x}_1$），属于行文符号略写。
+  - <font color="#ff0000">理论假设与分析：</font> （1）推导过程隐含把 $\alpha$ 和 $\hat{x}_1$ 视为与时间求导无关的局部固定量，而 Algorithm 1 实际取时变调度 $\alpha = 1 - t$，故 Eq. (16) 是在每一步冻结当前 $(\alpha, \hat{x}_1)$ 后的局部条件线流速度；（2）核查 Appendix A.2 Eq. (30) 可见，调整后高斯分布的真实分数为 $\nabla_{x_t}\log q(x_t \mid y) = -\frac{\epsilon}{t\sqrt{1-\alpha^2}}$；当 $\alpha \gt 0$ 时，该分数与 $-\frac{(1-t)u_t(x_t \mid \epsilon) + x_t}{t} = -\frac{\alpha\hat{x}_1 + \sqrt{1-\alpha^2}\epsilon}{t}$ 并**不**代数相等！换言之，Proposition 2 并非继续从分数差严格推导出速度差，而是先在 Proposition 1 确立速度匹配形式后，在 Proposition 2 中直接将修改条件流导出的参考速度 $u_t(x_t \mid \epsilon)$ 替换进 $v_\theta - u_t$ 中，原文 Appendix A.2 推导到 Eq. (34) 即止，未展开 $\alpha \gt 0$ 时与原 KL 分数差的偏差分析；（3）正文 Section 4 末尾写“conditioning $x_t$ on the estimated 'end-point' $\mu$”，此处 $\mu$ 实指模型预测的端点引导（即后文紧接定义的 $\hat{x}_1$），属于行文符号略写。
   - <font color="#ff0000">实证支撑：</font> 消融实验（[Table3 精读](#table3)、[Fig6 精读](#fig6)）表明去除确定性轨迹调整（DTA）会造成三大组件中**最大幅度**的感知退化（FFHQ LPIPS 从 0.259 飙升至 0.432，DIV2K 从 0.427 飙升至 0.622），直接证明该机制对高频纹理恢复的决定性作用。
 - <font color="#ff0000">公式 20（Section 4.1 调度公式与 Algorithm 1 迭代更新方程组）：</font>
   - <font color="#ff0000">定位与目的：</font> 将前述四个模块组装为离散时间线性递减的实用求解器，明确参数调度 $\alpha = 1 - t$ 与每步更新的代数形式（逐行细节见 [Algorithm1 精读](#algorithm1)）。
-  - <font color="#ff0000">核心更新关系与边界核查：</font> 在每个时间步 $t$（从 $1$ 按 $-\Delta t$ 递减并在 $t = 0.2$ 停止），设定 $\alpha = 1 - t$，核心更新为：
+  - <font color="#ff0000">核心更新关系：</font> 在每个时间步 $t$（从 $1$ 按 $-\Delta t$ 递减并在 $t = 0.2$ 停止），设定 $\alpha = 1 - t$，核心更新为：
 $$
 x_t \leftarrow (1 - t)\mu_x + t\hat{\epsilon}, \qquad u_t(x_t \mid \hat{\epsilon}) \leftarrow \frac{\hat{\epsilon} - x_t}{1 - t}
 $$
@@ -301,7 +301,7 @@ $$
 $$
     1. <font color="#ff0000">首步分母奇异性的代数消解：</font> 若按字面把 $x_t = (1-t)\mu_x + t\hat{\epsilon}$ 直接代入 $u_t(x_t \mid \hat{\epsilon}) = \frac{\hat{\epsilon} - x_t}{1 - t}$，在 $t = 1$ 处会出现 $0/0$ 不定型；但代数化简得 $\frac{\hat{\epsilon} - (1-t)\mu_x - t\hat{\epsilon}}{1-t} = \frac{(1-t)(\hat{\epsilon} - \mu_x)}{1-t} = \hat{\epsilon} - \mu_x$，分子分母的 $(1-t)$ 精确约去，在 $t \to 1$ 时连续无奇点（且 $t=1$ 处 $\hat{x}_1 = x_1 + 0 = \hat{\epsilon}$、$\alpha = 0$，第二步自动混入纯随机噪声 $\epsilon$）。
     2. <font color="#ff0000">时变混合调度的演化含义：</font> 早期高噪声阶段（$t$ 接近 $1$）$\alpha$ 接近 $0$，以随机噪声 $\epsilon$ 为主，鼓励全局结构探索、防止锁死在低质量伴随初值上；中后期（$t$ 逐渐趋近 $0.2$）$\alpha$ 递增至 $0.8$，越来越依赖模型自洽的确定性噪声端 $\hat{x}_1$，稳定锁定高密度流形以雕刻锐利细节，同时仍保留 $\sqrt{1 - 0.8^2} = 0.6$ 倍随机分量维持后验多样性。
-    3. <font color="#ff0000">正则更新与梯度方向核对：</font> 将 $u_t = \hat{\epsilon} - \mu_x$ 代入 $\mu_x \leftarrow \mu_x - \lambda_R(v_\theta(x_t, t) - (\hat{\epsilon} - \mu_x))$ 可改写为 $\mu_x \leftarrow (1 - \lambda_R)\mu_x + \lambda_R(\hat{\epsilon} - v_\theta(x_t, t))$。注意在 OT 线性流中 $v_\theta \approx x_1 - x_0$，故 $\hat{\epsilon} - v_\theta(x_t, t)$ 正对应流模型在当前噪声端估计下反推的“干净潜变量估计”；因此当 $\lambda_R \in (0, 1]$ 时，该步本质上是把当前 $\mu_x$ 向流模型预测的干净目标拉近的凸组合更新，极具数值直观性（而当离线误差 $\mathcal{L}_{CFM,t} \lt 1$ 使 $\lambda_R = \mathcal{L}_{CFM,t}^{-1} \gt 1$ 时则构成外推步，具体数值范围由 [FigA1 精读](#figa1) 曲线决定）。
+    3. <font color="#ff0000">正则更新与梯度方向：</font> 将 $u_t = \hat{\epsilon} - \mu_x$ 代入 $\mu_x \leftarrow \mu_x - \lambda_R(v_\theta(x_t, t) - (\hat{\epsilon} - \mu_x))$ 可改写为 $\mu_x \leftarrow (1 - \lambda_R)\mu_x + \lambda_R(\hat{\epsilon} - v_\theta(x_t, t))$。注意在 OT 线性流中 $v_\theta \approx x_1 - x_0$，故 $\hat{\epsilon} - v_\theta(x_t, t)$ 正对应流模型在当前噪声端估计下反推的“干净潜变量估计”；因此当 $\lambda_R \in (0, 1]$ 时，该步本质上是把当前 $\mu_x$ 向流模型预测的干净目标拉近的凸组合更新，极具数值直观性（而当离线误差 $\mathcal{L}_{CFM,t} \lt 1$ 使 $\lambda_R = \mathcal{L}_{CFM,t}^{-1} \gt 1$ 时则构成外推步，具体数值范围由 [FigA1 精读](#figa1) 曲线决定）。
 
 ## 5.Experiments
 <font color="#ff0000">本节定位与评测总览：</font> Section 5 在潜空间与像素空间两套流匹配先验上系统验证 FLAIR 的重建质量、后验多样性、文本引导编辑能力与组件贡献。潜空间实验直接采用冻结预训练 SD3 主干（Appendix A.4 明确为 `Stable Diffusion 3.5-Medium`），全程无需任何微调；所有实验运行于单张 NVIDIA RTX 4090 GPU（24 GB 显存）。评测指标同时覆盖感知质量与结构失真：LPIPS（$\downarrow$，越低越好）、基于 InceptionV3 在 $256 \times 256$ 图像块上计算的 patchwise FID（pFID，表中简记为 FID $\downarrow$）、SSIM（$\uparrow$）与 PSNR（$\uparrow$）。作者特别引用 Blau & Michaeli 的感知-失真权衡（`[6]`）指出：PSNR 偏向后验均值（MMSE）因而偏好过平滑模糊解，并不适合单独衡量后验采样质量；为此作者额外执行 8 次采样平均集成实验（详见 Appendix A.11 与 [TableA7 精读](#tablea7)），证实 FLAIR 样本确实围绕后验均值分布。
@@ -327,7 +327,7 @@ $$
 $$
 \nabla_{x_t} \log q(x_t \mid y) = -\frac{1}{t^2(1 - \alpha^2)} \cdot t\sqrt{1 - \alpha^2}\epsilon = -\frac{\epsilon}{t\sqrt{1 - \alpha^2}}
 $$
-  随后基于修正线性流 $\psi_t(x_0 \mid \epsilon) = (1-t)x_0 + t(\alpha\hat{x}_1 + \sqrt{1-\alpha^2}\epsilon)$（Eq. (31)），求导得 Eq. (32)、求逆得 Eq. (33)，代入 Eq. (18) 严格推出参考速度场 Eq. (34)（即正文 Eq. (16)）。边界说明：A.2 推导在得到 Eq. (34) 后直接结束，未验证当 $\alpha \gt 0$ 时 Eq. (30) 的分数与速度表达式是否仍满足精确分数差抵消（实际当 $\alpha \gt 0$ 时二者不再精确相等）。
+  随后基于修正线性流 $\psi_t(x_0 \mid \epsilon) = (1-t)x_0 + t(\alpha\hat{x}_1 + \sqrt{1-\alpha^2}\epsilon)$（Eq. (31)），求导得 Eq. (32)、求逆得 Eq. (33)，代入 Eq. (18) 推出参考速度场 Eq. (34)（即正文 Eq. (16)）；当 $\alpha \gt 0$ 时 Eq. (30) 的分数与速度项不再满足精确抵消。
 - <font color="#ff0000">Appendix A.3（由流速度场推导分数的完整证明，Eqs. (35)–(43)）：</font> 本节补全正文 Eq. (12)–(13) 的理论基础。起点为通用加权去噪得分匹配目标（Eq. (35)）：
 $$
 \nabla_{x_t} \ln p_t(x_t) = \arg\min_\theta \mathbb{E}_{t \sim \mathcal{U}[0,1],\, x_0 \sim p_0,\, \epsilon \sim \mathcal{N}(0, I)} \left[ w(t) \cdot \left\lVert s_\theta(x_t, t) + \frac{1}{\sigma(t)^2}(x_t - \mu(x_0, t)) \right\rVert^2 \right]
@@ -378,11 +378,11 @@ $$
   8. <font color="#ff0000">第 8 行（采样新随机探索分量）：</font> $\epsilon \sim \mathcal{N}(0, I)$。引入新的独立随机高斯噪声，防止轨迹在后续确定性重加噪中锁死在伴随初始化对应的单一路径上。
   9. <font color="#ff0000">第 9 行（单步预测确定性噪声端）：</font> $\hat{x}_1 \leftarrow x_t + (1 - t)v_\theta(x_t, t)$。直接复用第 5 行已算出的 $v_\theta(x_t, t)$ 与第 3 行的 $x_t$（**不触发额外 NFE**），沿预测速度场直线外推至 $t = 1$ 处得到确定性噪声端估计，对应 Proposition 2 中进入下一时间步 $t - \Delta t$ 时的 $\hat{x}_1$ 定义（此处时间差 $\delta t$ 对应步长 $\Delta t$）。
   10. <font color="#ff0000">第 10 行（混合更新噪声估计）：</font> $\hat{\epsilon} \leftarrow \alpha\hat{x}_1 + \sqrt{1 - \alpha^2}\epsilon$。按 $\alpha = 1 - t$ 对确定性预测 $\hat{x}_1$ 与随机噪声 $\epsilon$ 做方差保范线性组合，写入 $\hat{\epsilon}$ 供下一轮第 3 行重加噪使用。随着 $t$ 从 $1$ 降至 $0.2$，$\alpha$ 从 $0$ 增至 $0.8$，引导比重逐步增强。
-- <font color="#ff0000">循环边界、公式对应与实现核查：</font>
+- <font color="#ff0000">循环逻辑与公式对应：</font>
   - 循环头写 `to 0` 与正文在 $t = 0.2$ 停止的陈述需统一理解：因 $t \lt 0.2$ 时 $\lambda_R = 0$，正则项完全不起作用，提前在 $t = 0.2$ 结束循环即可避免无效计算；但原文未明确 50 NFE 是均匀分布在 $[1, 0.2]$ 区间还是原 $[1, 0]$ 网格截断（若后者则实际 NFE 少于 50，属于原文未明示细节）。
   - 第 5 行与第 9 行共享同一次 $v_\theta(x_t, t)$ 前向输出，而第 9 行使用的是经过第 6–7 行更新**之前**的 $x_t$，这与 Proposition 2 中利用上一时间步 $t + \delta t$ 的状态 $x_{t+\delta t}$ 预测 $\hat{x}_1$ 完全一致。
   - 第 7 行写成 $\mathcal{A}(\mu_x)$ 省略了潜空间解码器 $D$，严格对应 Eq. (9) 中的 $f(\mu_x) = \mathcal{A}(D(\mu_x))$。
-- <font color="#ff0000">输出用途、复杂度与适用边界：</font> 循环终止后，潜空间版本将 $\mu_x$ 输入冻结解码器 $D(\mu_x)$ 得重建图像，像素空间版本直接输出 $\mu_x$。时间与显存复杂度由两部分组成：每轮 1 次流模型前向传播（无需反传穿过 $v_\theta$，显存友好）+ 第 7 行硬数据一致性的多步 SGD（每步需穿透解码器 $D$ 与算子 $\mathcal{A}$ 求梯度，是主要耗时瓶颈；见 [TableA6 精读](#tablea6)，采用大 VAE 时单图需 172.34 s，换用 `tinyVAE` 并限 5 步可降至 22.46 s）。该算法要求前向算子 $\mathcal{A}$ 已知且可微（或可计算伴随梯度），且需预先针对目标流模型完成一次性的离线误差校准 $\lambda_R$。
+- <font color="#ff0000">输出用途、复杂度与前提条件：</font> 循环终止后，潜空间版本将 $\mu_x$ 输入冻结解码器 $D(\mu_x)$ 得重建图像，像素空间版本直接输出 $\mu_x$。时间与显存复杂度由两部分组成：每轮 1 次流模型前向传播（无需反传穿过 $v_\theta$，显存友好）+ 第 7 行硬数据一致性的多步 SGD（每步需穿透解码器 $D$ 与算子 $\mathcal{A}$ 求梯度，是主要耗时瓶颈；见 [TableA6 精读](#tablea6)，采用大 VAE 时单图需 172.34 s，换用 `tinyVAE` 并限 5 步可降至 22.46 s）。该算法要求前向算子 $\mathcal{A}$ 已知且可微（或可计算伴随梯度），并预先针对目标流模型完成一次性的离线误差校准 $\lambda_R$。
 ## 9.Figures & Tables
 本节按原文版面顺序完整覆盖正文全部 6 张图与 3 张表（共 9 项），随后接续覆盖附录中 7 项核心图表（FigA1、TableA1、TableA2、TableA6、TableA7、TableA16、FigA10；其余附录扩展表与定性网格图已在 Section 7 Supplementary Material 中逐节交代）。其中选定正文 **Fig1** 作为全篇最核心机制图以红色标出。
 <a id="fig1"></a>
@@ -391,8 +391,8 @@ $$
 - <font color="#ff0000">位置与目的：</font> 位于 Section 1（原题注：“Starting from the adjoint based initialization, we alternate between (i) regularizer updates via a flow-matching loss that aligns the velocity $u_t$ of the variational distribution with the learned velocity field $v_\theta$, and (ii) hard data consistency steps that project the current estimate onto the measurement manifold.”），用于直观呈现 FLAIR 的交替优化推理机制。
 - <font color="#ff0000">读法与视觉元素：</font> 全图由四个圆角灰色模块与两条彩色交替路径组成：左下模块展示中央大块黑色方形遮挡的人脸初始估计 $\mu_0 = A^\dagger y$；上排大模块以红色标签标出 $-\lambda_R \nabla_{\mu_x} R \leftarrow v_\theta(x_t, t) - u_t(x_t \mid \hat{\epsilon})$，内含 4 幅从左到右逐渐清晰的中间状态图像；下排大模块以黄褐色标签标出 $\arg\min_{\mu_x} \lVert y - A(\mu_x) \rVert^2$，同样包含 4 幅投影后状态，最右一幅标为 `Result`；右上角独立模块标为 `Original` 作为真实原图对照。红色折线箭头自下排指向下一列上排（正则步），黄褐色竖直折线箭头自上排指向同列下排（硬数据一致性步）。
 - <font color="#ff0000">逐项展开：</font> （1）<font color="#ff0000">初始化块：</font> 图中标注为 $\mu_0 = A^\dagger y$， 输入为面部中央完全缺失的遮挡观测，未遮挡区域的蓝绿挑染头发与耳部背景完整保留；（2）<font color="#ff0000">第 1 轮交替：</font> 经首次正则更新，黑色方块变为均匀灰块，再经数据一致性步保持外围背景不变；（3）<font color="#ff0000">第 2 轮交替：</font> 上排正则步迅速浮现出柔和模糊的鼻眼口轮廓，下排投影微调边缘过渡使遮挡边界与原人脸轮廓契合；（4）<font color="#ff0000">第 3–4 轮交替至 `Result`：</font> 正则步持续雕刻出锐利瞳孔、鼻梁高光、胡茬与皮肤毛孔，数据一致性步确保发际线与下颌外围像素忠实于观测；（5）<font color="#ff0000">`Result` 与 `Original` 对比：</font> 重建人物与 `Original` 在挑染发型、耳部与背景上高度一致，而被完全遮挡的五官身份特征（眼型、眉形、鼻唇比例）呈现合理但不同于原图的清晰人脸，直观体现“后验采样”而非“唯一点还原”。
-- <font color="#ff0000">趋势与核查发现：</font> 图中存在两处需对照正文严格辨析的记号细节：（1）左下初值写为 $\mu_0 = A^\dagger y$（广义逆/伪逆记号且省去编码器 $E$），而 Section 4 正文写为伴随初始化 $\mu_x = E(A^\top y)$，对二值掩码算子两者等价，但对超分/去模糊存在差异；（2）上排公式写为 $-\lambda_R \nabla_{\mu_x} R \leftarrow v_\theta(x_t, t) - u_t(x_t \mid \hat{\epsilon})$，严格对照 Algorithm 1 第 5–6 行应为先算 $\nabla_{\mu_x} R \leftarrow v_\theta(x_t, t) - u_t(x_t \mid \hat{\epsilon})$，再执行 $\mu_x \leftarrow \mu_x - \lambda_R \nabla_{\mu_x} R$，图中属于紧凑示意写法。
-- <font color="#ff0000">正文对应与边界：</font> 精准对应 Section 1 贡献总览、Section 4 交替框架与 [Algorithm1 精读](#algorithm1)；但该示意图省略了确定性轨迹调整（$\hat{x}_1$ 与 $\hat{\epsilon}$ 更新）、VAE 编解码过程及离线校准曲线 $\lambda_{\mathcal{R}}(t)$，且仅以单一补全样例示意，未展示超分或去模糊中的渐进演化。
+- <font color="#ff0000">趋势与发现：</font> 图中存在两处需对照正文严格辨析的记号细节：（1）左下初值写为 $\mu_0 = A^\dagger y$（广义逆/伪逆记号且省去编码器 $E$），而 Section 4 正文写为伴随初始化 $\mu_x = E(A^\top y)$，对二值掩码算子两者等价，但对超分/去模糊存在差异；（2）上排公式写为 $-\lambda_R \nabla_{\mu_x} R \leftarrow v_\theta(x_t, t) - u_t(x_t \mid \hat{\epsilon})$，严格对照 Algorithm 1 第 5–6 行应为先算 $\nabla_{\mu_x} R \leftarrow v_\theta(x_t, t) - u_t(x_t \mid \hat{\epsilon})$，再执行 $\mu_x \leftarrow \mu_x - \lambda_R \nabla_{\mu_x} R$，图中属于紧凑示意写法。
+- <font color="#ff0000">正文对应：</font> 精准对应 Section 1 贡献总览、Section 4 交替框架与 [Algorithm1 精读](#algorithm1)；但该示意图省略了确定性轨迹调整（$\hat{x}_1$ 与 $\hat{\epsilon}$ 更新）、VAE 编解码过程及离线校准曲线 $\lambda_{\mathcal{R}}(t)$，且仅以单一补全样例示意，未展示超分或去模糊中的渐进演化。
 <a id="table1"></a>
 #### Table1:
 - <font color="#ff0000">位置与目的：</font> 位于 Section 5.2（原表题：“Quantitative results with 50 NFE and $\sigma_\nu = 0.5\%$”），全面对比 FLAIR 与四类潜空间基线在两大高分辨率数据集、四类线性逆问题上的定量重建表现。
@@ -409,7 +409,7 @@ $$
     - `Motion Deblurring`：FLAIR 全项第一——LPIPS **0.315**、FID **21.1**、SSIM **0.653**、PSNR **24.44**（比次优 RSD PSNR 高出 2.34 dB）。
     - `Inpainting`：FLAIR 全项第一——LPIPS **0.163**、FID **11.0**、SSIM **0.815**、PSNR **23.75**。
 - <font color="#ff0000">趋势、异常与深层解读：</font> （1）FLAIR 在全部 8 个任务-数据集设定上的感知指标（LPIPS 与 FID）呈现压倒性优势，尤其在病态程度极高的 $\times 12$ 超分与大面积补全上 FID 降至基线的 1/3 甚至 1/5；（2）RSD 与 ReSample 在超分 PSNR/SSIM 上偏高却伴随着灾难性的 FID（如 DIV2K $\times 12$ RSD FID 高达 95.7、ReSample 达 88.1），典型印证了过平滑均值预测在失真指标上的虚假优势；（3）即便 FlowChef 在补全任务享有 4 倍于 FLAIR 的 200 NFE，其补全 FID 仍高达 69.8（FFHQ）与 58.3（DIV2K），反衬 FLAIR 的高效率。
-- <font color="#ff0000">正文对应与边界：</font> 直接支撑 Section 5.2 主结论；跨样本标准差见 Appendix A.8（Tables 3–4），配对 t 检验见 [TableA16 精读](#tablea16)，超分集成后 PSNR 反超见 [TableA7 精读](#tablea7)。表 1 均在单一低噪水平 $\sigma_\nu = 0.5\%$ 与给定提示词（DIV2K 使用 DAPE）下测得，未涵盖高噪声或无提示词基线对照。
+- <font color="#ff0000">正文对应：</font> 直接支撑 Section 5.2 主结论；跨样本标准差见 Appendix A.8（Tables 3–4），配对 t 检验见 [TableA16 精读](#tablea16)，超分集成后 PSNR 反超见 [TableA7 精读](#tablea7)。表 1 均在单一低噪水平 $\sigma_\nu = 0.5\%$ 与给定提示词（DIV2K 使用 DAPE）下测得，未涵盖高噪声或无提示词基线对照。
 <a id="fig2"></a>
 #### Fig2:
 - <font color="#ff0000">位置与目的：</font> 位于 Section 5.2（原图注：*Qualitative comparison. FLAIR produces posterior samples of high perceptual quality while maintaining high data likelihood. Best viewed zoomed in.*），提供潜空间三项代表逆问题的直观视觉对照，验证定量指标背后的细节与语义差异。
@@ -418,7 +418,7 @@ $$
   - <font color="#ff0000">第 1 行（Box inpainting，FFHQ 婴儿人脸）：</font> 观测图 $y$ 右半边人脸（右眼、鼻翼与脸颊）被大灰框遮挡；FlowDPS 在放大眼部区域出现严重糊化与局部伪影；FlowChef 直接把右眼与眼眶填成一团模糊肉色斑块、彻底丢失语义结构；FLAIR 生成了睫毛清晰、眼神方向与左眼协调且过渡无接缝的自然右眼，肤色光照与周围高度一致。
   - <font color="#ff0000">第 2 行（×12 super-resolution，DIV2K 草地箱龟）：</font> 观测图 $y$ 放大框呈现严重马赛克化，几乎看不清龟头花纹；FlowDPS 重建结果整体发虚、色彩溢出；FlowChef 虽然锐度较高，但把龟头扭曲生成了形态怪异的伪生物结构，丧失语义连贯性；FLAIR 清晰还原出龟头黄黑斑纹、眼眶轮廓与周围草叶纹理，与 ground truth 高度贴合。
   - <font color="#ff0000">第 3 行（Motion deblurring，DIV2K 帝王蝶）：</font> 观测图 $y$ 因 61 像素运动模糊核拖影严重；FlowDPS 残余明显重影与边缘模糊；FlowChef 放大框中蝶翅白斑与橙黑纹理严重错乱、发生语义漂移；FLAIR 彻底消除拖影，恢复出锐利的黑色翅脉、规则白斑与清晰叶脉边界。
-- <font color="#ff0000">趋势、正文对应与边界：</font> 视觉证据与 Section 5.2 文字描述高度一致：FlowDPS 偏模糊且偶发伪纹理，FlowChef 易失语义连贯，FLAIR 兼顾锐度与观测贴合。该图仅展示每任务单张代表样例，更广样本覆盖需结合 Appendix A.13（Figures 3–8）与失败案例 [FigA10 精读](#figa10) 综合评估。
+- <font color="#ff0000">趋势与正文对应：</font> 视觉证据与 Section 5.2 文字描述高度一致：FlowDPS 偏模糊且偶发伪纹理，FlowChef 易失语义连贯，FLAIR 兼顾锐度与观测贴合。该图仅展示每任务单张代表样例，更广样本覆盖需结合 Appendix A.13（Figures 3–8）与失败案例 [FigA10 精读](#figa10) 综合评估。
 <a id="table2"></a>
 #### Table2:
 - <font color="#ff0000">位置与目的：</font> 位于 Section 5.2（原表题：“Quantitative results with 50 NFE and $\sigma_\nu = 0.5\%$ – In-painting and Super-resolution ($\times 8$)”；注：正文 5.2 节交叉引用误显示为 `Table 5.2`，且原稿 Appendix A.9 Table 5 完全重复了本表），验证 FLAIR 在脱离 VAE 的**像素空间**流模型上的泛化能力。
@@ -426,8 +426,8 @@ $$
 - <font color="#ff0000">逐任务数值展开：</font>
   - <font color="#ff0000">Inpainting：</font> FLAIR 四项全冠——LPIPS **0.097 ± 0.035**（次优 DDNM <u>0.158 ± 0.042</u>）、FID **14.2**（几乎为次优 DDNM <u>26.9</u> 的一半）、SSIM **0.831 ± 0.031**（次优 DDNM <u>0.732</u>）、PSNR **21.87 ± 2.66**（次优 MM <u>20.59 ± 3.37</u>）。
   - <font color="#ff0000">SR ×8：</font> FLAIR 同样四项全冠——LPIPS **0.143 ± 0.039**（次优 $\Pi$GDM <u>0.157 ± 0.052</u>）、FID **22.9**（次优 $\Pi$GDM <u>26.5</u>）、SSIM **0.712 ± 0.076**（次优 $\Pi$GDM <u>0.677</u>）、PSNR **25.93 ± 1.96**（次优 $\Pi$GDM <u>24.98 ± 2.07</u>）。
-- <font color="#ff0000">异常观察与严格核查：</font> 逐单元格核查发现一处显著现象——在 `Inpainting` 分区中，`DPS` 与 `ΠGDM` 四个指标的均值与标准差**完全逐位相同**（`0.195 ± 0.064`、`30.2`、`0.689 ± 0.077`、`20.49 ± 2.81`），且 Appendix A.9 显示两者在补全任务上调出的似然权重同为 `64`（在 SR ×8 中权重不同，分别为 512 与 8，结果也随之分化）。原文未对该一致现象作解释：在二值遮挡掩码算子下伪逆 $A^\dagger$ 退化为 $A^\top$ 可能使两类引导公式在实现中高度退化甚至重合，但也存在表格录入重复的可能，读者复现时需核对官方实现。
-- <font color="#ff0000">正文对应与边界：</font> 与 [Fig5 精读](#fig5) 共同证实 FLAIR 的三大核心机制不绑定 SD3 或潜空间 VAE，在像素空间下甚至克服了潜空间超分 PSNR 略逊的问题、实现感知与失真双全胜；但评测仅限单一人脸数据集 CelebA-HQ（$256 \times 256$）与两项任务，未覆盖像素空间自然场景或去模糊。
+- <font color="#ff0000">异常观察：</font> 逐单元格核查发现一处显著现象——在 `Inpainting` 分区中，`DPS` 与 `ΠGDM` 四个指标的均值与标准差**完全逐位相同**（`0.195 ± 0.064`、`30.2`、`0.689 ± 0.077`、`20.49 ± 2.81`），且 Appendix A.9 显示两者在补全任务上调出的似然权重同为 `64`（在 SR ×8 中权重不同，分别为 512 与 8，结果也随之分化）。原文未对该一致现象作解释：在二值遮挡掩码算子下伪逆 $A^\dagger$ 退化为 $A^\top$ 可能使两类引导公式在实现中高度退化甚至重合，但也存在表格录入重复的可能，读者复现时需核对官方实现。
+- <font color="#ff0000">正文对应：</font> 与 [Fig5 精读](#fig5) 共同证实 FLAIR 的三大核心机制不绑定 SD3 或潜空间 VAE，在像素空间下甚至克服了潜空间超分 PSNR 略逊的问题、实现感知与失真双全胜；但评测仅限单一人脸数据集 CelebA-HQ（$256 \times 256$）与两项任务，未覆盖像素空间自然场景或去模糊。
 <a id="fig3"></a>
 #### Fig3:
 - <font color="#ff0000">位置与目的：</font> 位于 Section 5.2（原图注：*Zoomed-in reconstructions for x12 Super Resolution. We show posterior samples (col. 1–4) of FLAIR, FlowDPS, and RSD, posterior mean and standard deviation (over 32 samples, col. 5,6).*），专门回应“变分方法易模式坍缩”的质疑，可视化比较不同方法的后验样本多样性与空间不确定性分布。
@@ -436,12 +436,12 @@ $$
   - <font color="#ff0000">Ours（FLAIR）：</font> 第 1–4 列每个样本均锐利逼真且呈现丰富的自然差异（虹膜高光与色泽、睫毛根数与走向、眼睑褶皱及皮肤斑点均各具变化）；第 5 列后验均值合理模糊化；第 6 列标准差热图清晰勾勒出眼睫毛、瞳孔高光、眉毛边缘与头饰亮片上的高方差亮区（青绿色高亮），而额头平滑皮肤区域保持深紫低方差。
   - <font color="#ff0000">FlowDPS：</font> 第 1–4 列整体显著发糊、眼神呆板且样本间差异微弱；第 6 列标准差热图大面积呈暗紫色，仅眼眶边缘有极微弱的灰紫轮廓，表明后验方差严重不足。
   - <font color="#ff0000">RSD（含排斥项）：</font> 第 1–4 列出现严重模糊、眼部结构近乎复制粘贴（甚至第 4 列隐约可见轻微网格伪影）；第 6 列标准差热图并非聚焦在图像高频结构上，而是整幅画面呈均匀蓝绿雾状底噪，反映其排斥项未能诱导出语义合理的局部高频多样性。
-- <font color="#ff0000">结论与边界：</font> 直接证明 FLAIR 在 $\times 12$ 极端超分下既不坍缩为单一点估计，又能把不确定性精确限制在观测似然无法确定的高频子空间内，印证了贝叶斯后验采样的物理合理性。边界在于该图仅展示单一 FFHQ 人脸的眼部局部样例，未对多图聚合的校准覆盖率（如置信区间覆盖率）做定量统计。
+- <font color="#ff0000">核心结论：</font> 直接证明 FLAIR 在 $\times 12$ 极端超分下既不坍缩为单一点估计，又能把不确定性精确限制在观测似然无法确定的高频子空间内，印证了贝叶斯后验采样的物理合理性。边界在于该图仅展示单一 FFHQ 人脸的眼部局部样例，未对多图聚合的校准覆盖率（如置信区间覆盖率）做定量统计。
 <a id="fig4"></a>
 #### Fig4:
 - <font color="#ff0000">位置与目的：</font> 位于 Section 5.2（原图注：*Edited images shown alongside original, with prompts: "A high resolution portrait of a..."*），展示 FLAIR 借助文本条件流先验开展零样本局部图像编辑的扩展能力。
 - <font color="#ff0000">读法与 5 幅子图展开：</font> 从左到右共 5 列人像图，后 4 列左上角均嵌有白色矩形标记编辑掩码位置的缩略图，下方附接续在统一前缀 `"A high resolution portrait of a..."` 后的目标提示词：（1）`Original image`：微笑男性正面半身照；（2）`"man wearing aviator glasses."`：眼部掩码内自然合成深色反光飞行员墨镜，镜架与鼻梁阴影衔接自然；（3）`"man wearing a wizard hat"`：头顶上方掩码内生成灰色锥形巫师帽，帽檐与额发自然贴合；（4）`"man with a Mike Tyson facial tattoo"`：左侧眼周与颧骨掩码内生成贴合面部曲率与光影的部落风面部纹身；（5）`"clown with a red nose, red makeup and a ruff"`：鼻周与颈领两处掩码分别生成红色小丑鼻与白色褶皱领圈。
-- <font color="#ff0000">趋势、正文对应与边界：</font> 4 组编辑在未遮挡区域均极好地保持了原人物身份、肤色、衬衫与灰墙背景（受益于硬数据一致性），同时在掩码区内精准响应语义提示词。但本图纯属定性展示（仅 1 位人物 4 个样例），未报告编辑保真度（如 CLIP Score、背景 L2 误差）或与其他扩散编辑方法的定量对比，同时如 Section 6 所警示，该能力也凸显高保真局部篡改的伦理滥用风险。
+- <font color="#ff0000">趋势与正文对应：</font> 4 组编辑在未遮挡区域均极好地保持了原人物身份、肤色、衬衫与灰墙背景（受益于硬数据一致性），同时在掩码区内精准响应语义提示词。但本图纯属定性展示（仅 1 位人物 4 个样例），未报告编辑保真度（如 CLIP Score、背景 L2 误差）或与其他扩散编辑方法的定量对比，同时如 Section 6 所警示，该能力也凸显高保真局部篡改的伦理滥用风险。
 <a id="table3"></a>
 #### Table3:
 - <font color="#ff0000">位置与目的：</font> 位于 Section 5.3（原表题：“Ablation study for $\times 12$ super-resolution on DIV2K and FFHQ. Model components are individually switched on or off.”），定量剥离 FLAIR 三大核心模块（HDC、DTA、CRW）的各自贡献。
@@ -453,39 +453,39 @@ $$
   4. `HDC✓, DTA✓, CRW✗`（去校准权重，改用 $\lambda_{\mathcal{R}}(t) = t$）：FFHQ LPIPS 显著退化至 0.363（+0.104），PSNR 反升至 28.58；DIV2K LPIPS 退化至 0.583（+0.156），PSNR 反升至 21.98。
   5. `HDC✗, DTA✗, CRW✗`（三者全关，退化为朴素流匹配变分基线）：FFHQ LPIPS 0.392、PSNR 28.33；DIV2K LPIPS 0.605、PSNR 21.99。
 - <font color="#ff0000">关键异常点分析：</font> 有两处值得深入思考的数值现象：（1）去除 DTA（第 3 行）在两数据集上的 LPIPS（0.432 / 0.622）甚至略差于三者全关（第 5 行 0.392 / 0.605），说明在缺少 DTA 将 $x_t$ 拉回高密度先验区时，强硬数据一致性加高增益校准权重可能产生更剧烈的目标对抗或伪影；（2）关闭 CRW 或全部关闭反而带来更高的 PSNR（+1.13 dB on FFHQ、+0.93 dB on DIV2K），因为未校准权重在 $t \to 0$ 时放任高误差正则或导致图像过度平滑，再次印证 PSNR 与感知锐度的经典反向权衡。
-- <font color="#ff0000">正文对应与边界：</font> 与 [Fig6 精读](#fig6) 视觉结果一一对应；局限在于仅在 $\times 12$ 超分的 100 张子集上消融，未报告 FID 与 SSIM，也未检验补全或去模糊任务上的消融趋势及 $\alpha = 1 - t$ 其他函数形式的敏感性。
+- <font color="#ff0000">正文对应：</font> 与 [Fig6 精读](#fig6) 视觉结果一一对应；局限在于仅在 $\times 12$ 超分的 100 张子集上消融，未报告 FID 与 SSIM，也未检验补全或去模糊任务上的消融趋势及 $\alpha = 1 - t$ 其他函数形式的敏感性。
 <a id="fig5"></a>
 #### Fig5:
 - <font color="#ff0000">位置与目的：</font> 位于 Section 5.2 末尾版面（原图注：*Qualitative comparison. FLAIR in pixel space produces posterior samples of high perceptual quality while maintaining high data likelihood as well. Best viewed zoomed in.*；注：Appendix A.9 Figure 2 完全复用同一张图），配合 [Table2 精读](#table2) 展示 CelebA-HQ $256 \times 256$ 像素空间流模型重建效果。
 - <font color="#ff0000">读法与子图展开：</font> 2 行（`Box inpainting` 与 `×8 super-resolution`）$\times$ 5 列（`observation y`、`ΠGDM`、`MM`、`FLAIR`、`ground truth`），每幅图上方附 2.5 倍眼部区域浅蓝色放大框。
   - <font color="#ff0000">第 1 行（Box inpainting，女性人脸）：</font> 观测图右半脸被大块灰色矩形遮挡；$\Pi$GDM 与 MM 补全出的右眼明显模糊、缺乏眼线与瞳孔高光且眼眉边缘发虚；FLAIR 还原出清晰的眼睑褶皱、睫毛与自然肤质，与未遮挡左半脸高度协调。
   - <font color="#ff0000">第 2 行（×8 super-resolution，男性人脸）：</font> 观测图极度模糊；$\Pi$GDM 眼部偏平淡且细纹缺失，MM 皮肤与眼角略显蜡质平滑；FLAIR 恢复出锐利的眼球反光、下眼睑细纹与发丝纹理，整体质感最接近 ground truth。
-- <font color="#ff0000">结论与边界：</font> 视觉层面证实像素空间 FLAIR 同样兼具锐利高频与观测一致性，但未在图中对比像素空间 DDNM 与 DPS（仅见 [Table2 精读](#table2) 定量数据）。
+- <font color="#ff0000">核心结论：</font> 视觉层面证实像素空间 FLAIR 同样兼具锐利高频与观测一致性，但未在图中对比像素空间 DDNM 与 DPS（仅见 [Table2 精读](#table2) 定量数据）。
 <a id="fig6"></a>
 #### Fig6:
 - <font color="#ff0000">位置与目的：</font> 位于 Section 5.3 末尾版面（原图注：“Qualitative samples from the ablation study on $\times 12$ Super Resolution.”），以视觉细节直观佐证 [Table3 精读](#table3) 中三大组件缺失时的典型退化表现。
 - <font color="#ff0000">读法与 6 幅子图逐一展开：</font> 横向并列 6 列戴眼镜男性人脸图像，每幅上方配有 3 倍浅蓝色局部放大框聚焦右眼镜框与眼部纹理，从左到右依次为：（1）`Ground truth`：清晰镜框金属光泽、眼睑细纹、清晰眉毛与胡茬；（2）`HDC✓, DTA✓, CRW✓`（完整 FLAIR）：镜框边缘利落、瞳孔高光与睫毛锐利、五官轮廓紧密贴合真值；（3）`HDC✗, DTA✓, CRW✓`（去 HDC）：虽仍具较高纹理锐度，但镜框形状、眼型与鼻梁比例相对真值发生可见偏移，直观呈现“像人脸但不像输入观测”的偏离；（4）`HDC✓, DTA✗, CRW✓`（去 DTA）：整幅画面包括镜框和皮肤显著平滑、发灰、丧失毛孔与胡茬细节，对应 Table 3 中最惨重的 LPIPS 崩塌；（5）`HDC✓, DTA✓, CRW✗`（去 CRW）：眼部与胡须明显发糊、对比度偏弱，印证近零时间步高误差正则项会糊化细节；（6）`HDC✗, DTA✗, CRW✗`（全关）：同时呈现细节糊化与局部结构失真。
-- <font color="#ff0000">结论与边界：</font> 单例清晰展示了三组件互补分工：HDC 管观测几何忠实度，DTA 管高频纹理锐度与流形停留，CRW 管轨迹末段防糊化。局限在于仅提供 1 张 FFHQ 人脸样例，未展示 DIV2K 自然场景的消融视觉对比。
+- <font color="#ff0000">核心结论：</font> 单例清晰展示了三组件互补分工：HDC 管观测几何忠实度，DTA 管高频纹理锐度与流形停留，CRW 管轨迹末段防糊化。局限在于仅提供 1 张 FFHQ 人脸样例，未展示 DIV2K 自然场景的消融视觉对比。
 <a id="figa1"></a>
 #### FigA1:
 - <font color="#ff0000">位置与目的：</font> 位于 Appendix A.6（原文标为 `Figure 1`，原图注：“The Flow-Matching loss over time $t$.”），为 Section 4 Eq. (14) 的离线精度校准权重与 $t \lt 0.2$ 截断阈值提供核心实证依据。
 - <font color="#ff0000">读法与曲线形态：</font> 横轴为流时间 $t$，按推理行进方向**从左到右倒序排列**（$1.0 \to 0.8 \to 0.6 \to 0.4 \to 0.2 \to 0.0$）；纵轴为条件流匹配损失 `loss`（范围约 $0.15$ 至 $1.05$）。深蓝实线表示在 $N=100$ 张校准图像上统计的期望损失 $\mathcal{L}_{CFM}$，浅蓝阴影带表示 $\mathcal{L}_{CFM} \pm \text{standard deviation}$。
 - <font color="#ff0000">趋势、转折与机理对应：</font> 曲线呈显著的非对称“U 型 / 对勾型”：（1）在 $t = 1.0$ 处损失起点较高（约 0.50）；（2）$t$ 从 $1.0$ 刚下降时损失迅速跌落，在 $t \in [0.6, 0.8]$ 区间达到全局低谷（约 0.18–0.20）且标准差带极窄，说明 SD3.5-Medium 在中高噪声段速度预测最准确可靠；（3）$t \lt 0.6$ 后损失单调爬升且方差带逐渐加宽；（4）在 $t \approx 0.2$ 处损失已回升至约 0.50（超过 $t = 1.0$ 初值），此后向 $t = 0.0$ 急剧攀升至约 1.00。这直接解释了为何作者取倒数 $\mathcal{L}_{CFM,t}^{-1}$ 在高可靠中段加大正则、在 $t \lt 0.2$ 彻底关闭正则以防模型末段噪声污染高频细节。
-- <font color="#ff0000">边界说明：</font> 该曲线（由源码文件名 `reg_weight_v_div2k_reverse.pdf` 可见其标定样本来源）仅针对 SD3.5-Medium 统计；不同架构或像素空间模型需各自离线重测误差曲线，不能直接复用固定阈值 $0.2$。
+- <font color="#ff0000">适用范围：</font> 该曲线（由源码文件名 `reg_weight_v_div2k_reverse.pdf` 可见其标定样本来源）针对 SD3.5-Medium 统计；不同架构或像素空间模型需各自离线重测误差曲线，不能直接复用固定阈值 $0.2$。
 <a id="tablea1"></a>
 #### TableA1:
 - <font color="#ff0000">位置与目的：</font> 位于 Appendix A.6（原文标为 `Table 1`，原表题：“Quantitative results with 50 NFE and $\sigma_\nu = 0.01$. We compare different weighting functions $\lambda_{\mathcal{R}(t)}$ based on the model error”），评估不同误差映射权重函数对重建质量的敏感性。
 - <font color="#ff0000">读法与逐组数据展开：</font> 结构与正文 Table 1 相同（FFHQ 与 DIV2K 两大分区 $\times$ 4 项任务 $\times$ 4 指标），对比平滑平移变体 $\lambda_{\text{shift}} = \mathcal{L}_{CFM,t}^{-1} - \mathcal{L}_{CFM,t=0}^{-1}$ 与默认截断方案 **Ours**（$t \ge 0.2$ 取 $\mathcal{L}_{CFM,t}^{-1}$、$t \lt 0.2$ 置 0）。
   - <font color="#ff0000">超分与运动去模糊（6 组设定）：</font> 默认 `Ours` 在全部 6 组设定的 LPIPS 与 FID 上全面胜出（例如 FFHQ SR $\times 8$ FID 13.3 对 27.4，DIV2K Motion Deblurring FID 21.1 对 25.8），而 $\lambda_{\text{shift}}$ 则在几乎全部 6 组设定的 SSIM 与 PSNR 上略高（仅 DIV2K SR $\times 12$ SSIM 略低于 Ours：0.522 对 0.525）。
   - <font color="#ff0000">图像补全（2 组设定）：</font> 出现显著例外——$\lambda_{\text{shift}}$ 在 FFHQ 与 DIV2K 补全任务的 LPIPS（FFHQ **0.180** 对 0.184；DIV2K **0.151** 对 0.163）与 FID（FFHQ **8.2** 对 8.7；DIV2K **9.0** 对 11.0）上均反超默认 `Ours`！
-- <font color="#ff0000">结论与边界：</font> 说明权重函数选择本身调节着感知锐度与失真保真的权衡：截断硬置零在全局退化任务（超分、去模糊）中更能保住高频纹理，而平滑衰减至零的 $\lambda_{\text{shift}}$ 在大块缺失补全上甚至表现更优，表明 $t \lt 0.2$ 一刀切截断并非所有逆问题的唯一最优方案。
+- <font color="#ff0000">核心结论：</font> 说明权重函数选择本身调节着感知锐度与失真保真的权衡：截断硬置零在全局退化任务（超分、去模糊）中更能保住高频纹理，而平滑衰减至零的 $\lambda_{\text{shift}}$ 在大块缺失补全上甚至表现更优，表明 $t \lt 0.2$ 一刀切截断并非所有逆问题的唯一最优方案。
 <a id="tablea2"></a>
 #### TableA2:
 - <font color="#ff0000">位置与目的：</font> 位于 Appendix A.7（原文标为 `Table 2`，原表题：“Quantitative results with 50 NFE and $\sigma_\nu = 0.01$. We compare our version with data-specific captions and a version without captions.”），量化文本提示词条件对 FLAIR 重建质量的实际贡献。
 - <font color="#ff0000">读法、任务定位与数据展开：</font> 表分 FFHQ 与 DIV2K 两组各报告 4 指标，对比仅用通用提示 `"A high quality photo."` 的 `wo captions` 与完整版 `Ours`。核对 `Ours` 数值（FFHQ：0.271 / 16.2 / 0.740 / 27.71；DIV2K：0.421 / 32.1 / 0.525 / 21.39）与正文 Table 1 完全一致，可确证本表评测任务为 $\times 12$ 超分辨率（原表题漏写任务名）。
   - <font color="#ff0000">FFHQ：</font> `wo captions`（LPIPS 0.278，FID 17.0，SSIM 0.734，PSNR 27.66）与 `Ours`（0.271，16.2，0.740，27.71）差距极小，即使不提示 `"of a face"`，FLAIR 仍大幅优于表 1 所有带提示基线（次优 FlowChef LPIPS 0.373、FlowDPS FID 44.0）。
   - <font color="#ff0000">DIV2K：</font> 去掉 DAPE 图像描述后，LPIPS 从 **0.421** 升至 0.488（+0.067），FID 从 **32.1** 飙升至 51.5（+19.4），但 SSIM（**0.546** 对 0.525）与 PSNR（**21.82** 对 21.39）反而小幅提升。
-- <font color="#ff0000">结论与边界：</font> 文本提示在封闭域（FFHQ）作用有限，但在开放自然场景（DIV2K）能显著把先验概率质量集中到正确语义类别，使 FID 大降近 38%；即便关闭提示词，FLAIR 在 DIV2K 上的 LPIPS（0.488）仍优于带提示词的 FlowChef（0.525）与 FlowDPS（0.547），而 FID（51.5）则弱于带提示词的 FlowChef（43.8），明确划出了 DAPE 语义引导对自然场景 FID 的实际贡献边界。
+- <font color="#ff0000">核心结论：</font> 文本提示在封闭域（FFHQ）作用有限，但在开放自然场景（DIV2K）能显著把先验概率质量集中到正确语义类别，使 FID 大降近 38%；即便关闭提示词，FLAIR 在 DIV2K 上的 LPIPS（0.488）仍优于带提示词的 FlowChef（0.525）与 FlowDPS（0.547），而 FID（51.5）则弱于带提示词的 FlowChef（43.8），明确划出了 DAPE 语义引导对自然场景 FID 的实际贡献边界。
 <a id="tablea6"></a>
 #### TableA6:
 - <font color="#ff0000">位置与目的：</font> 位于 Appendix A.10（原文标为 `Table 6`，原表题：“Comparison of different methods in terms of runtime and memory usage. We validate the use of less data steps and a "tinyVAE" on $\times 12$ super resolution on 100 samples of the FFHQ dataset.”），直面硬数据一致性的计算成本，量化运行时间、峰值显存与轻量化加速策略的精度代价。
@@ -495,34 +495,34 @@ $$
     1. `FLAIR (HDC, large VAE)`：耗时高达 **172.34 s**（为 FlowChef 的 11.3 倍、FlowDPS 的 5.0 倍），显存 12389.4 MB，LPIPS 0.259，PSNR 27.42。
     2. `FLAIR (HDC, tiny VAE)`：将大 VAE 替换为 SD3 `tinyVAE` 后，耗时骤降 76% 至 **40.77 s**，显存腰斩至 **5960.2 MB**，且精度不降反升（LPIPS **0.256**，PSNR 27.59）。
     3. `FLAIR (5 data term steps, tiny VAE)`：进一步将数据项每轮 SGD 步数限制在 $\le 5$ 步，耗时压至 **22.46 s**（已快于 FlowDPS 与 ReSample，接近 RSD），显存维持 **5960.2 MB**，LPIPS 仅微增至 0.264、PSNR 达 27.61。
-- <font color="#ff0000">结论与边界：</font> 揭示了默认大 VAE 版 FLAIR 存在严重的推理耗时短板，同时也给出了行之有效的双管齐下优化路径（tinyVAE + 步数上限），在 6 GB 级低显存和约 22 s 级耗时下几乎完整保留了 FLAIR 的感知优势；但该加速表仅在 FFHQ $\times 12$ 超分 100 张子集上验证，尚未测试在高频复杂纹理更多的 DIV2K 或去模糊/补全上 tinyVAE 是否会引入解码画质折损。
+- <font color="#ff0000">核心结论：</font> 揭示了默认大 VAE 版 FLAIR 存在严重的推理耗时短板，同时也给出了行之有效的双管齐下优化路径（tinyVAE + 步数上限），在 6 GB 级低显存和约 22 s 级耗时下几乎完整保留了 FLAIR 的感知优势；但该加速表仅在 FFHQ $\times 12$ 超分 100 张子集上验证，尚未测试在高频复杂纹理更多的 DIV2K 或去模糊/补全上 tinyVAE 是否会引入解码画质折损。
 <a id="tablea7"></a>
 #### TableA7:
 - <font color="#ff0000">位置与目的：</font> 位于 Appendix A.11（原文标为 `Table 7`，原表题：“Quantitative results – Super-resolution ($\times 8$ and $\times 12$). We report PSNR $\uparrow$ and LPIPS $\downarrow$.”），通过 8 次独立后验采样取像素平均（8x ensemble）逼近后验均值（MMSE），验证 FLAIR 样本确实围绕真实后验均值分布而非系统性偏离。
-- <font color="#ff0000">读法与子集核对：</font> 分 `DIV2K` 与 `FFHQ` 两区，横向列 `SR ×8` 与 `SR ×12` 的 PSNR $\uparrow$ 和 LPIPS $\downarrow$，对比 FlowDPS、FlowChef、FLAIR 各自的单样本与 `8x ensemble` 版本。核对单样本数值（如 FFHQ $\times 12$ FLAIR LPIPS 0.2594、PSNR 27.42；DIV2K $\times 12$ LPIPS 0.4270、PSNR 21.05）与 Table 3 消融表完全吻合，说明本表同样是在 **100 张子集**上测得（原表题未显式说明样本数）。
+- <font color="#ff0000">读法与子集：</font> 分 `DIV2K` 与 `FFHQ` 两区，横向列 `SR ×8` 与 `SR ×12` 的 PSNR $\uparrow$ 和 LPIPS $\downarrow$，对比 FlowDPS、FlowChef、FLAIR 各自的单样本与 `8x ensemble` 版本。核对单样本数值（如 FFHQ $\times 12$ FLAIR LPIPS 0.2594、PSNR 27.42；DIV2K $\times 12$ LPIPS 0.4270、PSNR 21.05）与 Table 3 消融表完全吻合，说明本表同样是在 **100 张子集**上测得（原表题未显式说明样本数）。
 - <font color="#ff0000">逐组数据与异常点分析：</font>
   - <font color="#ff0000">DIV2K：</font> 集成后 FLAIR PSNR 跃升幅度最大（$\times 8$：22.83 $\to$ **23.79**，+0.96 dB；$\times 12$：21.05 $\to$ **22.27**，+1.22 dB），全面反超 FlowDPS 集成（23.28 / 22.06）与 FlowChef 集成（22.60 / 21.60）；但三者集成后 LPIPS 数值均上升（感知质量因像素平均发糊而下降，FLAIR $\times 8$ 从 **0.3627** 升至 <u>0.4244</u>，$\times 12$ 从 **0.4270** 升至 <u>0.4930</u>）。
   - <font color="#ff0000">FFHQ：</font> FLAIR 集成 PSNR 均暴涨 +1.58 dB（$\times 8$：29.36 $\to$ **30.94**；$\times 12$：27.42 $\to$ **29.00**），明显高于 FlowDPS 集成（30.12 / 28.65）与 FlowChef 集成（29.54 / 28.15）。在 FFHQ 上 FlowDPS（0.3659 $\to$ 0.3267）与 FlowChef（0.3303 $\to$ 0.3267）集成后 LPIPS 数值反而微降（平均消除了部分伪影噪声），而 FLAIR 集成后 LPIPS 数值从 **0.2028** 升至 <u>0.2457</u>（$\times 12$ 从 **0.2594** 升至 <u>0.2999</u>），因为 FLAIR 单样本已足够锐利、平均会抹平合理的高频随机纹理。
-- <font color="#ff0000">结论、文本勘误与边界：</font> FLAIR 拥有最大的集成 PSNR 增幅（最大方差距离均值消融效应）且集成后 PSNR 全面第一，强力证实其单样本的高方差分布确实居中于准确后验均值附近；但必须纠正正文 Section 5 与 A.11 中“reduces LPIPS”的词不达意（实为降低感知质量、LPIPS 数值上升）。此外，8 次集成需要 8 倍推理算力，仅用于理论验证与高失真需求场景。
+- <font color="#ff0000">核心结论与勘误：</font> FLAIR 拥有最大的集成 PSNR 增幅（最大方差距离均值消融效应）且集成后 PSNR 全面第一，强力证实其单样本的高方差分布确实居中于准确后验均值附近；但必须纠正正文 Section 5 与 A.11 中“reduces LPIPS”的词不达意（实为降低感知质量、LPIPS 数值上升）。此外，8 次集成需要 8 倍推理算力，仅用于理论验证与高失真需求场景。
 <a id="tablea16"></a>
 #### TableA16:
 - <font color="#ff0000">位置与目的：</font> 位于 Appendix A.12.1（原文标为 `Table 16`，原表题：“Paired t-test $p$-values for LPIPS (FlowDPS vs. Ours). All comparisons are statistically significant.”），检验 FLAIR 相对主要流匹配基线 FlowDPS 的 LPIPS 改进是否具有统计显著性。
 - <font color="#ff0000">读法与逐项展开：</font> 3 列结构（`Dataset`、`Task`、`p-value`），纵向按 `DIV2K` 与 `FFHQ` 各覆盖全部 4 项任务（共 8 组配对检验，零假设为两方法平均 LPIPS 相等）：
   - <font color="#ff0000">DIV2K：</font> SR $\times 8$ 为 $2.92 \times 10^{-4}$、SR $\times 12$ 为 $7.19 \times 10^{-4}$、Motion Deblur 为 $5.30 \times 10^{-4}$、Inpainting 为 $1.21 \times 10^{-4}$。
   - <font color="#ff0000">FFHQ：</font> SR $\times 8$ 为 $7.05 \times 10^{-5}$、SR $\times 12$ 为 $6.56 \times 10^{-5}$、Motion Deblur 为 $4.29 \times 10^{-5}$、Inpainting 为 $3.00 \times 10^{-5}$。
-- <font color="#ff0000">趋势与统计边界：</font> 全部 8 组均满足 $p \lt 0.001$（FFHQ 全部低于 $10^{-4}$，显著性更强），拒绝零假设。边界在于：（1）检验对象仅限 FlowDPS，未列出与表 1 感知次优常客 FlowChef 之间的配对 t 检验 $p$ 值；（2）原文未显式交代该配对 t 检验的样本量究竟基于全量数据（1000/800）还是同节 A.12 的 3 次重复子集均值（100/80），以及是否做了多重比较校正（不过即使按 8 组 Bonferroni 校正，$\max p \times 8 \approx 5.75 \times 10^{-3} \lt 0.01$ 依然显著）。
+- <font color="#ff0000">趋势与统计细节：</font> 全部 8 组均满足 $p \lt 0.001$（FFHQ 全部低于 $10^{-4}$，显著性更强），拒绝零假设。边界在于：（1）检验对象仅限 FlowDPS，未列出与表 1 感知次优常客 FlowChef 之间的配对 t 检验 $p$ 值；（2）原文未显式交代该配对 t 检验的样本量究竟基于全量数据（1000/800）还是同节 A.12 的 3 次重复子集均值（100/80），以及是否做了多重比较校正（不过即使按 8 组 Bonferroni 校正，$\max p \times 8 \approx 5.75 \times 10^{-3} \lt 0.01$ 依然显著）。
 <a id="figa10"></a>
 #### FigA10:
 - <font color="#ff0000">位置与目的：</font> 位于 Appendix A.14（原文标为 `Figure 10`，原图注：*Qualitative failure cases of FLAIR on DIV2k and FFHQ. Top row: grainy results from systematic error... Bottom row: Semantically inconsistent failures...*），坦诚剖析 FLAIR 面对弱先验场景与全局语义约束时的两类真实失败模式。
 - <font color="#ff0000">读法与两大部分 8 组案例展开：</font> 全图分为上下两大块，每块含 `Target`（上）与 `FLAIR`（下）两行对比、每行 4 列案例：
   - <font color="#ff0000">上部（DIV2K 超分系统性颗粒/糊化失败，4 列）：</font> 依次为（1）繁复雕刻石质喷泉底座、（2）逆光炫光下的泳池与棕榈树、（3）碎石坡登山客与牦牛群、（4）金碧辉煌的巴洛克教堂内景。四例共同特征是画面充斥超高密度精细结构或复杂光传输；FLAIR 在这些区域未能生成锐利纹理，而是出现大片糊化与不自然颗粒噪点。作者推测这源于预训练先验对这类复杂自然构图赋予的概率密度偏低，且该现象未在分布集中的 FFHQ 人脸上出现。
   - <font color="#ff0000">下部（全局语义不一致/结构错位失败，4 列）：</font> 依次为（1）狒狒母子（母狒狒口鼻与眼部五官细节发生轻微异化扭曲）；（2）两只海豹（前景海豹胡须纹理被过度生成，后景探头海豹面部糊化变形）；（3）吃纸杯蛋糕的女性（视线方向与眼型相对原图明显偏移）；（4）佩戴飞行员墨镜的长发男性（最具代表性的全局语义割裂——左眼保留墨镜镜片，而右半脸补全区竟直接画出一只未戴墨镜的裸露右眼，未能将“成对佩戴墨镜”的全局语义传递至遮挡区）。
-- <font color="#ff0000">正文对应与边界：</font> 直接为 Section 6 局限段“受限于预训练先验分布与分布外模式恢复能力”提供最强视觉佐证，并揭示单步流匹配速度场与局部硬数据一致性尚缺乏显式全局结构对称性约束。
+- <font color="#ff0000">正文对应：</font> 直接为 Section 6 局限段“受限于预训练先验分布与分布外模式恢复能力”提供最强视觉佐证，并揭示单步流匹配速度场与局部硬数据一致性尚缺乏显式全局结构对称性约束。
 # Overall Review
 
 - <font color="#ff0000">主要贡献：</font> 本文提出训练无关的变分逆问题求解框架 FLAIR，首次将潜空间/像素空间预训练流匹配模型与变分后验优化系统整合，核心新增贡献有两方面：（1）将变分分数蒸馏目标等价改写为退化无关的流匹配速度场正则（Proposition 1），并提出<font color="#ff0000">确定性轨迹调整（DTA，Proposition 2）</font>，用单步预测噪声端 $\hat{x}_1$ 与随机噪声 $\epsilon$ 的动态混合替代纯随机重加噪，正面破解了 RED-Diff/RSD 类变分方法在低密度先验区梯度恶化与模式坍缩的顽疾；（2）将硬数据一致性与先验正则解耦交替执行，并基于预训练流模型离线统计的条件流匹配误差曲线构造时变校准权重 $\lambda_{\mathcal{R}}(t)$（含 $t \lt 0.2$ 截断），在 FFHQ、DIV2K 与 CelebA-HQ 多任务基准上将 LPIPS 与 pFID 推至大幅领先水平（如 FFHQ 补全 FID 降至 8.7、DIV2K 去模糊 FID 降至 21.1，配对 t 检验 $p \lt 0.001$）。其中变分 KL 框架与 Wasserstein 梯度流继承自 RED-Diff/VSD/RSD，硬数据一致性动机继承自 ReSample，流速度-分数变换基于 OT 线性流与 Tweedie 恒等式。
 - <font color="#ff0000">技术优点：</font> （1）<font color="#ff0000">算法机制紧扣病灶且消融链条完备：</font> 三大核心组件分工极其清晰——HDC 锁住观测几何忠实度、DTA 决定性提升高频纹理锐度并消除模式坍缩（单消融使 FFHQ LPIPS 恶化 +0.173）、CRW 依据实测 U 型误差曲线（FigA1）避开 SD3 近零时刻误差飙升区，防止末段糊化；（2）<font color="#ff0000">无需反向传播穿透大型流模型：</font> 正则更新沿 Wasserstein 梯度流直接计算速度差，每步仅需 1 次 $v_\theta$ 前向推理并复用于 $\hat{x}_1$ 预测，既保持显存可控又天然独立于具体退化算子 $\mathcal{A}$；（3）<font color="#ff0000">兼顾多样性与跨空间泛化：</font> 32 样本像素方差图（Fig3）、3 次采样标准差（Appendix A.12）与 8 次集成最大 PSNR 增幅（+1.58 dB，TableA7）交叉印证其采样真实围绕后验均值展开，且在像素空间 CelebA-HQ（Table2）上同样全指标胜出；（4）<font color="#ff0000">工程加速路径切实可行：</font> 换用 SD3 `tinyVAE` 并将数据项步数限至 5 步后，单图耗时从 172.34 s 骤降至 22.46 s、显存减半至 5.96 GB 而 LPIPS 几乎无损（0.259 $\to$ 0.264，TableA6）。
-- <font color="#ff0000">潜在不足：</font> （1）<font color="#ff0000">作者明确承认的局限：</font> 继承预训练基座的训练数据偏差、固定输出分辨率限制与分布外模态恢复乏力（FigA10 展示了 DIV2K 复杂高频颗粒化及人脸单侧墨镜等全局语义割裂案例）；DTA 引入额外调参负担；高保真编辑具备潜在滥用风险。（2）<font color="#ff0000">实证数据暴露的局限与评测边界：</font> 默认大 VAE 版本推理极慢（172.34 s/图）；DIV2K 的优异 FID 高度依赖退化观测上的 DAPE 文本描述（关闭后 FID 由 32.1 退化至 51.5，TableA2）；全篇仅检验单一极低加性高斯噪声（$\sigma_\nu = 0.5\%$）与已知线性前向算子，缺少高噪声鲁棒性、非线性/盲退化（如未知模糊核、相位恢复、医学成像实测数据）及对 $\alpha$ 调度形式与截断阈值 0.2 的跨模型敏感性验证；此外，实验协议中 FlowChef 在补全上使用 200 NFE 与正文“同 NFE”口径存在细微不一致，且像素空间表 2 中 DPS 与 $\Pi$GDM 补全行数值完全相同有待代码层面核实。（3）<font color="#ff0000">数学推导细节与排版缺口：</font> 正文 Eq. (10) 漏写乘号括号、Eq. (14) 因子 $1/N$ 位置与均值倒数文字定义差 $N^2$ 倍、Appendix A.1 权重 $\omega(t) = t/(1-t)$ 在平方目标与线性梯度间差一次幂，以及 Proposition 2 在 $\alpha \gt 0$ 时调整分布真实分数（Eq. (30)）不再严格满足 Proposition 1 的速度差恒等式，同时开启 CFG scale = 2 破坏了 Appendix A.3 无条件边际速度-分数精确等式；此外 Appendix A.4 漏报补全任务的数据项学习率，略微影响零代码完全复现。
+- <font color="#ff0000">潜在不足：</font> （1）<font color="#ff0000">基座先验与调参局限：</font> 继承预训练基座的训练数据偏差、固定输出分辨率限制与分布外模态恢复乏力（FigA10 展示了 DIV2K 复杂高频颗粒化及人脸单侧墨镜等全局语义割裂案例）；DTA 引入额外调参负担；高保真编辑具备潜在滥用风险。（2）<font color="#ff0000">实证局限与评测范围：</font> 默认大 VAE 版本推理极慢（172.34 s/图）；DIV2K 的优异 FID 高度依赖退化观测上的 DAPE 文本描述（关闭后 FID 由 32.1 退化至 51.5，TableA2）；全篇仅检验单一极低加性高斯噪声（$\sigma_\nu = 0.5\%$）与已知线性前向算子，缺少高噪声鲁棒性、非线性/盲退化（如未知模糊核、相位恢复、医学成像实测数据）及对 $\alpha$ 调度形式与截断阈值 0.2 的跨模型敏感性验证；此外，实验协议中 FlowChef 在补全上使用 200 NFE 与正文“同 NFE”口径存在细微不一致，且像素空间表 2 中 DPS 与 $\Pi$GDM 补全行数值完全相同有待代码层面核实。（3）<font color="#ff0000">数学推导细节与排版缺口：</font> 正文 Eq. (10) 漏写乘号括号、Eq. (14) 因子 $1/N$ 位置与均值倒数文字定义差 $N^2$ 倍、Appendix A.1 权重 $\omega(t) = t/(1-t)$ 在平方目标与线性梯度间差一次幂，以及 Proposition 2 在 $\alpha \gt 0$ 时调整分布真实分数（Eq. (30)）不再严格满足 Proposition 1 的速度差恒等式，同时开启 CFG scale = 2 破坏了 Appendix A.3 无条件边际速度-分数精确等式；此外 Appendix A.4 漏报补全任务的数据项学习率，略微影响零代码完全复现。
 - <font color="#ff0000">相关工作定位：</font> 在生成先验逆问题求解谱系中，FLAIR 处于“变分分数蒸馏路线（RED-Diff `[33]`、RSD `[61]`）”与“潜空间硬数据一致性路线（ReSample `[47]`）”的交叉升级点，并与同期流匹配后验引导求解器（FlowChef `[38]`、FlowDPS `[25]`）构成直接竞争关系。相比仅靠线性/零空间分解的像素方法（SNIPS、DDNM、$\Pi$GDM、DPS），FLAIR 借助解耦优化兼容非线性 VAE 解码器；相比 FlowDPS/FlowChef 的逆向轨迹微调，FLAIR 坚持变分优化并从伴随初值起步，结合 DTA 与离线误差校准避开了后者常见的语义失真与细节模糊；相比 RSD 通过多粒子排斥艰难换取多样性却仍陷于严重模式坍缩，FLAIR 以单粒子轨迹调整实现了更锐利且高频聚焦的后验采样。
 - <font color="#ff0000">启发与延伸：</font> （1）<font color="#ff0000">离线误差校准机制可推广至更广生成先验：</font> 用预训练模型自身训练损失随噪声时间 $t$ 的实测曲线直接反推推理正则权重，思路简洁通用，值得在视频流模型、3D 资产蒸馏（SDS/VSD）及医学重建先验中验证其是否普遍优于手工启发式权重调度；（2）<font color="#ff0000">面向高噪声与盲逆问题的自适应早停与全局一致性增强：</font> 当前硬数据一致性依赖固定早停阈值 $1 \times 10^{-4}\cdot\text{len}(y)$，未来可结合已知噪声方差的 Morozov 偏差原理或盲算子交替估计，并引入跨区域语义注意力或低步数一致性蒸馏以缓解 FigA10 中的单侧墨镜类全局语义割裂；（3）<font color="#ff0000">补齐轨迹调整下的严格变分理论分析：</font> 当 $\alpha \gt 0$ 时， 从理论上厘清带确定性重加噪的轨迹调整在何时逼近真实后验分布及其与反向 KL / 粒子滤波的精确偏差界，是值得深挖的理论延伸方向。
 - <font color="#ff0000">适合谁读：</font> 特别适合从事**扩散/流匹配模型逆问题求解（超分、去模糊、补全、医学成像重建）、潜空间后验采样、以及变分分数蒸馏（SDS/VSD/RED-Diff/RSD）**的研究生与算法工程师。阅读前建议具备基本的线性逆问题、贝叶斯变分推理（ELBO/KL 散度）、最优传输流匹配（Flow Matching / Rectified Flow）及扩散得分匹配（Tweedie 公式）基础；对希望将 SD3/FLUX 等现代大规模流模型快速落地到零样本图像恢复或局部编辑系统的实践者而言，本篇的算法主循环（Algorithm 1）与 Appendix A.4、A.10 的 `tinyVAE` 加速方案具备直接的工程参考价值。

@@ -51,8 +51,8 @@ tags:
 第 1 句（框架与扩展性总结）：作者回顾本文提出了 Flow Matching，一种面向 Continuous Normalizing Flow 模型的免模拟（simulation-free）训练框架，核心依托条件构造（conditional constructions）使其能够轻松扩展到极高维度。证据对应 Section 3 的 Theorem 1 与 Theorem 2（将难处理的边缘路径与边缘向量场转化为单样本无偏 CFM 回归）及 Section 6 在 ImageNet 128×128 与 256×256 上的训练结果。成立条件是能够高效采样条件路径 $p_t(x \mid x_1)$ 并解析计算对应条件向量场 $u_t(x \mid x_1)$，且目标数据分布支持在连续欧氏空间 $\mathbb{R}^d$ 中被平滑近似。
 第 2 句（对扩散模型的新视角）：作者指出 FM 框架为扩散模型提供了替代视角，并主张放弃随机扩散过程构造，转而更直接地规定概率路径，从而构造出能够加速采样和/或提升生成质量的路径。证据对应 Section 4.1 证明 VE/VP 扩散概率流 ODE 向量场均落入本文高斯条件向量场特例（Appendix D 给出与 Fokker-Planck 概率流 ODE 的严格等价证明），以及 Section 6.1–6.2 中 FM-OT 相比扩散路径在训练收敛速度、NLL/FID 与低 NFE 采样误差上的全面优势。
 第 3 句（实证回顾与未来方向）：作者概括实验已经验证了 FM 框架在训练与采样上的易用性，并展望未来 FM 将开启使用多种概率路径的大门，例如非各向同性高斯（non-isotropic Gaussians）或更一般的核函数（more general kernels）。这里前半句属于基于本文实验的已验证结论，后半句属于作者提出的未来研究方向，本文尚未对非各向同性高斯或非高斯核进行实验验证。
-与摘要核对及限制检视：结论整体与摘要保持一致，未凭空夸大定量指标，但新增了对未来路径推广方向（非各向同性高斯与一般核）的显式展望，同时弱化了摘要中关于“better generalization”的具体措辞。需要明确指出，Section 7 原文并未专门列出方法的局限性；真正披露的局限与边界分散在正文其他章节中（例如 Section 4.1 末段明确承认条件流是最优传输并不意味着边缘向量场 $u_t(x)$ 是全局最优传输解；Section 6.1 承认 CIFAR-10 上绝对 FID 6.35 劣于文献中针对 CIFAR-10 调优架构的扩散模型，归因于所用 U-Net 未针对 CIFAR-10 优化；Section 6.3 的超分 PSNR/SSIM 低于 Regression 与 SR3）。
-生活类比与适用边界：可以把从纯噪声生成图像的过程类比为“引导成千上万名散落在操场各处的观众（标准高斯噪声 $p_0$）依次走到各自指定的座位（真实数据分布 $q$）”。传统最大似然 CNF 训练像每次都先让所有人按当前指挥走完全程、再根据终局站位反向微调每一步指令，模拟代价极高；扩散模型则规定了一套曲折绕路且在最后几步才急转弯就座的统一路线（扩散路径），虽然每步可局部监督，但绕弯导致走得慢且容易冲过头折返；本文的 FM-OT 做法是直接为每个目标座位规定一条从随机起点出发的匀速直线走廊（条件 OT 路径），并在交叉路口训练一个统一的路标系统（神经网络 $v_t$）去拟合各路线的平均方向。适用边界在于：当多条指向不同座位的直线在空间中途交叉时，最终学到的统一路标是这些直线方向的后验加权平均（边缘向量场），因此实际合成轨迹在全局上仍是弯曲的（不是全局最优传输直线），只是比扩散路径更平滑、更接近直线。
+摘要与结论对比：结论整体与摘要保持一致，未凭空夸大定量指标，但新增了对未来路径推广方向（非各向同性高斯与一般核）的显式展望，同时弱化了摘要中关于“better generalization”的具体措辞。需要明确指出，Section 7 原文并未专门列出方法的局限性；真正披露的局限与边界分散在正文其他章节中（例如 Section 4.1 末段明确承认条件流是最优传输并不意味着边缘向量场 $u_t(x)$ 是全局最优传输解；Section 6.1 承认 CIFAR-10 上绝对 FID 6.35 劣于文献中针对 CIFAR-10 调优架构的扩散模型，归因于所用 U-Net 未针对 CIFAR-10 优化；Section 6.3 的超分 PSNR/SSIM 低于 Regression 与 SR3）。
+直觉类比：可以把从纯噪声生成图像的过程类比为“引导成千上万名散落在操场各处的观众（标准高斯噪声 $p_0$）依次走到各自指定的座位（真实数据分布 $q$）”。传统最大似然 CNF 训练像每次都先让所有人按当前指挥走完全程、再根据终局站位反向微调每一步指令，模拟代价极高；扩散模型则规定了一套曲折绕路且在最后几步才急转弯就座的统一路线（扩散路径），虽然每步可局部监督，但绕弯导致走得慢且容易冲过头折返；本文的 FM-OT 做法是直接为每个目标座位规定一条从随机起点出发的匀速直线走廊（条件 OT 路径），并在交叉路口训练一个统一的路标系统（神经网络 $v_t$）去拟合各路线的平均方向。当多条直线在空间中途交叉时，学到的边缘向量场是这些方向的后验加权平均，因此实际合成轨迹在全局上仍略带弯曲，但明显比扩散路径更平滑、更接近直线。
 
 # Second Time
 
@@ -64,7 +64,7 @@ tags:
 - 第一步（Section 3，目标构造与免模拟等价）：提出 Flow Matching 目标，直接回归生成目标概率路径的向量场；进而证明可由逐样本（即条件）概率路径与条件向量场构造出边缘目标，并受去噪分数匹配启发，提出逐样本的 Conditional Flow Matching（CFM）目标，证明其与难计算的 FM 目标具有完全相同的参数梯度。
 - 第二步（Section 4，一般高斯条件路径族与 OT 实例）：构造通用的高斯条件概率路径族及其闭式向量场，将现有扩散路径纳入特例；实证发现即使沿用扩散路径，改用 FM 目标也能获得比分数匹配更稳健、稳定的训练与更优性能；更重要的是，该路径族包含基于最优传输（OT）位移插值（McCann, 1997）的特殊实例——其条件轨迹为直线而非扩散的弯曲路径，从而在经验上转化为更快训练、更快生成与更好指标。
 - 第三步（Section 6，大规模实证验证）：在大规模高多样性图像数据集 ImageNet（以及 CIFAR-10）上验证 FM 与 OT 路径，表明其在似然估计、样本质量以及计算代价—样本质量权衡上优于所对比的扩散基线，并以精选的无条件 ImageNet 128×128 生成样本作为直观展示，详见 [Fig1 精读](#fig1)。
-证据边界与本章承接：本节中关于“训练更稳健、更快生成、更好权衡”的陈述属于作者对全篇结果的预告性主张，其严格数学依据在 Section 3–4 给出，实证比较范围（同架构消融与无条件 ImageNet 128/超分对比）在 Section 6 检验。下一节（Section 2）先严格建立 CNF、流映射与推前密度的数学预备知识。
+本章承接：本节概括的训练稳定性与采样效率优势在 Section 3–4 给出数学推导，并在 Section 6（同架构消融与 ImageNet 128/超分实验）检验。下一节（Section 2）先建立 CNF、流映射与推前密度的数学预备知识。
 
 ## 2.Preliminaries: Continuous Normalizing Flows
 本节对应原论文 Section 2 Preliminaries: Continuous Normalizing Flows，目的是为全篇统一数据空间、概率密度路径、向量场、流映射（flow）及“向量场生成概率路径”的严格数学定义，为 Section 3 提出 Flow Matching 目标和证明 Theorem 1 奠定基础。
@@ -89,7 +89,7 @@ $$
 [\phi_t]_* p_0(x) = p_0(\phi_t^{-1}(x))\det \left[ \frac{\partial \phi_t^{-1}}{\partial x}(x) \right]
 $$
 - 直觉与符号：若初始样本服从简单先验密度 $p_0$（例如纯高斯噪声），经可逆映射 $\phi_t$ 搬运后，在 $t$ 时刻的新密度 $p_t$ 由推前（push-forward）算子 $*$ 给出。点 $x$ 处的目标密度等于把它拉回初始时刻 $\phi_t^{-1}(x)$ 处的先验密度，乘以逆映射局部体积缩放因子——雅可比矩阵 $\frac{\partial \phi_t^{-1}}{\partial x}(x) \in \mathbb{R}^{d \times d}$ 的行列式。
-- 推导依据与条件核对：Eq. (3) 为推前记号定义，Eq. (4) 源自多元微积分中概率密度变量替换定理（change of variables）。需要注意两个严谨细节：第一，严格意义下一般微分同胚的密度变换因子应带绝对值 $\lvert \det[\frac{\partial \phi_t^{-1}}{\partial x}(x)] \rvert$，但由于 $\phi_0 = \mathrm{id}$ 的雅可比行列式为 $+1$，且 $\phi_t$ 随 $t \in [0, 1]$ 连续变化且保持可逆（行列式不能过零），因此 $\det[\frac{\partial \phi_t^{-1}}{\partial x}(x)] > 0$ 恒成立，原文不加绝对值在数学上与连续流保定向性一致；第二，该式要求 $\phi_t$ 为 $C^1$ 微分同胚。
+- 推导依据与条件：Eq. (3) 为推前记号定义，Eq. (4) 源自多元微积分中概率密度变量替换定理（change of variables）。需要注意两个严谨细节：第一，严格意义下一般微分同胚的密度变换因子应带绝对值 $\lvert \det[\frac{\partial \phi_t^{-1}}{\partial x}(x)] \rvert$，但由于 $\phi_0 = \mathrm{id}$ 的雅可比行列式为 $+1$，且 $\phi_t$ 随 $t \in [0, 1]$ 连续变化且保持可逆（行列式不能过零），因此 $\det[\frac{\partial \phi_t^{-1}}{\partial x}(x)] > 0$ 恒成立，原文不加绝对值在数学上与连续流保定向性一致；第二，该式要求 $\phi_t$ 为 $C^1$ 微分同胚。
 - 核心概念与附录衔接：原文定义，若向量场 $v_t$ 诱导的流 $\phi_t$ 满足 Eq. (3)，则称 $v_t$ 生成（generate）概率密度路径 $p_t$。实际检验某向量场 $v_t$ 是否生成 $p_t$ 的标准工具是连续性方程（continuity equation，Appendix B Eq. 26），它是后文 Theorem 1 的关键证明工具；而 CNF 在任意测试点 $x \in \mathbb{R}^d$ 处计算精确或无偏对数似然 $p_1(x)$ 的方法详见 Appendix C。
 本章小结与下节联系：Section 2 确立了“向量场 $v_t$ → ODE 流 $\phi_t$ → 推前路径 $p_t$”的确定性桥梁。由于直接通过 Eq. (4) 做最大似然训练必须反复求解 ODE，下一节（Section 3）将反其道而行之：先固定一条期望的概率路径 $p_t$ 及其生成向量场 $u_t$，再通过简单的向量场回归训练 $v_t$。
 
@@ -124,7 +124,7 @@ $$
 \frac{d}{dt} p_t(x) = \int \left( \frac{d}{dt} p_t(x \mid x_1) \right) q(x_1) dx_1 = -\int \mathrm{div}\Big( u_t(x \mid x_1) p_t(x \mid x_1) \Big) q(x_1) dx_1 = -\mathrm{div}\left( \int u_t(x \mid x_1) p_t(x \mid x_1) q(x_1) dx_1 \right) = -\mathrm{div}\Big( u_t(x) p_t(x) \Big)
 $$
 - 逐步依据与正则条件：第 1 步交换 $\frac{d}{dt}$ 与 $\int dx_1$，第 2 步代入条件路径满足的连续性方程，第 3 步交换空间散度算子 $\mathrm{div}$ 与积分 $\int dx_1$，第 4 步将 Eq. (8) 改写为 $\int u_t(x \mid x_1) p_t(x \mid x_1) q(x_1) dx_1 = u_t(x) p_t(x)$ 代入。严格来说，第 1 步与第 3 步要求被积函数满足微积分 Leibniz 积分求导法则的正则条件（连续可微及可积控制函数，原文在 Appendix A 中明确注明），且需要 $p_t(x) > 0$。原文亦说明 Theorem 1 可从 Peluchetti (2021) 的扩散混合表示定理（Diffusion Mixture Representation Theorem）导出。
-- 边界与局限：Theorem 1 解决了“如何用单样本对象定义全局边缘向量场”的理论存在性问题，但 Eq. (6) 与 Eq. (8) 中的对 $q(x_1)$ 积分仍不可计算，因此无法直接计算 $u_t(x)$ 来优化 Eq. (5)。
+- 适用范围与局限：Theorem 1 解决了“如何用单样本对象定义全局边缘向量场”的理论存在性问题，但 Eq. (6) 与 Eq. (8) 中的对 $q(x_1)$ 积分仍不可计算，因此无法直接计算 $u_t(x)$ 来优化 Eq. (5)。
 在 Section 3.2（Conditional Flow Matching）中，作者受去噪分数匹配（Vincent, 2011）启发，跳过计算边缘 $u_t(x)$，直接对条件向量场做回归。
 <font color="#ff0000">公式 Eq. (9)（Conditional Flow Matching 目标函数）</font>：
 - 定位与目的：Section 3.2 Eq. (9)，提出可单样本无偏蒙特卡洛估计的训练损失 $\mathcal{L}_{\mathrm{CFM}}(\theta)$。
@@ -152,8 +152,8 @@ $$
 $$
 \mathbb{E}_{p_t(x)} \langle v_t(x), u_t(x) \rangle = \int \left\langle v_t(x), \frac{\int u_t(x \mid x_1) p_t(x \mid x_1) q(x_1) dx_1}{p_t(x)} \right\rangle p_t(x) dx = \int \langle v_t(x), u_t(x \mid x_1) \rangle p_t(x \mid x_1) q(x_1) dx_1 dx = \mathbb{E}_{q(x_1), p_t(x \mid x_1)} \langle v_t(x), u_t(x \mid x_1) \rangle
 $$
-第三项 $\mathbb{E}_{t, p_t(x)} \lVert u_t(x) \rVert^2$ 与 $\mathbb{E}_{t, q(x_1), p_t(x \mid x_1)} \lVert u_t(x \mid x_1) \rVert^2$ 均不依赖网络参数 $\theta$。对时间 $t \sim \mathcal{U}[0, 1]$ 再取期望后，两个目标函数仅差一个与 $\theta$ 无关的常数（实际上即为条件向量场关于后验分布的期望条件方差，讲解者补充说明：这意味着 CFM 的最小值通常严格大于 0，不等于 0 时依然可能已达到 FM 的零误差最优解）。因此两端对 $\theta$ 求梯度严格相等，得 $\nabla_\theta \mathcal{L}_{\mathrm{FM}}(\theta) = \nabla_\theta \mathcal{L}_{\mathrm{CFM}}(\theta)$。
-- 证据边界与理论作用：Theorem 2 的等价性在“期望梯度”意义下成立，随机小批量采样下提供无偏梯度估计，但并未直接给出 CFM 随机梯度方差的界（不同条件路径构造会导致不同的回归方差与学习难度，这正是 Section 4 比较扩散路径与 OT 路径的出发点）。
+第三项 $\mathbb{E}_{t, p_t(x)} \lVert u_t(x) \rVert^2$ 与 $\mathbb{E}_{t, q(x_1), p_t(x \mid x_1)} \lVert u_t(x \mid x_1) \rVert^2$ 均不依赖网络参数 $\theta$。对时间 $t \sim \mathcal{U}[0, 1]$ 再取期望后，两个目标函数仅差一个与 $\theta$ 无关的常数（实际上即为条件向量场关于后验分布的期望条件方差，这意味着 CFM 的最小值通常严格大于 0，不等于 0 时依然可能已达到 FM 的零误差最优解）。因此两端对 $\theta$ 求梯度严格相等，得 $\nabla_\theta \mathcal{L}_{\mathrm{FM}}(\theta) = \nabla_\theta \mathcal{L}_{\mathrm{CFM}}(\theta)$。
+- 理论作用：Theorem 2 的等价性在“期望梯度”意义下成立，随机小批量采样下提供无偏梯度估计；不同条件路径构造会带来不同的梯度方差与学习难度，这正是 Section 4 比较扩散路径与 OT 路径的出发点。
 本章小结与下节联系：Section 3 通过 Theorem 1 与 Theorem 2 完成了“全局不可算边缘流匹配 → 逐样本可算条件流匹配”的理论跃迁。但要真正落地训练，还必须回答如何具体设计 $p_t(x \mid x_1)$ 并解析求得对应的 $u_t(x \mid x_1)$，这正是 Section 4 的主题。
 
 ## <font color="#ff0000">4.Conditional Probability Paths and Vector Fields</font>
@@ -164,7 +164,7 @@ $$
 $$
 p_t(x \mid x_1) = \mathcal{N}\big(x \mid \mu_t(x_1), \sigma_t(x_1)^2 I\big)
 $$
-- 定义、边界条件与原文符号核对：其中 $\mu : [0, 1] \times \mathbb{R}^d \to \mathbb{R}^d$ 为时变均值向量，原文将标准差记作 $\sigma : [0, 1] \times \mathbb{R} \to \mathbb{R}_{>0}$（核对原文 Eq. 10 后文：此处定义域第二个因子误印为 $\mathbb{R}$，因自变量为 $x_1 \in \mathbb{R}^d$，实际含义是给定 $x_1$ 的正标量标准差函数，特别在本节具体实例中 $\sigma_t$ 与 $x_1$ 无关）。边界条件设定为：在 $t = 0$ 处 $\mu_0(x_1) = 0$、$\sigma_0(x_1) = 1$，保证所有条件路径始于同一标准高斯噪声 $p(x) = \mathcal{N}(x \mid 0, I)$；在 $t = 1$ 处 $\mu_1(x_1) = x_1$、$\sigma_1(x_1) = \sigma_{\min}$，且 $\sigma_{\min} > 0$ 取足够小，使 $p_1(x \mid x_1)$ 高度集中在 $x_1$ 周围。注意正文与附录均未披露实验中 $\sigma_{\min}$ 的具体数值（原文设定缺口）。
+- 定义、边界条件与原文符号说明：其中 $\mu : [0, 1] \times \mathbb{R}^d \to \mathbb{R}^d$ 为时变均值向量，原文将标准差记作 $\sigma : [0, 1] \times \mathbb{R} \to \mathbb{R}_{>0}$（核对原文 Eq. 10 后文：此处定义域第二个因子误印为 $\mathbb{R}$，因自变量为 $x_1 \in \mathbb{R}^d$，实际含义是给定 $x_1$ 的正标量标准差函数，特别在本节具体实例中 $\sigma_t$ 与 $x_1$ 无关）。边界条件设定为：在 $t = 0$ 处 $\mu_0(x_1) = 0$、$\sigma_0(x_1) = 1$，保证所有条件路径始于同一标准高斯噪声 $p(x) = \mathcal{N}(x \mid 0, I)$；在 $t = 1$ 处 $\mu_1(x_1) = x_1$、$\sigma_1(x_1) = \sigma_{\min}$，且 $\sigma_{\min} > 0$ 取足够小，使 $p_1(x \mid x_1)$ 高度集中在 $x_1$ 周围。注意正文与附录均未披露实验中 $\sigma_{\min}$ 的具体数值（原文设定缺口）。
 为何从无穷多生成向量场中选定仿射流：给定一条概率路径，满足连续性方程 Eq. (26) 的生成向量场有无穷多个——只要向任意生成场叠加一个满足 $\mathrm{div}(p_t(x) \cdot) = 0$ 的无散分量（例如对旋转不变分布叠加入旋转分量），路径密度完全不变，却会造成多余的轨迹弯曲与计算浪费。因此，作者选择对应高斯分布规范仿射变换的最简洁条件流。
 <font color="#ff0000">公式 Eq. (11) 与 Eq. (12)（条件仿射流及其推前验证）</font>：
 - 定位与目的：Section 4 Eq. (11)–(12)，定义条件于 $x_1$ 的仿射流映射 $\psi_t(x)$，并验证它将标准高斯推前到 Eq. (10)。
@@ -174,7 +174,7 @@ $$
 $$
 [\psi_t]_* p(x) = p_t(x \mid x_1)
 $$
-- 推导与核对：Eq. (11) 为仿射映射定义（对给定 $x_1$ 与 $t$，它是关于 $x$ 的缩放加平移；当 $t = 0$ 时 $\psi_0(x) = 1 \cdot x + 0 = x$，满足初值条件 Eq. 2）。对 Eq. (12) 用变量替换公式 Eq. (4) 补推验证：因为 $\sigma_t(x_1) > 0$，逆映射为 $\psi_t^{-1}(x) = \frac{x - \mu_t(x_1)}{\sigma_t(x_1)}$，雅可比矩阵为 $\sigma_t(x_1)^{-1} I \in \mathbb{R}^{d \times d}$，行列式为 $\sigma_t(x_1)^{-d}$；代入标准高斯密度 $p(x) = (2\pi)^{-d/2} \exp(-\frac{1}{2}\lVert x \rVert^2)$ 即得 $[\psi_t]_* p(x) = (2\pi \sigma_t(x_1)^2)^{-d/2} \exp\big(-\frac{\lVert x - \mu_t(x_1) \rVert^2}{2\sigma_t(x_1)^2}\big) = \mathcal{N}(x \mid \mu_t(x_1), \sigma_t(x_1)^2 I) = p_t(x \mid x_1)$，Eq. (12) 严格成立。
+- 推导与验证：Eq. (11) 为仿射映射定义（对给定 $x_1$ 与 $t$，它是关于 $x$ 的缩放加平移；当 $t = 0$ 时 $\psi_0(x) = 1 \cdot x + 0 = x$，满足初值条件 Eq. 2）。对 Eq. (12) 用变量替换公式 Eq. (4) 补推验证：因为 $\sigma_t(x_1) > 0$，逆映射为 $\psi_t^{-1}(x) = \frac{x - \mu_t(x_1)}{\sigma_t(x_1)}$，雅可比矩阵为 $\sigma_t(x_1)^{-1} I \in \mathbb{R}^{d \times d}$，行列式为 $\sigma_t(x_1)^{-d}$；代入标准高斯密度 $p(x) = (2\pi)^{-d/2} \exp(-\frac{1}{2}\lVert x \rVert^2)$ 即得 $[\psi_t]_* p(x) = (2\pi \sigma_t(x_1)^2)^{-d/2} \exp\big(-\frac{\lVert x - \mu_t(x_1) \rVert^2}{2\sigma_t(x_1)^2}\big) = \mathcal{N}(x \mid \mu_t(x_1), \sigma_t(x_1)^2 I) = p_t(x \mid x_1)$，Eq. (12) 严格成立。
 <font color="#ff0000">公式 Eq. (13) 与 Eq. (14)（条件流 ODE 关系与重参数化 CFM 损失）</font>：
 - 定位与目的：Section 4 Eq. (13)–(14)，用 $\psi_t$ 唯一确定条件向量场 $u_t(\cdot \mid x_1)$，并将 CFM 损失重写为对先验噪声 $x_0$ 的直接重参数化回归。
 $$
@@ -205,7 +205,7 @@ $$
 $$
 u_t(x \mid x_1) = -\frac{\sigma'_{1-t}}{\sigma_{1-t}}(x - x_1)
 $$
-- 符号核对与严谨推导：原文 Eq. (16) 左侧简写为 $p_t(x)$（漏写了条件 $\mid x_1$，语境上指条件路径 $p_t(x \mid x_1)$），其中 $\sigma_t$ 为单调递增噪声尺度函数，满足 $\sigma_0 = 0$ 且 $\sigma_1 \gg 1$。由此读出 $\mu_t(x_1) = x_1$（常数，故 $\frac{d}{dt}\mu_t(x_1) = 0$）与 $\sigma_t(x_1) = \sigma_{1-t}$。由链式法则对时间 $t$ 求导：$\frac{d}{dt}\sigma_{1-t} = -\sigma'_{1-t}$（此处 $\sigma'_{1-t}$ 表示函数 $\sigma$ 对其自变量的导数在 $1 - t$ 处求值）。将 $\mu_t, \mu'_t, \sigma_t, \sigma'_t$ 代入 Eq. (15)，直接得到精确等式 Eq. (17)。注意当 $t \to 1$ 时 $\sigma_{1-t} \to \sigma_0 = 0$，Eq. (17) 分母趋近于零，实践中需截断时间区间。
+- 符号与推导：原文 Eq. (16) 左侧简写为 $p_t(x)$（漏写了条件 $\mid x_1$，语境上指条件路径 $p_t(x \mid x_1)$），其中 $\sigma_t$ 为单调递增噪声尺度函数，满足 $\sigma_0 = 0$ 且 $\sigma_1 \gg 1$。由此读出 $\mu_t(x_1) = x_1$（常数，故 $\frac{d}{dt}\mu_t(x_1) = 0$）与 $\sigma_t(x_1) = \sigma_{1-t}$。由链式法则对时间 $t$ 求导：$\frac{d}{dt}\sigma_{1-t} = -\sigma'_{1-t}$（此处 $\sigma'_{1-t}$ 表示函数 $\sigma$ 对其自变量的导数在 $1 - t$ 处求值）。将 $\mu_t, \mu'_t, \sigma_t, \sigma'_t$ 代入 Eq. (15)，直接得到精确等式 Eq. (17)。注意当 $t \to 1$ 时 $\sigma_{1-t} \to \sigma_0 = 0$，Eq. (17) 分母趋近于零，实践中需截断时间区间。
 <font color="#ff0000">公式 Eq. (18) 与 Eq. (19)（逆向 VP 扩散条件路径与向量场）</font>：
 - 定位与目的：Section 4.1 Eq. (18)–(19)，将最常用的方差保持（Variance Preserving, VP）扩散路径代入 Theorem 3，得出 FM-Diffusion 所回归的精确目标向量场。
 $$
@@ -233,7 +233,7 @@ $$
 $$
 u_t(x \mid x_1) = \frac{x_1 - (1 - \sigma_{\min})x}{1 - (1 - \sigma_{\min})t}
 $$
-- 符号核对与逐步推导：原文 Eq. (20) 将自变量简误写为 $\mu_t(x), \sigma_t(x)$（按 Section 4 定义应为 $\mu_t(x_1), \sigma_t(x_1)$）。验证端点：$t = 0$ 时 $\mu_0 = 0, \sigma_0 = 1$，精确抵达标准高斯 $\mathcal{N}(0, I)$（消除了扩散路径有限时间无法达到纯噪声的误差）；$t = 1$ 时 $\mu_1 = x_1, \sigma_1 = \sigma_{\min}$。对 $t$ 求导得 $\mu'_t = x_1$、$\sigma'_t = -(1 - \sigma_{\min})$。代入 Eq. (15) 并通分：
+- 符号与逐步推导：原文 Eq. (20) 将自变量简误写为 $\mu_t(x), \sigma_t(x)$（按 Section 4 定义应为 $\mu_t(x_1), \sigma_t(x_1)$）。验证端点：$t = 0$ 时 $\mu_0 = 0, \sigma_0 = 1$，精确抵达标准高斯 $\mathcal{N}(0, I)$（消除了扩散路径有限时间无法达到纯噪声的误差）；$t = 1$ 时 $\mu_1 = x_1, \sigma_1 = \sigma_{\min}$。对 $t$ 求导得 $\mu'_t = x_1$、$\sigma'_t = -(1 - \sigma_{\min})$。代入 Eq. (15) 并通分：
 $$
 u_t(x \mid x_1) = \frac{-(1 - \sigma_{\min})}{1 - (1 - \sigma_{\min})t}(x - t x_1) + x_1 = \frac{-(1 - \sigma_{\min})x + (1 - \sigma_{\min})t x_1 + (1 - (1 - \sigma_{\min})t) x_1}{1 - (1 - \sigma_{\min})t} = \frac{x_1 - (1 - \sigma_{\min})x}{1 - (1 - \sigma_{\min})t}
 $$
@@ -259,7 +259,7 @@ $$
 u_t(x \mid x_1) = g(t) h(x \mid x_1)
 $$
 - 推导与几何直觉：直接对照 Eq. (21)，将分母视作仅依赖时间 $t$ 的正标量因子 $g(t) = \frac{1}{1 - (1 - \sigma_{\min})t} > 0$，分子视作仅依赖空间位置 $x$ 与样本 $x_1$ 的静态向量场 $h(x \mid x_1) = x_1 - (1 - \sigma_{\min})x$。因为 $g(t)$ 恒正，改变时间 $t$ 只改变向量模长缩放比例而不改变其方向！相比之下，扩散条件分数 $\nabla \log p_t(x \mid x_1) = -\frac{x - \alpha_{1-t}x_1}{1 - \alpha_{1-t}^2}$ 与扩散条件向量场 Eq. (19) 分子中均含有随时间变化的系数 $\alpha_{1-t}$，导致固定位置处的向量方向随 $t$ 持续旋转甚至在轨迹上产生“冲过头后折返（overshoot and backtracking）”。作者通过两张直观可视化展示了这一本质差异，详见核心机制图 [Fig2 精读](#fig2)、轨迹对比图 [Fig3 精读](#fig3) 以及附录的 VP 扩散条件向量场图 [Fig8 精读](#fig8)。
-关键理论边界（作者明确声明）：在 Section 4.1 结尾，作者给出一条至关重要的限定——虽然单样本条件流 $\psi_t$ 是 $p_0$ 与 $p_1(\cdot \mid x_1)$ 之间的最优传输解，但这绝不意味着边缘化后的边缘向量场 $u_t(x)$ 是先验 $p_0$ 到数据分布 $q$ 的全局最优传输解（因为不同 $x_1$ 的条件直线会交叉，边缘场是它们的后验平均）。作者仅预期边缘向量场保持相对简单平滑，而其实际加速收益需由 Section 6 实验检验。
+关键理论前提：在 Section 4.1 结尾，作者给出一条至关重要的限定——虽然单样本条件流 $\psi_t$ 是 $p_0$ 与 $p_1(\cdot \mid x_1)$ 之间的最优传输解，但这绝不意味着边缘化后的边缘向量场 $u_t(x)$ 是先验 $p_0$ 到数据分布 $q$ 的全局最优传输解（因为不同 $x_1$ 的条件直线会交叉，边缘场是它们的后验平均）。作者仅预期边缘向量场保持相对简单平滑，而其实际加速收益需由 Section 6 实验检验。
 本章小结与下节联系：Section 4 完成了从一般高斯路径母公式（Theorem 3）到扩散特例与 OT 直线路径的完整构造。下一节（Section 5）将把本文置于 CNF 与扩散模型研究脉络中，明确继承、区别与同期工作关系。
 
 ## 5.Related Work
@@ -272,14 +272,14 @@ $$
 - **与去噪分数匹配的继承与推广**：扩散模型（Sohl-Dickstein et al., 2015; Ho et al., 2020; Song & Ermon, 2019）通过构造随机加噪扩散过程间接定义目标概率路径；Song et al. (2020b) 阐明其训练核心在于去噪分数匹配（Denoising Score Matching, Vincent, 2011），即用单样本条件目标提供对边缘分数匹配的无偏梯度。本文的 Conditional Flow Matching（Eq. 9 与 Theorem 2）明确受这一条件无偏等价性启发，但把匹配对象从分数函数推广为直接匹配生成向量场 $u_t(x)$。
 - **与扩散改进路线及有限时间桥构造的差别**：在扩散框架下，后续工作围绕损失重加权（ScoreFlow, Song et al., 2021）、分类器引导与 U-Net 架构改进（Dhariwal & Nichol, 2021）以及可学习噪声调度（Nichol & Dhariwal, 2021; Kingma et al., 2021）取得进展。作者特别强调，Nichol & Dhariwal (2021) 与 VDM（Kingma et al., 2021）虽允许学习噪声调度，但仍受限于单参数简单扩散过程所定义的高斯条件路径子集，**不包含本文的 OT 条件路径**（后者将均值线性系数 $t$ 与标准差线性系数 $1 - (1 - \sigma_{\min})t$ 解耦于随机扩散微分方程之外）。此外，扩散桥理论路线（De Bortoli et al., 2021; Wang et al., 2021; Peluchetti, 2021）通过有限时间扩散桥来消除无限时间去噪构造在终端的先验近似误差；而本文在直接规定概率路径时，通过令 $\mu_0 = 0, \sigma_0 = 1$（如 OT 路径 Eq. 20）自然满足精确初始分布边界。
 - **概率流视角与同期工作（Concurrent Work）**：已有文献（Maoutsa et al., 2020a; Song et al., 2020b; 2021）建立了扩散过程与共享同一边缘路径的确定性 CNF（概率流 ODE）之间的对应关系；本文则彻底跨出扩散过程构造，直接面向任意概率路径设计训练目标，同时保留高效训练与精确似然计算。作者客观记录了三项同期工作：Rectified Flow（Liu et al., 2022）与 Stochastic Interpolants（Albergo & Vanden-Eijnden, 2022）独立提出了与本文相似的免模拟 CNF 条件训练目标；Action Matching（Neklyudov et al., 2023）则在假设 $u_t$ 为梯度场的条件下推导了隐式训练目标。
-作者评价与核实边界：本节对前驱工作缺陷的概括（如 Moser Flow 高维积分难算、Ben-Hamu et al. 小批量有偏梯度、VDM 不含 OT 路径）均与原论文技术设定相符；对同期工作的表述客观克制，未在正文实验中加入与 Rectified Flow 或 Stochastic Interpolants 的直接定量对照（合理，属同期工作）。此外，原文在 Section 5 页面排版了 2D 棋盘格对比图 [Fig4 精读](#fig4)，将在 Section 6.2 采样效率部分结合展开。
+前人工作定位与评价：本节对前驱工作缺陷的概括（如 Moser Flow 高维积分难算、Ben-Hamu et al. 小批量有偏梯度、VDM 不含 OT 路径）均与原论文技术设定相符；对同期工作的表述客观克制，未在正文实验中加入与 Rectified Flow 或 Stochastic Interpolants 的直接定量对照（合理，属同期工作）。此外，原文在 Section 5 页面排版了 2D 棋盘格对比图 [Fig4 精读](#fig4)，将在 Section 6.2 采样效率部分结合展开。
 
 ## 6.Conclusion Cross-Check and Social Responsibility
 本节对应原论文实验章之后的两个独立非实验章节：Section 7 Conclusion（已在 `# First Time` 的 `## 3.Conclusion` 逐句精读，此处结合理论精读做回指核对）与 Section 8 Social responsibility（全量精读）。
-**Section 7（Conclusion）理论回指与补充语境**：在完成 Section 2–5 的完整公式推导后回看结论三句，可以更清晰地锚定其精确证据支撑与未验证边界：(1)“依靠条件构造轻松扩展到极高维度”严格对应 Theorem 1（边缘向量场聚合）、Theorem 2（FM/CFM 无偏梯度等价）与 Theorem 3（一般高斯路径闭式条件场），使高维图像训练彻底脱离 ODE 模拟与散度计算；(2)“放弃随机扩散构造转而直接规定概率路径”在 Section 4.1 落地为摆脱 VP/VE 单参数扩散调度并引入 McCann OT 线性位移插值（Eq. 20–24），解决有限时间未抵纯噪声与端点奇异两大结构缺陷；(3) 结论末尾展望的“非各向同性高斯（non-isotropic Gaussians）或更一般核函数（more general kernels）”直接指向突破 Eq. (10) 中各向同性标量方差 $\sigma_t(x_1)^2 I$ 的限制，该方向在本文仅属开放构想，尚未给出闭式流推导或实验检验。
+**Section 7（Conclusion）理论回指**：结合 Section 2–5 推导回看结论三句，可清晰对应各项要点：(1)“依靠条件构造扩展到高维度”对应 Theorem 1（边缘向量场聚合）、Theorem 2（FM/CFM 无偏梯度等价）与 Theorem 3（一般高斯路径闭式条件场），使高维图像训练彻底脱离 ODE 模拟与散度计算；(2)“直接规定概率路径”在 Section 4.1 落地为引入 McCann OT 线性位移插值（Eq. 20–24），消除扩散路径有限时间未抵纯噪声与端点奇异的缺陷；(3) 结论末尾展望的“非各向同性高斯或更一般核函数”指向突破 Eq. (10) 中各向同性标量方差 $\sigma_t(x_1)^2 I$ 的限制，作为后续开放方向提出。
 **Section 8（Social responsibility）精读**：本节设置目的是交代大规模图像生成模型的伦理风险缓解思路与训练算力能耗意义，正文仅一段两层论点：
 - **潜在滥用风险与缓解建议**：作者承认图像生成模型除众多正面应用外，亦可能被用于有害目的（原文写作 harmful proposes，属 purposes 的轻微拼写笔误）。提出的缓解方向包括使用内容受控的训练集（content-controlled training sets）以及对生成图像实施验证与分类过滤（image validation/classification）。此处属于作者给出的高层治理建议，本文并未在 ImageNet/CIFAR-10 实验中加入内容安全审核或有害生成评估。
-- **训练算力与能源节约主张**：作者引用 Amodei & Hernandez (2018) 与 Thompson et al. (2020) 指出训练大型深度学习模型的能源需求正快速攀升，主张聚焦于用更少梯度更新次数与更低图像吞吐量完成训练的方法，从而实现可观的时间与能源节约。证据连接至 Section 6.1：在 ImageNet-128 上 FM-OT 相比 Dhariwal & Nichol (2021) 将训练图像总吞吐量降低约 33%（尽管模型参数量增大 25%），且在 ImageNet-64 收敛更快（[Fig5 精读](#fig5)）、在 CIFAR-10 与 ImageNet 上自适应采样 NFE 大幅减少（[Table1 精读](#table1)）。需明确证据边界：该节能主张是基于训练吞吐量与采样 NFE 缩减的合理推论，原文未公布不同方法在同一硬件上的端到端挂钟耗时（wall-clock time）、GPU 功耗或碳排放实测数据。
+- **训练算力与效率**：作者引用 Amodei & Hernandez (2018) 与 Thompson et al. (2020) 指出大模型训练能耗不断攀升，并强调更少的梯度更新次数与图像吞吐量可显著节省算力。在 Section 6.1 实验中，FM-OT 在 ImageNet-128 上相比 Dhariwal & Nichol (2021) 将训练图像总吞吐量降低约 33%（尽管模型参数量增大 25%），在 ImageNet-64 收敛更快（[Fig5 精读](#fig5)），并在 CIFAR-10 与 ImageNet 上大幅降低自适应采样 NFE（[Table1 精读](#table1)）；原文未另行给出实测墙钟耗时或功耗数据。
 至此，正文全部非实验章节精读完毕；以下两节依次展开全部正文图表六步精读（`## 7.Body Figures and Tables`）与实验章剩余细节（`## 8.Experiments`），随后逐章覆盖 Appendix A–F 全部证明、推导与补充图表。
 
 ## 7.Body Figures and Tables
@@ -290,9 +290,9 @@ $$
 1. **位置与目的**：原题为 *Unconditional ImageNet-128 samples of a CNF trained using Flow Matching with Optimal Transport probability paths*，以环绕图嵌入 Section 1（Introduction），直观回应“CNF 能否突破维度限制并扩展至高分辨率自然图像生成”的开篇问题。
 2. **读法**：全图为 6 行 $\times$ 6 列共 36 张无条件生成的 ImageNet $128\times 128$ 彩色自然图像，无类别标签或条件引导输入，未标注具体 NFE 或求解器名称（按 Section 6 默认配置使用 `dopri5` 容差 $10^{-5}$）。
 3. **逐项展开**：36 张图像涵盖高度多样的自然物体与场景，包括热气球、碗装菜肴、大象、校车、蝴蝶、鹦鹉、犬类、公鸡、瀑布山景、复古汽车、彩绘陶瓷壶、意面与公交车等，全局构图完整、纹理细节清晰且色彩自然。
-4. **趋势与边界观察**：Section 1 末句明确写明这些是“selected（精选）”样本，因此 Fig1 仅能证明 FM-OT 模型具备生成高质量多样化 $128\times 128$ 图像的能力上限，不能单独代表无挑选分布的平均视觉保真度。
+4. **趋势与观察**：Section 1 末句明确写明这些是“selected（精选）”样本，因此 Fig1 仅能证明 FM-OT 模型具备生成高质量多样化 $128\times 128$ 图像的能力上限，不能单独代表无挑选分布的平均视觉保真度。
 5. **正文对应**：定量质量由 [Table1 精读](#table1) 右表（无条件 ImageNet-128 FID 20.9、NLL 2.90 BPD）支撑；无挑选（non-curated）样本分布需对照附录 [Fig13 精读](#fig13)（150 张随机网格，可见部分纹理扭曲或语义混叠样本）。
-6. **结论与边界**：Fig1 支持“免模拟 FM-OT 首次将纯 CNF 无条件图像生成推进到 $128\times 128$ 高分辨率实用水准”，但定性判断须以随机样本集与 FID/NLL 定量结果为准。
+6. **核心结论**：Fig1 支持“免模拟 FM-OT 首次将纯 CNF 无条件图像生成推进到 $128\times 128$ 高分辨率实用水准”，但定性判断须以随机样本集与 FID/NLL 定量结果为准。
 <a id="fig2"></a>
 #### <font color="#ff0000">Fig2:</font>
 1. **位置与目的**：原题为 *Compared to the diffusion path's conditional score function, the OT path's conditional vector field has constant direction in time and is arguably simpler to fit with a parametric model. Note the blue color denotes larger magnitude while red color denotes smaller magnitude.* 位于 Section 4.1 顶部，用于可视化并解释为何 OT 条件向量场在几何与优化上比扩散条件分数函数更易于神经网络回归。
@@ -303,7 +303,7 @@ $$
 - **右侧面板（OT 条件向量场，4 时刻）**：在 $t=0.0, 1/3, 2/3, 1.0$ 全部四个时刻中，空间每一点的箭头方向**完全静止不变**，始终径向指向右上方固定汇点 $x_1 / (1-\sigma_{\min}) \approx x_1$；唯一变化是底色整体随时间从红橙（$t=0.0$ 较小模长）均匀过渡至黄绿（$t=1/3, 2/3$）再到蓝色（$t=1.0$ 较大但仍受 $1/\sigma_{\min}$ 约束的有限模长）。
 4. **趋势与关键对照缺口**：Fig2 直观印证了 Section 4.1 的可分离公式 $u_t(x \mid x_1) = g(t)h(x \mid x_1)$。但必须注意一项比较口径细节：Fig2 左侧画的是**扩散条件分数** $\nabla \log p_t(x \mid x_1)$（传统 Score Matching 的回归目标），而右侧画的是**OT 条件向量场** $u_t(x \mid x_1)$；VP 扩散自身对应的**扩散条件向量场**（Eq. (19)，即 FM w/ Diffusion 的回归目标）并未放在 Fig2，而是放在附录 [Fig8 精读](#fig8)（可见其方向同样随时间旋转，且在 $t=0$ 模长极小而在 $t=1$ 剧烈增大）。
 5. **正文对应**：直接对应 Section 4.1 Eq. (18)、Eq. (21) 与可分离式 $u_t(x \mid x_1) = g(t) h(x \mid x_1)$，并为 Section 6.1 的快速收敛（[Fig5 精读](#fig5)）与 Section 6.2 的低步数采样（[Fig7 精读](#fig7)）提供几何解释。
-6. **结论与边界**：Fig2 仅展示单样本条件场（一个 $x_1$）在 2D 空间的形态，只能说明“条件回归目标的几何复杂度显著降低”，尚需结合多样本边际聚合（[Fig4 精读](#fig4)）和高维图像实验（[Table1 精读](#table1)）验证实际边际流场与泛化优势。
+6. **核心结论**：Fig2 仅展示单样本条件场（一个 $x_1$）在 2D 空间的形态，只能说明“条件回归目标的几何复杂度显著降低”，尚需结合多样本边际聚合（[Fig4 精读](#fig4)）和高维图像实验（[Table1 精读](#table1)）验证实际边际流场与泛化优势。
 <a id="fig3"></a>
 #### Fig3:
 1. **位置与目的**：原题为 *Diffusion and OT trajectories*，以环绕图位于 Section 4.1 Example II，对比单个数据点 $x_1$ 条件下，粒子在扩散条件向量场与 OT 条件向量场驱动下的积分轨迹形态。
@@ -313,7 +313,7 @@ $$
 - **`OT` 面板**：从同样 5 个起点出发的 5 条彩色轨迹全部为严格笔直的线段，以恒定速率径直指向 $x_1$，没有任何弯曲或折返。
 4. **趋势与机制解释**：扩散轨迹之所以弯曲并过冲，源于 VP 路径均值 $\alpha_{1-t}x_1$ 与标准差 $\sqrt{1-\alpha_{1-t}^2}$ 的非线性时间耦合；而 OT 条件流 $\psi_t(x) = (1 - (1-\sigma_{\min})t)x + t x_1$（Eq. (22)）对 $t$ 是一次线性函数，二阶时间导数恒为零，故条件轨迹严格笔直且恒速。
 5. **正文对应**：直接支撑 Section 4.1 关于 OT 位移插值（Eq. (24)，McCann 1997）直线恒速特性的论述，也是数值 ODE 求解器在 OT 路径上截断误差更小（[Fig7 精读](#fig7)）的几何根源。
-6. **结论与边界**：与 Fig2 相同，Fig3 展示的是单点条件流轨迹而非训练后神经网络学到的多模态边际流轨迹；真实数据分布下不同 $x_1$ 的直线在空间交叉，边际流轨迹不会绝对笔直（但仍显著更平直，见 [Fig4 精读](#fig4) 与 [Fig6 精读](#fig6)）。
+6. **核心结论**：与 Fig2 相同，Fig3 展示的是单点条件流轨迹而非训练后神经网络学到的多模态边际流轨迹；真实数据分布下不同 $x_1$ 的直线在空间交叉，边际流轨迹不会绝对笔直（但仍显著更平直，见 [Fig4 精读](#fig4) 与 [Fig6 精读](#fig6)）。
 <a id="fig4"></a>
 #### Fig4:
 1. **位置与目的**：原题为 *(left) Trajectories of CNFs trained with different objectives on 2D checkerboard data. The OT path introduces the checkerboard pattern much earlier, while FM results in more stable training. (right) FM with OT results in more efficient sampling, solved using the midpoint scheme.* 版面置于 Section 5 顶部，正文于 Section 6.2（Sample paths 与 Low-cost samples）引用，用于在直观可控的 2D 多模态分布上同时检验概率密度演化节奏、训练稳定性与极低 NFE 采样质量。
@@ -323,7 +323,7 @@ $$
 - **右块（Midpoint 低步数采样，4 列）**：在 `NFE=4` 时，`SM w/ Dif` 与 `FM w/ Dif` 完全退化为对角条纹/交叉线伪影，而 `FM w/ OT` 已勾勒出初步的棋盘方格轮廓；在 `NFE=8` 与 `NFE=10` 时，`SM w/ Dif` 与 `FM w/ Dif` 仍布满深色空洞与扭曲边界，而 `FM w/ OT` 已呈现近乎完整的清晰棋盘格；到 `NFE=20` 时三者均可辨认，但 `FM w/ OT` 方格填充最均匀。
 4. **趋势与异常**：注意一个细微但重要的观察——在相同 VP 扩散路径上，左块 `FM w/ Diffusion` 比 `SM w/ Diffusion` 末帧更干净，且结合附录 [Fig9 精读](#fig9) 可见 `ScoreFlow` 与 `DDPM` 在同超参数下也呈现出相似的“后期骤变”密度演化节奏。
 5. **正文对应**：直接验证 Section 6.2 中“OT 路径更早开始生成结构、低 NFE 固定步长求解优势明显”的主张；同时证明即使在多模态非凸分布上，由条件直线聚合出的边际向量场依然保持极佳的数值可积性。
-6. **结论与边界**：Fig4 为 2D 低维可控实验，提供了直觉清晰的多模态边际证据，但未报告该 2D 任务的定量 Wasserstein/KL 距离，高维有效性仍需依托 [Table1 精读](#table1) 与 [Fig7 精读](#fig7)。
+6. **核心结论**：Fig4 为 2D 低维可控实验，提供了直觉清晰的多模态边际证据，但未报告该 2D 任务的定量 Wasserstein/KL 距离，高维有效性仍需依托 [Table1 精读](#table1) 与 [Fig7 精读](#fig7)。
 <a id="table1"></a>
 #### Table1:
 1. **位置与目的**：原题为 *Likelihood (BPD), quality of generated samples (FID), and evaluation time (NFE) for the same model trained with different methods.* 位于 Section 6.1 顶部，是全文最核心的定量对比主表，用于回答“在相同 U-Net 架构与受控预算下，FM-Diffusion 与 FM-OT 相比 DDPM、Score Matching 与 ScoreFlow 在似然、样本质量与采样计算量上表现如何”以及“FM-OT 在无条件 ImageNet-128 上相对既有 GAN 基线处于何种水平”。
@@ -333,13 +333,13 @@ $$
 - **ImageNet 32×32（左表第 2 组）**：DDPM（3.54 / 6.99 / 262）、Score Matching（3.56 / 5.68 / 178）、ScoreFlow（3.55 / 14.14 / 195）vs FM w/ Diffusion（3.54 / 6.37 / 193）与 FM w/ OT（**3.53** / **5.02** / **122**）。FM w/ OT 再次包揽三项最优，NFE 相比次优 Score Matching 降 31.5%，相比 DDPM 降 53.4%。
 - **ImageNet 64×64（左表第 3 组）**：DDPM（3.32 / 17.36 / 264）、Score Matching（3.40 / 19.74 / 441）、ScoreFlow（3.36 / 24.95 / 601）vs FM w/ Diffusion（3.33 / 16.88 / 187）与 FM w/ OT（**3.31** / **14.45** / **138**）。FM w/ OT 的 FID 比 DDPM 低 2.91、比 FM w/ Diffusion 低 2.43，NFE 比 ScoreFlow 节省 77.0%、比 DDPM 节省 47.7%。
 - **ImageNet 128×128（右表）**：6 个无条件 GAN 模型 FID 从 MGAN 的 58.9、PacGAN2 的 57.5、Logo-GAN-AE 的 50.9、Self-cond. GAN 的 41.7、Uncond. BigGAN 的 25.3 降至 PGMGAN 的 21.7；`FM w/ OT` 取得 **20.9** FID，且同时提供 **2.90** BPD 的似然估计。
-4. **趋势、例外与核查发现**：
+4. **趋势与异常**：
 - **FM w/ Diffusion 并非在所有单项上均胜过所有扩散基线**：尽管在 CIFAR-10 与 ImageNet-64 上 FM w/ Diffusion 明显优于 Score Matching 与 ScoreFlow，但在 ImageNet-32 上 Score Matching 的 FID（5.68 vs 6.37）与 NFE（178 vs 193）略优于 FM w/ Diffusion，在 CIFAR-10 上 DDPM 的 FID（7.48 vs 8.06）与 ScoreFlow 的 NLL（3.09 vs 3.10）略优于 FM w/ Diffusion。真正实现全指标碾压的是 **FM + OT 路径的组合**。
 - **CIFAR-10 绝对 FID 偏高**：作者在 Section 6.1 坦承 CIFAR-10 上 6.35 的 FID 高于 Ho et al. (2020) 与 Song et al. (2020b; 2021) 的历史最佳结果（通常 2–3），归因于直接沿用了面向 ImageNet 设计的 Dhariwal & Nichol (2021) U-Net 架构而未针对 CIFAR-10 调优。
 - **与附录 Table 4 的细微数值差异**：核对附录 [Table4 精读](#table4)（$K=15$）发现，ImageNet-32 上 Score Matching 与 FM w/ Diffusion 的 NLL 在 Table 4 分别为 3.57 与 3.56，而在 Table 1 左表分别印为 3.56 与 3.54（相差 0.01–0.02 BPD；其余全部 13 个 NLL 数值两表完全一致），差异来源原文未作说明，可能源于不同批次重要性采样或评测脚本更新。
-- **右表比较协议边界**：右表对比的是已发表 GAN 文献数字而非同架构重训扩散模型，且作者明确说明排除了使用自监督 ResNet50 条件信息的 IC-GAN（Casanova et al., 2021），此外右表未报告 ImageNet-128 的平均 NFE。
+- **右表比较协议差异**：右表对比的是已发表 GAN 文献数字而非同架构重训扩散模型，且作者明确说明排除了使用自监督 ResNet50 条件信息的 IC-GAN（Casanova et al., 2021），此外右表未报告 ImageNet-128 的平均 NFE。
 5. **正文对应**：全面支撑 Section 6.1 的核心实证结论；左表的训练超参数见附录 [Table3 精读](#table3)，不同 $K$ 值反量化 NLL 见 [Table4 精读](#table4)，其中 Section 6.1 写“基线允许更多迭代以更好收敛”，而 Appendix E 写“相同 Epoch 数”，实际以 Table 3 公布的统一 Epoch 数为主要基准。
-6. **结论与边界**：Table 1 为“同架构受控条件下 FM-OT 同时改善 NLL、FID 与自适应 ODE NFE”提供了最强定量证据，但对 CIFAR-10 最优架构上限以及 ImageNet-128 上与同规模扩散模型的直接受控对比仍有证据空白。
+6. **核心结论**：Table 1 为“同架构受控条件下 FM-OT 同时改善 NLL、FID 与自适应 ODE NFE”提供了最强定量证据，但对 CIFAR-10 最优架构上限以及 ImageNet-128 上与同规模扩散模型的直接受控对比仍有证据空白。
 <a id="fig6"></a>
 #### Fig6:
 1. **位置与目的**：原题为 *Sample paths from the same initial noise with models trained on ImageNet 64×64. The OT path reduces noise roughly linearly, while diffusion paths visibly remove noise only towards the end of the path. Note also the differences between the generated images.* 版面置于 Table 1 正下方，正文于 Section 6.2（Sample paths）引用，将 Fig4 在 2D 棋盘格观察到的演化节奏差异扩展到高维自然图像空间。
@@ -349,7 +349,7 @@ $$
 - **`Flow Matching w/ OT`（右）**：噪声衰减呈近似线性节奏——从第 2–3 列起即可辨认石拱桥穹顶、深色车体与绿色主体的布局和明暗关系，第 4–7 列平滑渐进地去除剩余噪声并锐化细节。
 4. **趋势与细节观察**：图注特别提醒观察同一初始噪声生成的终态图像差异——虽然三者共享相同种子并对应相似大致语义（桥、摩托、绿色物品），但在局部构图、背景色调与物体细节上存在明显区别，表明三种训练方法学到的边际流映射 $\phi_1(x_0)$ 并不完全相同。
 5. **正文对应**：直接印证 Section 6.2 对“OT 路径更早开始去噪生成、扩散路径直至末尾才消除噪声”的论述，并与 2D 棋盘格（[Fig4 精读](#fig4)）及低 NFE 误差曲线（[Fig7 精读](#fig7)）形成一致证据链。
-6. **结论与边界**：Fig6 为 3 个随机种子的定性轨迹展示，直观解释了为何固定步长 ODE 求解器在 OT 路径上更易保持低截断误差，但不具备统计代表性，定量效率结论须以 [Fig7 精读](#fig7) 为准。
+6. **核心结论**：Fig6 为 3 个随机种子的定性轨迹展示，直观解释了为何固定步长 ODE 求解器在 OT 路径上更易保持低截断误差，但不具备统计代表性，定量效率结论须以 [Fig7 精读](#fig7) 为准。
 <a id="fig5"></a>
 #### Fig5:
 1. **位置与目的**：原题为 *Image quality during training, ImageNet 64×64.* 以环绕图嵌入 Section 6.1（Faster training 段），用于检验 FM 与扩散基线在训练过程中的收敛速度与稳定性差异。
@@ -362,7 +362,7 @@ $$
 - **`ScoreFlow`（紫色虚线）**：波动最为剧烈，Epoch 50 与 Epoch 100 均超出纵轴上限 40（被截断），Epoch 150 降至约 32.5，Epoch 200 再次反弹冲出 40 以上，至 Epoch 250 才回落至约 24.5–24.95。
 4. **趋势与异常**：两条实线（FM 家族）呈现平滑单调收敛，而三条虚线（传统扩散损失）均出现不同程度的非单调反弹甚至剧烈震荡；尤其 `ScoreFlow` 纵轴被截断于 40，说明其部分训练阶段采样质量严重退化。此外 Epoch 250 处所有曲线仍在下降区间末端，未呈现完全平坦平台。
 5. **正文对应**：直接支撑 Section 6.1“FM-OT 更快且更大幅度降低 FID”与摘要中“FM 用于扩散路径比分数匹配更稳定鲁棒”的断言，并与附录 [Fig10 精读](#fig10) 中 CIFAR-10 训练期 NFE 稳定性曲线互相呼应。
-6. **结论与边界**：Fig5 为单次训练运行记录，未报告多种子方差带，且仅展示 ImageNet-64 上至 250 Epoch 的恒定学习率设置（Table 3）；更大训练轮数下 DDPM 是否能追平或是否需要学习率衰减仍留有讨论空间。
+6. **核心结论**：Fig5 为单次训练运行记录，未报告多种子方差带，且仅展示 ImageNet-64 上至 250 Epoch 的恒定学习率设置（Table 3）；更大训练轮数下 DDPM 是否能追平或是否需要学习率衰减仍留有讨论空间。
 <a id="fig7"></a>
 #### Fig7:
 1. **位置与目的**：原题为 *Flow Matching, especially when using OT paths, allows us to use fewer evaluations for sampling while retaining similar numerical error (left) and sample quality (right). Results are shown for models trained on ImageNet 32×32, and numerical errors are for the midpoint scheme.* 位于 Section 6.2 顶部，定量验证在低计算预算（固定步长 ODE 求解器，$\mathrm{NFE} \le 100$）下，FM-OT 是否在数值截断误差与 FID 两个维度均优于扩散模型。
@@ -376,7 +376,7 @@ $$
 - **右面板 3（`Score matching w/ Diffusion`）**：所有固定步长求解器均大幅恶化——`Midpoint` 在 $\mathrm{NFE} = 20$ 达到局部最低约 17 后甚至在 40–100 区间略微上浮至约 20；`RK4` 在 $\mathrm{NFE} = 40$ 约 30、$\mathrm{NFE} = 100$ 仍约 23；`Euler` 在 $\mathrm{NFE} = 100$ 仍高达约 27。
 4. **趋势与异常发现**：对比右面板 3 与 Table 1 左表可以发现一项极具启发性的异常：`Score matching w/ Diffusion` 用自适应 `dopri5`（NFE=178）在 Table 1 取得了 5.68 的不错 FID，但在 Fig7 的固定步长求解器下即使 NFE=100 也只能停留在 FID 20 左右！原因在于扩散分数场在 $t \to 1$ 附近高度病态/奇异（呼应 [Fig2 精读](#fig2) 末帧全蓝发散），均匀固定步长无法在近 $t=1$ 区域自动加密步长，必须依赖自适应求解器或专用非均匀时间离散化；而 `FM-OT` 向量场全域平滑无奇点，连最朴素的等步长 Euler/Midpoint 都能直接高效采样。
 5. **正文对应**：直接定量验证 Section 6.2（Low-cost samples）及摘要中“使用现成通用数值 ODE 求解器即可快速可靠采样”的主张，且与附录 [Fig16 精读](#fig16)、[Fig17 精读](#fig17) 的高分辨率低 NFE 视觉效果一致。
-6. **结论与边界**：Fig7 强有力地证明了 FM-OT 对现成固定步长 ODE 求解器的友好性，但实验仅报告了 ImageNet $32\times 32$ 一种分辨率的定量曲线，且未与 DDIM 或 DEIS 等扩散专用加速采样器做同 NFE 直接对比。
+6. **核心结论**：Fig7 强有力地证明了 FM-OT 对现成固定步长 ODE 求解器的友好性，但实验仅报告了 ImageNet $32\times 32$ 一种分辨率的定量曲线，且未与 DDIM 或 DEIS 等扩散专用加速采样器做同 NFE 直接对比。
 <a id="table2"></a>
 #### Table2:
 1. **位置与目的**：原题为 *Image super-resolution on the ImageNet validation set.* 以环绕表嵌入 Section 6.3，用于检验 FM-OT 框架能否平滑拓展到条件图像生成任务（$64\times 64 \to 256\times 256$ 图像超分辨率）。
@@ -388,7 +388,7 @@ $$
 - **`FM w/ OT`**：FID **3.4**、IS **200.8**、PSNR 24.7、SSIM 0.747（相比 SR3，FID 再降 1.8、IS 提升 20.7，显著逼近 Reference 分布水平）。
 4. **趋势与不利证据**：Table 2 清晰呈现经典的“感知质量—像素失真权衡（perception–distortion trade-off）”：`FM w/ OT` 在分布感知指标（FID、IS）上大幅领先 SR3，但在像素逐点保真指标上**低于** SR3（PSNR 低 1.7 dB，SSIM 低 0.015）以及 Regression（PSNR 低 3.2 dB，SSIM 低 0.054）。作者引用 Saharia et al. (2022) 观点认为 FID 与 IS 更能反映生成质量，并将 PSNR/SSIM 差距表述为“similar”，但客观来看 1.7 dB 的 PSNR 下降是实质性差异，表明 FM-OT 倾向生成更锐利真实的高频纹理而牺牲部分逐像素一致性。
 5. **正文对应与缺失信息**：对应 Section 6.3 与附录超分样例 [Fig14 精读](#fig14)、[Fig15 精读](#fig15)。需明确记录原文缺口：论文未在正文或 Appendix E（包括 [Table3 精读](#table3)）中披露条件超分实验的具体网络结构、条件注入方式（例如低清图上采样拼接）、训练轮数、学习率及推理 NFE，因此该实验的可复现信息完整度低于无条件实验。
-6. **结论与边界**：Table 2 证实 FM-OT 可有效拓展至高分辨率（$256\times 256$）条件生成并取得优异的 FID/IS，但在需要严格像素保真的复原场景（高 PSNR/SSIM 优先）以及与 SR3 同算力/同采样步数严格对齐方面仍缺少完整细节披露。
+6. **核心结论**：Table 2 证实 FM-OT 可有效拓展至高分辨率（$256\times 256$）条件生成并取得优异的 FID/IS，但在需要严格像素保真的复原场景（高 PSNR/SSIM 优先）以及与 SR3 同算力/同采样步数严格对齐方面仍缺少完整细节披露。
 ## 8.Experiments
 原文第 6 节 `Experiments` 在 CIFAR-10（Krizhevsky et al., 2009）与 ImageNet 32/64/128/256 分辨率（Chrabaszcz et al., 2017；Deng et al., 2009）上系统验证了 Flow Matching 框架的密度估计、样本质量、训练收敛速度、低步数 ODE 采样效率与条件图像超分辨率能力（注：本节正文及全篇附录均**不含任何编号 Algorithm 伪代码框**，具体训练损失与采样公式见 Section 4 与 Appendix E，因此本笔记按规范省略独立的 `Algorithms` 节）。
 **通用评测协议（Section 6 引言）**：除特别说明外，所有模型的对数似然与生成样本均使用自适应步长 ODE 求解器 `dopri5`（Dormand & Prince, 1980，依托 `torchdiffeq` 库 Chen, 2018），绝对误差容差与相对误差容差均设为 `atol=rtol=1e-5`。作者重点围绕两组对比展开消融：其一是训练目标消融（固定标准 VP 扩散路径，对比 DDPM 噪声预测、Score Matching、ScoreFlow 与本文 FM w/ Diffusion）；其二是概率路径消融（固定 FM 目标，对比 VP 扩散路径与 OT 位移插值路径）。
@@ -404,15 +404,15 @@ $$
 
 ## 9.Appendix A: Theorem Proofs
 本节对应原论文 Appendix A（Theorem Proofs），给出正文三大核心定理（Theorem 1、Theorem 2 与 Theorem 3）的完整形式化证明及所需正则性前提。由于 Theorem 1 与 Theorem 2 的完整逐步推演已分别整合进 `## 3.Flow Matching`，此处核对二者在附录中补充的严格正则条件，并完整推导附录中唯一带编号的公式 Eq. (25)（Theorem 3 证明核心步）。
-- **Theorem 1 正则性条件核查**：证明从 Eq. (6) 出发，先后将时间求导 $\frac{d}{dt}$ 与空间散度 $\mathrm{div}$ 同对数据分布 $q(x_1)$ 的积分交换，再代入条件连续性方程与 Eq. (8)。Appendix A 显式指明两次求导与积分交换的依据为微积分 Leibniz 积分求导法则（Leibniz Rule），要求被积函数 $p_t(x \mid x_1) q(x_1)$ 与 $u_t(x \mid x_1) p_t(x \mid x_1) q(x_1)$ 满足连续可微与可积控制条件；同时需假定 $p_t(x) > 0$ 使 Eq. (8) 分母良定义。
-- **Theorem 2 正则性条件核查**：为保证所有期望积分有限且允许两次调用 Fubini 定理交换 $\int dx$ 与 $\int dx_1$ 次序，Appendix A 显式补充两组假设：(1) 当 $\lVert x \rVert \to \infty$ 时，数据分布 $q(x)$ 与条件路径 $p_t(x \mid x_1)$ 以足够快的速度衰减趋于零；(2) 目标向量场 $u_t$、模型向量场 $v_t$ 及其参数梯度 $\nabla_\theta v_t$ 均有界。在此条件下，二次项与交叉内积项关于 $p_t(x)$ 的期望严格等于关于联合分布 $q(x_1) p_t(x \mid x_1)$ 的期望，而 $\lVert u_t(x) \rVert^2$ 与 $\lVert u_t(x \mid x_1) \rVert^2$ 的期望与 $\theta$ 无关，故 $\nabla_\theta \mathcal{L}_{\mathrm{FM}}(\theta) = \nabla_\theta \mathcal{L}_{\mathrm{CFM}}(\theta)$。
+- **Theorem 1 正则性条件**：证明从 Eq. (6) 出发，先后将时间求导 $\frac{d}{dt}$ 与空间散度 $\mathrm{div}$ 同对数据分布 $q(x_1)$ 的积分交换，再代入条件连续性方程与 Eq. (8)。Appendix A 显式指明两次求导与积分交换的依据为微积分 Leibniz 积分求导法则（Leibniz Rule），要求被积函数 $p_t(x \mid x_1) q(x_1)$ 与 $u_t(x \mid x_1) p_t(x \mid x_1) q(x_1)$ 满足连续可微与可积控制条件；同时需假定 $p_t(x) > 0$ 使 Eq. (8) 分母良定义。
+- **Theorem 2 正则性条件**：为保证所有期望积分有限且允许两次调用 Fubini 定理交换 $\int dx$ 与 $\int dx_1$ 次序，Appendix A 显式补充两组假设：(1) 当 $\lVert x \rVert \to \infty$ 时，数据分布 $q(x)$ 与条件路径 $p_t(x \mid x_1)$ 以足够快的速度衰减趋于零；(2) 目标向量场 $u_t$、模型向量场 $v_t$ 及其参数梯度 $\nabla_\theta v_t$ 均有界。在此条件下，二次项与交叉内积项关于 $p_t(x)$ 的期望严格等于关于联合分布 $q(x_1) p_t(x \mid x_1)$ 的期望，而 $\lVert u_t(x) \rVert^2$ 与 $\lVert u_t(x \mid x_1) \rVert^2$ 的期望与 $\theta$ 无关，故 $\nabla_\theta \mathcal{L}_{\mathrm{FM}}(\theta) = \nabla_\theta \mathcal{L}_{\mathrm{CFM}}(\theta)$。
 <font color="#ff0000">公式 Eq. (25)（Theorem 3 条件仿射流反解恒等式）</font>：
 - 定位与目的：Appendix A Theorem 3 证明中的 Eq. (25)，通过条件仿射流 $\psi_t$ 的可逆性将拉格朗日视角 ODE 反解为欧拉视角条件向量场。
 $$
 \psi'_t(\psi^{-1}(y)) = w_t(y)
 $$
 - 符号与逐步推导：为书写简洁，Appendix A 引入局部记号 $w_t(x) = u_t(x \mid x_1)$，由流的定义 ODE Eq. (1) 得 $\frac{d}{dt}\psi_t(x) = w_t(\psi_t(x))$。因条件高斯路径满足 $\sigma_t(x_1) > 0$，仿射映射 $\psi_t(x) = \sigma_t(x_1) x + \mu_t(x_1)$（Eq. 11）对任意 $t \in [0, 1]$ 处处可逆；令 $x = \psi_t^{-1}(y)$（原文 Eq. 25 省略了逆映射的下标 $t$，记作 $\psi^{-1}(y)$）代入，并用撇号 $\psi'_t$ 强调先对 $\psi_t$ 的时间参数 $t$ 求导再在空间点 $\psi_t^{-1}(y)$ 处求值，即得 Eq. (25)。随后显式求逆得 $\psi_t^{-1}(y) = \frac{y - \mu_t(x_1)}{\sigma_t(x_1)}$，并对 $\psi_t(x)$ 关于 $t$ 求偏导得 $\psi'_t(x) = \sigma'_t(x_1) x + \mu'_t(x_1)$；将两式代入 Eq. (25) 立即得出 $w_t(y) = \frac{\sigma'_t(x_1)}{\sigma_t(x_1)}\big(y - \mu_t(x_1)\big) + \mu'_t(x_1)$，从而严格证明 Theorem 3（Eq. 15）。
-- 边界说明：该反解的关键前提是 $\sigma_t(x_1) > 0$ 且 $\mu_t(x_1), \sigma_t(x_1)$ 对 $t$ 可微；当扩散路径在 $t = 1$ 处退化为 $\sigma_1(x_1) = 0$ 时 $\psi_1$ 不可逆，需如 Section 4.1 与 Appendix E.1 那样在 $[0, 1 - \epsilon]$ 上截断。
+- 适用前提：该反解要求 $\sigma_t(x_1) > 0$ 且 $\mu_t(x_1), \sigma_t(x_1)$ 对 $t$ 可微；当扩散路径在 $t = 1$ 处退化为 $\sigma_1(x_1) = 0$ 时 $\psi_1$ 不可逆，需如 Section 4.1 与 Appendix E.1 那样在 $[0, 1 - \epsilon]$ 上截断。
 
 ## 10.Appendix B: The Continuity Equation
 本节对应原论文 Appendix B（The continuity equation），给出检验任意时变向量场 $v_t$ 是否生成概率密度路径 $p_t$ 的充要偏微分方程判据。
@@ -442,7 +442,7 @@ $$
 $$
 \log p_1(x_1) = \log p_0(x_0) - f(0)
 $$
-- 完整逐步推导与补推核验：
+- 完整逐步推导：
   1. 起点为连续性方程 Eq. (26) 与流 ODE Eq. (1)，引用瞬时变量替换公式（Chen et al., 2018; Ben-Hamu et al., 2022）：$\frac{d}{dt}\log p_t(\phi_t(x)) + \mathrm{div}(v_t(\phi_t(x))) = 0$（补推依据：由链式法则 $\frac{d}{dt}p_t(\phi_t(x)) = \frac{\partial p_t}{\partial t} + \langle \nabla p_t, v_t \rangle$，结合 Eq. (26) 与散度乘积法则 $\mathrm{div}(p_t v_t) = \langle \nabla p_t, v_t \rangle + p_t \mathrm{div}(v_t)$，化简得 $\frac{d}{dt}p_t(\phi_t(x)) = -p_t(\phi_t(x))\mathrm{div}(v_t(\phi_t(x)))$，两边同除以 $p_t > 0$ 即得）。
   2. 对 $t \in [0, 1]$ 两端积分，直接得到 **Eq. (27)**。
   3. 引入辅助标量函数 $f(t)$ 与轨迹 $\phi_t(x)$ 组成 $(d+1)$ 维正向增广 ODE 系统 **Eq. (28)** 及初值 **Eq. (29)**（其中 $\phi_0(x) = x_0$，$f(0) = c$ 为任意常数）。在向量场 $v_t$ 满足温和正则条件时解 $[\phi_t(x), f(t)]^T$ 唯一；记 $x_1 = \phi_1(x)$，将 Eq. (28) 第二行从 $0$ 积到 $1$ 并对照 Eq. (27) 即得 **Eq. (30)**：$f(1) = c + \log p_1(x_1) - \log p_0(x_0)$。
@@ -469,7 +469,7 @@ $$
 $$
 \mathrm{BPD} = \mathbb{E}_{x_1}\left[-\frac{\log_2 p_1(x_1)}{d}\right] = \mathbb{E}_{x_1}\left[-\frac{\log p_1(x_1)}{d \log 2}\right]
 $$
-- 逐步推导与原文笔误核查：训练前对原始数据施加变换 $\varphi^{-1} : \mathbb{R}^d \to \mathbb{R}^d$，则在原始数据空间上的完整生成映射为复合流 $\psi(x) = \varphi \circ \phi(x)$（其中 $\phi : \mathbb{R}^d \to \mathbb{R}^d$ 为所训练的 CNF 模型）。由推前公式 Eq. (3)–(4) 与链式法则得 $p_1(x) = \psi_* p_0(x) = \big(\phi_* p_0(\varphi^{-1}(x))\big)\det[D\varphi^{-1}(x)]$，取对数得 $\log p_1(x) = \log \phi_* p_0(\varphi^{-1}(x)) + \log \det[D\varphi^{-1}(x)]$。对 $d = H \times W \times 3$ 图像，将每个像素从 $[-1, 1]$ 映到 $[0, 256]$ 的仿射变换为 $\varphi(y) = 2^7(y + 1)$（核对原文：正文此句误将 $\varphi$ 印作 $\phi$，语境确指 $\varphi$），其逆变换为 $\varphi^{-1}(x) = 2^{-7} x - 1$，雅可比矩阵为对角阵 $D\varphi^{-1}(x) = 2^{-7} I \in \mathbb{R}^{d \times d}$，故 $\det[D\varphi^{-1}(x)] = 2^{-7d}$、$\log \det[D\varphi^{-1}(x)] = -7 d \log 2$，立即导出 **Eq. (36)**。将 Eq. (36) 代入 BPD 定义 **Eq. (37)**（以自然对数 $\log$ 换底），得到测试集计算公式：
+- 逐步推导与原文勘误：训练前对原始数据施加变换 $\varphi^{-1} : \mathbb{R}^d \to \mathbb{R}^d$，则在原始数据空间上的完整生成映射为复合流 $\psi(x) = \varphi \circ \phi(x)$（其中 $\phi : \mathbb{R}^d \to \mathbb{R}^d$ 为所训练的 CNF 模型）。由推前公式 Eq. (3)–(4) 与链式法则得 $p_1(x) = \psi_* p_0(x) = \big(\phi_* p_0(\varphi^{-1}(x))\big)\det[D\varphi^{-1}(x)]$，取对数得 $\log p_1(x) = \log \phi_* p_0(\varphi^{-1}(x)) + \log \det[D\varphi^{-1}(x)]$。对 $d = H \times W \times 3$ 图像，将每个像素从 $[-1, 1]$ 映到 $[0, 256]$ 的仿射变换为 $\varphi(y) = 2^7(y + 1)$（核对原文：正文此句误将 $\varphi$ 印作 $\phi$，语境确指 $\varphi$），其逆变换为 $\varphi^{-1}(x) = 2^{-7} x - 1$，雅可比矩阵为对角阵 $D\varphi^{-1}(x) = 2^{-7} I \in \mathbb{R}^{d \times d}$，故 $\det[D\varphi^{-1}(x)] = 2^{-7d}$、$\log \det[D\varphi^{-1}(x)] = -7 d \log 2$，立即导出 **Eq. (36)**。将 Eq. (36) 代入 BPD 定义 **Eq. (37)**（以自然对数 $\log$ 换底），得到测试集计算公式：
 $$
 \mathrm{BPD} = -\frac{\log \phi_* p_0(\varphi^{-1}(x))}{d \log 2} + 7
 $$
@@ -496,7 +496,7 @@ $$
 $$
 w_t(y \mid y_0) = \frac{T'(t)}{2}\left(\frac{y - e^{-\frac{1}{2}T(t)} y_0}{1 - e^{-T(t)}} - y\right)
 $$
-- 逐步推导与符号核查：
+- 逐步推导与符号说明：
   1. **一般概率流向量场（Eq. 38–40）**：给定标准 SDE **Eq. (38)**（漂移 $f_t$，与状态 $y$ 无关的标量扩散系数 $g_t$，维纳过程 $dw$），其解 $y_t$ 的概率密度 $p_t$ 满足 Fokker-Planck 方程 **Eq. (39)**，其中拉普拉斯算子 $\Delta = \mathrm{div}\nabla$（对 $y$ 作用）。利用对数导数恒等式 $\nabla p_t = (\nabla \log p_t) p_t$ 且 $g_t$ 不依赖空间坐标 $y$ 可移入散度算子内（Maoutsa et al., 2020a；原文中间行略写 $g_t^2$ 为 $g^2$），改写 Eq. (39) 为连续性方程：
 $$
 \frac{dp_t}{dt} = -\mathrm{div}\left(f_t p_t - \frac{g_t^2}{2}\frac{\nabla p_t}{p_t}p_t\right) = -\mathrm{div}\left(\left(f_t - \frac{g_t^2}{2}\nabla \log p_t\right)p_t\right) = -\mathrm{div}(w_t p_t)
@@ -531,8 +531,8 @@ $$
 $$
 u_t(x) = -\frac{T'(1-t)}{2}\big[s_t(x) - x\big]
 $$
-- 逐步解析、符号核查与关键正负号勘误：
-  1. **Score Matching 与 ScoreFlow 损失（Eq. 42–43）**：$s_t$ 为可学习分数网络，$\lambda(t)$ 为时间权重函数——取 $\lambda(t) = \sigma_t^2(x_1)$ 对应原始 Score Matching（SM; Song & Ermon, 2019），取 $\lambda(t) = \beta(1 - t)$ 对应以 NLL 上界为动机的 ScoreFlow（SF; Song et al., 2021）。**关键符号核查**：对高斯分布 $p_t(x \mid x_1) = \mathcal{N}(x \mid \mu_t(x_1), \sigma_t^2(x_1)I)$，精确对数梯度应为 $\nabla \log p_t(x \mid x_1) = -\frac{x - \mu_t(x_1)}{\sigma_t^2(x_1)}$；原文 Eq. (43) 写为 $+\frac{x - \mu_t(x_1)}{\sigma_t^2(x_1)}$（缺少负号），说明实际实现中网络 $s_t(x)$ 拟合的是**负分数** $-\nabla \log p_t(x)$。这一点由下文 Eq. (46) 及 DDPM 换算 $s_t(x) = \epsilon_t(x)/\sigma_t$ 得到交叉验证：将 $s_t(x) = +\frac{x - \alpha_{1-t}x_1}{1 - \alpha_{1-t}^2} = -\nabla \log p_t(x \mid x_1)$ 代入 Eq. (46) 恰得到 $-\frac{T'(1-t)}{2}\left(\frac{x - \alpha_{1-t}x_1}{1 - \alpha_{1-t}^2} - x\right)$，与 Appendix D 推导出的精确逆向 VP 概率流场 $\tilde{w}_t$（Eq. 19）符号完全一致！因此 Eq. (43) 与 Eq. (46) 内部自洽，仅 Eq. (42) 中少写了一个负号（或未注明 $s_t$ 拟合负分数）。
+- 逐步解析与正负号勘误：
+  1. **Score Matching 与 ScoreFlow 损失（Eq. 42–43）**：$s_t$ 为可学习分数网络，$\lambda(t)$ 为时间权重函数——取 $\lambda(t) = \sigma_t^2(x_1)$ 对应原始 Score Matching（SM; Song & Ermon, 2019），取 $\lambda(t) = \beta(1 - t)$ 对应以 NLL 上界为动机的 ScoreFlow（SF; Song et al., 2021）。**关键符号说明**：对高斯分布 $p_t(x \mid x_1) = \mathcal{N}(x \mid \mu_t(x_1), \sigma_t^2(x_1)I)$，精确对数梯度应为 $\nabla \log p_t(x \mid x_1) = -\frac{x - \mu_t(x_1)}{\sigma_t^2(x_1)}$；原文 Eq. (43) 写为 $+\frac{x - \mu_t(x_1)}{\sigma_t^2(x_1)}$（缺少负号），说明实际实现中网络 $s_t(x)$ 拟合的是**负分数** $-\nabla \log p_t(x)$。这一点由下文 Eq. (46) 及 DDPM 换算 $s_t(x) = \epsilon_t(x)/\sigma_t$ 得到交叉验证：将 $s_t(x) = +\frac{x - \alpha_{1-t}x_1}{1 - \alpha_{1-t}^2} = -\nabla \log p_t(x \mid x_1)$ 代入 Eq. (46) 恰得到 $-\frac{T'(1-t)}{2}\left(\frac{x - \alpha_{1-t}x_1}{1 - \alpha_{1-t}^2} - x\right)$，与 Appendix D 推导出的精确逆向 VP 概率流场 $\tilde{w}_t$（Eq. 19）符号完全一致！因此 Eq. (43) 与 Eq. (46) 内部自洽，仅 Eq. (42) 中少写了一个负号（或未注明 $s_t$ 拟合负分数）。
   2. **DDPM 噪声匹配损失（Eq. 44–45）**：引用 Ho et al. (2020) Eq. (14)，$\epsilon_t$ 为可学习噪声预测网络；将高斯重参数化 $x = \sigma_t(x_1) x_0 + \mu_t(x_1)$（其中 $x_0 \sim p_0(x_0) = \mathcal{N}(0, I)$）代入 Eq. (44)，满足 $\frac{x - \mu_t(x_1)}{\sigma_t(x_1)} = x_0$，精确化简为标准噪声预测损失 Eq. (45)。
   3. **VP 扩散调度参数**：沿用 Song et al. (2020b) 线性噪声调度 $\beta(s) = \beta_{\min} + s(\beta_{\max} - \beta_{\min})$，积分得 $T(s) = \int_0^s \beta(r) dr = s\beta_{\min} + \frac{1}{2}s^2(\beta_{\max} - \beta_{\min})$，超参数设为 $\beta_{\min} = 0.1$、$\beta_{\max} = 20$；为避开 $t = 1$ 分母奇点，训练、似然评估与采样的时间均截断采样在 $[0, 1 - \epsilon]$，且三者统一取 $\epsilon = 10^{-5}$。
   4. **统一确定性 ODE 采样（Eq. 46）**：为与 FM 进行严格同求解器对比，SM 与 ScoreFlow 训练后均将网络输出 $s_t(x)$ 代入 Eq. (46) 通过 ODE Eq. (1) 采样；DDPM 先做换算 $s_t(x) = \epsilon_t(x) / \sigma_t$（$\sigma_t = \sqrt{1 - \alpha_{1-t}^2}$）再代入 Eq. (46) 采样。
@@ -543,7 +543,7 @@ $$
 $$
 \log \frac{1}{K} \sum_{k=1}^K p_t(x + u_k), \quad \text{where } u_k \sim \mathcal{U}(0, 1)
 $$
-- 符号核对与性质说明：原文公式下标写作 $p_t(x + u_k)$ 并在随后文字中说明在 $t = 1$ 处用 `torchdiffeq`（Chen, 2018）的自适应 `dopri5`（`atol=rtol=1e-5`）求解；其中 $u_k \sim \mathcal{U}(0, 1)^d$ 为逐像素独立均匀反量化噪声，$K$ 为重要性采样样本数。按 Jensen 不等式，该估计量是对精确离散像素对数概率 $\log \int_{[0, 1]^d} p_1(x + u) du$ 的随机下界，且随 $K$ 增大期望单调升高（对应 NLL / BPD 单调收紧下降），各 $K$ 值结果见 [Table4 精读](#table4)。
+- 符号与性质说明：原文公式下标写作 $p_t(x + u_k)$ 并在随后文字中说明在 $t = 1$ 处用 `torchdiffeq`（Chen, 2018）的自适应 `dopri5`（`atol=rtol=1e-5`）求解；其中 $u_k \sim \mathcal{U}(0, 1)^d$ 为逐像素独立均匀反量化噪声，$K$ 为重要性采样样本数。按 Jensen 不等式，该估计量是对精确离散像素对数概率 $\log \int_{[0, 1]^d} p_1(x + u) du$ 的随机下界，且随 $K$ 增大期望单调升高（对应 NLL / BPD 单调收紧下降），各 $K$ 值结果见 [Table4 精读](#table4)。
 - **FID / IS 评测脚本与训练期 NFE**：CIFAR-10 与 ImageNet-32/64 使用 TensorFlow `GAN` 库计算 FID/IS；ImageNet-128 为与 Dhariwal & Nichol (2021) 保持可比，采用 `openai/guided-diffusion` 公开评测脚本。CIFAR-10 训练期间采样 NFE 演化见 [Fig10 精读](#fig10)。
 
 ## 14.Appendix F: Additional Tables and Figures
@@ -560,7 +560,7 @@ $$
 - $t = 1.0$：所有箭头急剧汇聚指向 $x_1$，全幅迅速蓝化，表明模长在接近 $t = 1$ 时剧烈发散（对应 Eq. 19 分母 $1 - e^{-T(1-t)} \to 0$）。
 4. **趋势与关键对比**：将 Fig8 与 Fig2 并列可见双层洞见：(a) 与 Fig2 中的扩散条件分数相比，VP 条件向量场在 $t = 0$ 不再强烈指向原点 $0$（避免了早期把粒子强行拉向原点再回头拉向 $x_1$ 的剧烈冲突），这直观解释了为何同用 VP 路径时 `FM w/ Diffusion` 训练比 `SM w/ Diffusion` 更稳健；(b) 与 Fig2 中的 OT 条件向量场相比，VP 条件向量场在空间各点的方向仍随时间明显旋转，且时间尺度上呈现“前期近零、末期骤增”的严重不均匀性。
 5. **正文对应**：由 Section 4.1 末段直接引用，是连接 Eq. (19)、[Fig2 精读](#fig2)、[Fig3 精读](#fig3) 与 Section 6.2 扩散路径“前期几乎不动、后期骤然去噪”（[Fig6 精读](#fig6)）的核心机理拼图。
-6. **结论与边界**：Fig8 补足了单样本条件下“VP 向量场 vs OT 向量场”的公平视觉对照，但同样属于单点 2D 条件场演示，不含多样本边际聚合的交叉干扰。
+6. **核心结论**：Fig8 补足了单样本条件下“VP 向量场 vs OT 向量场”的公平视觉对照，但同样属于单点 2D 条件场演示，不含多样本边际聚合的交叉干扰。
 <a id="fig9"></a>
 #### Fig9:
 1. **位置与目的**：原题为 *Trajectories of CNFs trained with ScoreFlow (Song et al., 2021) and DDPM (Ho et al., 2020) losses on 2D checkerboard data, using the same learning rate and other hyperparameters as Figure 4.* 位于 Appendix D 末尾，补齐正文 [Fig4 精读](#fig4) 左块中未展示的另两种扩散训练目标（ScoreFlow 与 DDPM）的 2D 边际密度演化路径。
@@ -570,7 +570,7 @@ $$
 - **`DDPM`（下行，10 帧）**：前 6 帧同样几乎停留在单峰高斯形态，第 7 帧才开始弱分化，第 8–10 帧迅速塑形出棋盘格；终态方格边界较 ScoreFlow 略微圆润平滑，低密度空洞区域较干净。
 4. **趋势与异常**：Fig9 与 Fig4（左）合观揭示了一条贯穿全部四种扩散方法（SM、FM-Dif、ScoreFlow、DDPM）的共性规律——只要沿用 VP 扩散路径，无论采用何种损失重加权或回归目标，边际密度结构都集中推迟到最后 30%–40% 的时间区间才剧烈形成，与 FM-OT 从前期即均匀平滑演化的行为截然不同。
 5. **正文对应**：呼应 Section 4.1、Section 6.2 与 Appendix E.1 对 VP 扩散路径固有时间非线性耦合的分析，证明 Fig4 展示的演化节奏差异源于**概率路径本身**而非仅限于 Score Matching 这一种扩散损失。
-6. **结论与边界**：Fig9 未补充这两种模型在低 NFE Midpoint 求解器下的对应切片（类似 Fig4 右块），也未报告 2D 分布距离定量指标。
+6. **核心结论**：Fig9 未补充这两种模型在低 NFE Midpoint 求解器下的对应切片（类似 Fig4 右块），也未报告 2D 分布距离定量指标。
 <a id="table3"></a>
 #### Table3:
 1. **位置与目的**：原题为 *Hyper-parameters used for training each model*，位于 Appendix E.2 顶部，汇总无条件图像实验中 CIFAR-10、ImageNet-32、ImageNet-64 与 ImageNet-128 四大基准的全部 U-Net 架构配置、硬件算力与优化器超参数。
@@ -579,9 +579,9 @@ $$
 - **网络容量配置**：基础通道数分别为 256 / 256 / 192 / 256，残差块深度为 2 / 3 / 3 / 3，通道倍增系数随分辨率提升从 `1,2,2,2`（CIFAR-10、ImageNet-32）增至 `1,2,3,4`（ImageNet-64）和 `1,1,2,3,4`（ImageNet-128）；多头注意力统一采用 4 头、每头 64 通道，注意力作用分辨率从 16（CIFAR-10）扩展到 `16,8`（ImageNet-32）和 `32,16,8`（ImageNet-64/128）；四项任务 Dropout 均为 `0.0`。
 - **算力与训练规模**：GPU 数量按分辨率倍增（2 / 4 / 16 / 32 卡），有效批大小分别为 256 / 1024 / 2048 / 1536；训练轮数与总步数分别为 CIFAR-10（1000 Epochs / 391k Iterations）、ImageNet-32（200 Epochs / 250k）、ImageNet-64（250 Epochs / 157k）、ImageNet-128（571 Epochs / 500k）。
 - **学习率调度**：峰值学习率在 CIFAR-10 为 `5e-4`，在三个 ImageNet 任务均为 `1e-4`；ImageNet-64 采用 `Constant` 恒定学习率（无 Warmup），其余三项采用 `Polynomial Decay`（实质为线性预热 + 线性衰减至 $10^{-8}$），Warmup 步数分别为 45k / 20k / 20k。
-4. **趋势与关键核查缺口**：Table 3 暴露出三点重要实验边界：(a) 未披露具体 GPU 型号与单次训练挂钟小时数，难以直接换算精确硬件能耗；(b) 正文 Section 6.3 的 64×64→256×256 条件超分辨率模型以及附录 Fig17 展示的无条件 ImageNet-256 模型**均未列入 Table 3**，缺少复现所需架构与训练步数参数；(c) 表格未给出关键超参数 $\sigma_{\min}$ 的取值以及是否使用模型参数指数移动平均（EMA）。
+4. **趋势与细节**：Table 3 暴露出三点重要实验边界：(a) 未披露具体 GPU 型号与单次训练挂钟小时数，难以直接换算精确硬件能耗；(b) 正文 Section 6.3 的 64×64→256×256 条件超分辨率模型以及附录 Fig17 展示的无条件 ImageNet-256 模型**均未列入 Table 3**，缺少复现所需架构与训练步数参数；(c) 表格未给出关键超参数 $\sigma_{\min}$ 的取值以及是否使用模型参数指数移动平均（EMA）。
 5. **正文对应**：直接支撑 Section 6.1 对 ImageNet-128 训练吞吐量（$500\text{k} \times 1536 \approx 0.768\text{B}$ 对比 Dhariwal & Nichol 的 $4.36\text{M} \times 256 \approx 1.116\text{B}$）与 [Table1 精读](#table1)、[Fig5 精读](#fig5) 的受控实验协议。
-6. **结论与边界**：Table 3 保证了 CIFAR-10 与 ImageNet-32/64/128 无条件主实验具备较高的架构与优化器透明度，但在 $\sigma_{\min}$、EMA、超分架构与 ImageNet-256 配置上仍存在明显复现信息缺口。
+6. **核心结论**：Table 3 保证了 CIFAR-10 与 ImageNet-32/64/128 无条件主实验具备较高的架构与优化器透明度，但在 $\sigma_{\min}$、EMA、超分架构与 ImageNet-256 配置上仍存在明显复现信息缺口。
 <a id="table4"></a>
 #### Table4:
 1. **位置与目的**：原题为 *Negative log-likelihood (in bits per dimension) on the test set with different values of* $K$ *using uniform dequantization.* 浮动排布于 Appendix F 首页顶部，对应 Appendix E.2 Eq. (47)，检验不同重要性采样数 $K$ 对测试集 NLL（BPD）紧致度及各方法相对排名的敏感性。
@@ -590,9 +590,9 @@ $$
 - **CIFAR-10**（$K = 1 / 20 / 50$）：DDPM（3.24 / 3.14 / 3.12）、Score Matching（3.28 / 3.18 / 3.16）、ScoreFlow（3.21 / 3.11 / 3.09）、FM w/ Diffusion（3.23 / 3.13 / 3.10）、FM w/ OT（3.11 / 3.01 / 2.99）。随 $K$ 从 1 增至 50，所有方法均单调下降约 0.12–0.13 BPD，FM w/ OT 在全部 $K$ 值上均稳定领先次优 ScoreFlow 约 0.10 BPD。
 - **ImageNet 32×32**（$K = 1 / 5 / 15$）：DDPM（3.62 / 3.57 / 3.54）、Score Matching（3.65 / 3.59 / 3.57）、ScoreFlow（3.63 / 3.57 / 3.55）、FM w/ Diffusion（3.64 / 3.58 / 3.56）、FM w/ OT（3.62 / 3.56 / 3.53）。在 $K = 1$ 时 FM w/ OT 与 DDPM 并列 3.62，随 $K$ 增至 5 与 15 后 FM w/ OT 独占最优（领先 DDPM 0.01 BPD）。
 - **ImageNet 64×64**（$K = 1 / 5 / 10$）：DDPM（3.36 / 3.33 / 3.32）、Score Matching（3.43 / 3.41 / 3.40）、ScoreFlow（3.39 / 3.37 / 3.36）、FM w/ Diffusion（3.37 / 3.34 / 3.33）、FM w/ OT（3.35 / 3.33 / 3.31）。FM w/ OT 在 $K = 5$ 与 DDPM 并列 3.33，在 $K = 1$ 与 $K = 10$ 领先 0.01 BPD。
-4. **趋势、例外与跨表核对异常**：第一，全表 15 行均严格满足“$K$ 越大 BPD 越低”，印证 Eq. (47) 的 Jensen 下界收紧性质；第二，在 CIFAR-10 上 FM w/ OT 优势幅度显著（0.10 BPD），而在 ImageNet-32/64 上与 DDPM 差距极小（仅 0.01 BPD），说明高分辨率似然排序差异较微弱；第三，对照正文 [Table1 精读](#table1) 发现两处微小出入：ImageNet-32 最大 $K = 15$ 列中，Table 4 记 Score Matching 为 3.57、FM w/ Diffusion 为 3.56，而 Table 1 分别记为 3.56 与 3.54（相差 0.01–0.02 BPD），其余 13 项完全吻合，原文未解释该差异。
+4. **趋势与异常**：第一，全表 15 行均严格满足“$K$ 越大 BPD 越低”，印证 Eq. (47) 的 Jensen 下界收紧性质；第二，在 CIFAR-10 上 FM w/ OT 优势幅度显著（0.10 BPD），而在 ImageNet-32/64 上与 DDPM 差距极小（仅 0.01 BPD），说明高分辨率似然排序差异较微弱；第三，对照正文 [Table1 精读](#table1) 发现两处微小出入：ImageNet-32 最大 $K = 15$ 列中，Table 4 记 Score Matching 为 3.57、FM w/ Diffusion 为 3.56，而 Table 1 分别记为 3.56 与 3.54（相差 0.01–0.02 BPD），其余 13 项完全吻合，原文未解释该差异。
 5. **正文对应**：直接支撑 Appendix E.2 Eq. (47) 的评估协议与 Table 1 NLL 结果的稳健性验证。
-6. **结论与边界**：Table 4 证明 FM-OT 的似然领先不依赖于特定 $K$ 值选择，但同时提示在 ImageNet-32/64 上相对 DDPM 的 BPD 增益幅度很窄（0.01 BPD），未报告多种子或多次 Hutchinson 采样的标准差。
+6. **核心结论**：Table 4 证明 FM-OT 的似然领先不依赖于特定 $K$ 值选择，但同时提示在 ImageNet-32/64 上相对 DDPM 的 BPD 增益幅度很窄（0.01 BPD），未报告多种子或多次 Hutchinson 采样的标准差。
 <a id="fig10"></a>
 #### Fig10:
 1. **位置与目的**：原题为 *Function evaluations for sampling during training, for models trained on CIFAR-10 using* `dopri5` *solver with tolerance* $1e^{-5}$. 浮动排布于 Appendix F 首页中部，对应 Section 6.1 末句，验证训练过程中自适应 ODE 求解器所需采样 NFE 的稳定性差异。
@@ -601,17 +601,17 @@ $$
 - **`score_dif`（绿线）**：从训练初期即剧烈飙升，在约 Epoch 30–50 处冲破 $10^3$（峰值超过 1500 NFE），随后缓慢震荡回落，至 Epoch 500 仍停留在约 120–140 NFE 高位。
 - **`fm_dif`（蓝线）**：仅在最初约 Epoch 20 处出现温和隆起（峰值约 130 NFE），迅速回落并在 Epoch 50–500 整个区间维持在约 75–95 NFE 的平稳带内。
 - **`fm_ot`（橙线）**：全程位于最下方且几乎呈水平直线，自始至终稳定在约 50–60 NFE 之间，无任何尖峰波动。
-4. **趋势与跨表核对异常**：Fig10 直观证实了 Score Matching 在训练早中期学到的分数场数值刚性极高，会导致自适应 ODE 采样代价暴涨超过一个数量级；同时需指出一处数据衔接差异——Table 3 记载 CIFAR-10 总计训练 1000 Epochs，而 Fig10 仅绘制至 Epoch 500，且在 Epoch 500 处 `fm_ot` 与 `fm_dif` 的 NFE 分别仅约 55 与 80，显著低于 [Table1 精读](#table1) 报告的终态 50k 样本平均 NFE（142 与 183）；这一倍增差距原文未作解释（可能源于后 500 轮学习率衰减使网络拟合更锐利的高频细节从而提高了向量场刚性，或 Fig10 评测批次/模型配置与最终 1000 轮模型不同）。
+4. **趋势与异常**：Fig10 直观证实了 Score Matching 在训练早中期学到的分数场数值刚性极高，会导致自适应 ODE 采样代价暴涨超过一个数量级；同时需指出一处数据衔接差异——Table 3 记载 CIFAR-10 总计训练 1000 Epochs，而 Fig10 仅绘制至 Epoch 500，且在 Epoch 500 处 `fm_ot` 与 `fm_dif` 的 NFE 分别仅约 55 与 80，显著低于 [Table1 精读](#table1) 报告的终态 50k 样本平均 NFE（142 与 183）；这一倍增差距原文未作解释（可能源于后 500 轮学习率衰减使网络拟合更锐利的高频细节从而提高了向量场刚性，或 Fig10 评测批次/模型配置与最终 1000 轮模型不同）。
 5. **正文对应**：直接支撑 Section 6.1“Score Matching 训练期间采样代价剧烈变化，而 Flow Matching 采样代价保持恒定”的论述，并与 [Fig5 精读](#fig5) 共同构成 FM 训练稳定性的双维证据。
-6. **结论与边界**：Fig10 仅覆盖 CIFAR-10 前 500 Epochs，未展示后 500 Epochs 趋势，也未在 ImageNet-32/64 上提供同类曲线，且未包含 DDPM 与 ScoreFlow 曲线。
+6. **核心结论**：Fig10 仅覆盖 CIFAR-10 前 500 Epochs，未展示后 500 Epochs 趋势，也未在 ImageNet-32/64 上提供同类曲线，且未包含 DDPM 与 ScoreFlow 曲线。
 <a id="fig11"></a>
 #### Fig11:
 1. **位置与目的**：原题为 *Non-curated unconditional ImageNet-32 generated images of a CNF trained with FM-OT.* 位于 Appendix F，由 Section 6.1 引用，提供 Table 1 左表 ImageNet-32（FID 5.02, NLL 3.53）对应的无挑选随机生成视觉检验。
 2. **读法**：单幅 15 行 × 10 列共 150 张无条件生成的 32×32 彩色自然图像网格，未经过人工筛选或类别引导。
 3. **逐项展开**：网格覆盖丰富的色彩分布、构图视角与语义雏形，可辨认出犬类、鸟类、热气球、火车、船只、汽车、食品餐盘、人物轮廓与自然地貌等多元主题，无明显重复模式或模式坍缩（mode collapse）迹象。
-4. **趋势与边界观察**：由于 32×32 分辨率极低且属 1000 类无条件生成，约有相当比例格子呈现抽象纹理或模糊语义混叠，但整体色彩对比与局部结构统计与真实下采样 ImageNet-32 分布高度接近。
+4. **趋势与观察**：由于 32×32 分辨率极低且属 1000 类无条件生成，约有相当比例格子呈现抽象纹理或模糊语义混叠，但整体色彩对比与局部结构统计与真实下采样 ImageNet-32 分布高度接近。
 5. **正文对应**：作为 [Table1 精读](#table1) 左表 ImageNet-32 组 FM w/ OT（FID 5.02 / NLL 3.53 / NFE 122）的定性佐证，对应 [Table3 精读](#table3) 第 2 列训练配置。
-6. **结论与边界**：证实 FM-OT 在 ImageNet-32 上具备良好的分布覆盖度与多样性，但未并排展示同设置下扩散基线的无挑选网格用于直接人眼盲测对比。
+6. **核心结论**：证实 FM-OT 在 ImageNet-32 上具备良好的分布覆盖度与多样性，但未并排展示同设置下扩散基线的无挑选网格用于直接人眼盲测对比。
 <a id="fig12"></a>
 #### Fig12:
 1. **位置与目的**：原题为 *Non-curated unconditional ImageNet-64 generated images of a CNF trained with FM-OT.* 位于 Appendix F，由 Section 6.1 引用，检验 Table 1 左表 ImageNet-64（FID 14.45, NLL 3.31）的无挑选视觉质量与多样性。
@@ -619,7 +619,7 @@ $$
 3. **逐项展开**：相比 Fig11，64×64 网格中的物体辨识度大幅提升，清晰出现雀鸟、犬类、红色花朵、卡车/轿车、船只、蘑菇、甲虫、蜥蜴、人物半身、建筑与山川海景等多种实体；同时背景光照与景深层次更为自然。
 4. **趋势与失败模式观察**：在无挑选样本中能够诚实观察到无条件高多样性生成模型的典型瑕疵——部分样本呈现半成形动物躯体、畸变面部轮廓、难以归类的混合室内场景或杂乱纹理（与 FID 14.45 的定量水准相符）。
 5. **正文对应**：佐证 [Table1 精读](#table1) 左表 ImageNet-64 组（FM w/ OT FID 14.45 / NLL 3.31 / NFE 138）与 [Fig5 精读](#fig5) 收敛终态质量。
-6. **结论与边界**：提供了客观真实的 64×64 生成分布快照，避免了仅靠精选图造成的乐观偏差，同样缺少基线模型同网格并排对照。
+6. **核心结论**：提供了客观真实的 64×64 生成分布快照，避免了仅靠精选图造成的乐观偏差，同样缺少基线模型同网格并排对照。
 <a id="fig13"></a>
 #### Fig13:
 1. **位置与目的**：原题为 *Non-curated unconditional ImageNet-128 generated images of a CNF trained with FM-OT.* 位于 Appendix F，由 Section 6.1 引用，作为开篇精选图 [Fig1 精读](#fig1) 的重要现实对照，检验无条件 ImageNet-128（FID 20.9, NLL 2.90）的真实平均视觉保真度。
@@ -627,7 +627,7 @@ $$
 3. **逐项展开**：高分辨率下既有高度逼真的优质样本（如第 1 行猴子、海边风景、花朵，第 2 行犬只、室内床铺，第 3 行红色车辆、蝴蝶，第 7 行救护车/厢式车，第 10 行左轮手枪、餐盘，第 11 行梗犬，第 13 行悬索桥等），也混杂了相当比例结构扭曲的失败样本（如形变人脸、肢体错位动物、几何崩坏的器物与难以辨识的拼贴纹理）。
 4. **趋势与关键对照**：将 Fig13（150 张随机）与 Fig1（36 张精选）对比可见清晰的质量落差——这也与 Table 1 右表 FID 20.9 的客观指标完全吻合，提醒读者在 1000 类无类别条件约束下，单靠纯 CNF 无引导采样虽已刷新当时无条件 ImageNet-128 的 GAN 记录，但仍有明显的语义一致性提升空间。
 5. **正文对应**：直接支撑 [Table1 精读](#table1) 右表 FM w/ OT（NLL 2.90 / FID 20.9）并修正 [Fig1 精读](#fig1) 精选图的解释边界。
-6. **结论与边界**：验证纯 CNF 确实能无模式坍缩地覆盖 128×128 极高维复杂自然图像分布，但未给出 ImageNet-128 的平均 `dopri5` 采样 NFE。
+6. **核心结论**：验证纯 CNF 确实能无模式坍缩地覆盖 128×128 极高维复杂自然图像分布，但未给出 ImageNet-128 的平均 `dopri5` 采样 NFE。
 <a id="fig14"></a>
 #### Fig14:
 1. **位置与目的**：原题为 *Conditional generation 64×64→256×256. Flow Matching OT upsampled images from validation set.* 位于 Appendix F，由 Section 6.3 引用，定性展示 [Table2 精读](#table2) 中 FM-OT 条件超分辨率模型的细节重建能力（第 1 组 12 对验证集样本）。
@@ -635,7 +635,7 @@ $$
 3. **逐项展开**：12 组涵盖多种高频纹理场景——溪石黑犬与白灰毛犬（毛发丝缕与鼻眼高光锐利重建）、黄蝶落花（翅脉斑点与花瓣轮廓极清晰）、紫砂茶壶组（陶土光泽与壶身细微刻痕重建）、野餐篮杂物（包装纹理与编织细节还原）、涉水斑点水鸟与飞翔蛎鹬（羽毛斑纹与水面涟漪精细刻画）、船尾水浪（白沫飞溅质感逼真）、红色机械车架（金属反光与管线清晰）、铁桶花盆、手持单车把手与浅景深贝壳（焦外保持平滑而焦内螺纹清晰）。
 4. **趋势与细节观察**：相比低清输入，FM-OT 显著消除了块状模糊并合成出视觉极其自然的逼真高频纹理；但细看野餐篮文字标签、单车把手橘色贴纸小字以及茶壶表面微小刻字可见，生成式模型对极小字符属于“合理纹理幻觉（hallucination）”而非像素级精确复原——这恰恰直观解释了 Table 2 中 FM-OT 为何取得极低 FID（3.4）与高 IS（200.8），却伴随低于 SR3 与 Regression 的 PSNR（24.7）与 SSIM（0.747）。
 5. **正文对应**：直接佐证 Section 6.3 与 [Table2 精读](#table2) 中的感知质量—像素失真权衡现象。
-6. **结论与边界**：未并排展示对应的原始 256×256 Ground Truth 图像以及 SR3 的同样本输出，因此无法从 Fig14 直接目视核对生成高频细节偏离真值的具体程度。
+6. **核心结论**：未并排展示对应的原始 256×256 Ground Truth 图像以及 SR3 的同样本输出，因此无法从 Fig14 直接目视核对生成高频细节偏离真值的具体程度。
 <a id="fig15"></a>
 #### Fig15:
 1. **位置与目的**：原题与 Fig14 相同，为 *Conditional generation 64×64→256×256. Flow Matching OT upsampled images from validation set.* 位于 Appendix F，作为 Fig14 的延续展示第 2 组 12 对验证集超分样本，进一步检验不同材质与人造文字场景的重建表现。
@@ -643,7 +643,7 @@ $$
 3. **逐项展开**：12 组包括迷你杜宾犬、草地旧显示器、蜘蛛猴、汽车后视镜黑白倒影、带椰树穹顶建筑、蛇眼蝶翅膀、红黄绿玻璃高脚杯、木架圆杯、彩色同心圆跑道地面、救护车与建筑招牌、群山碧湖航拍及草丛橘猫。在动物皮毛（猴毛、猫须）、蝶翼眼斑鳞粉、玻璃杯折射高光与远山林木纹理上均呈现出极高清晰度与真实感。
 4. **趋势与典型失败细节**：第 5 行右侧救护车背景招牌是最具诊断价值的失败案例——低清输入中已模糊的德文招牌经 FM-OT 超分后被锐化为清晰但拼写扭曲的伪字符（类似 `IGHDEAKLINIK`），表明无文字先验约束的通用流匹配超分在强语义字符重建上容易产生锐利但失真的幻觉，进一步印证 PSNR/SSIM 下降的成因。
 5. **正文对应**：与 [Fig14 精读](#fig14) 共同支撑 Section 6.3 与 [Table2 精读](#table2) 的超分实证。
-6. **结论与边界**：同样缺少 Ground Truth 与 SR3 对比列，且未标注所用条件网络结构与采样 NFE。
+6. **核心结论**：同样缺少 Ground Truth 与 SR3 对比列，且未标注所用条件网络结构与采样 NFE。
 <a id="fig16"></a>
 #### Fig16:
 1. **位置与目的**：原题为 *Generated samples from the same initial noise, but with varying number of function evaluations (NFE). Flow matching with OT path trained on ImageNet-128.* 位于 Appendix F，回应 Section 6.2 低成本采样议题，定性检验高分辨率（128×128）FM-OT 模型在不同固定 NFE 预算下的视觉收敛过程与语义稳定性。
@@ -653,7 +653,7 @@ $$
 - **中高步数收敛（`NFE=40` 与 `NFE=100`）**：从 `NFE=40` 到 `NFE=100`，绝大多数行的全局构图与语义内容基本锁定，仅微调局部边缘锐度与高频纹理（如左列第 7 行贵宾犬、左列第 10 行货架、右列第 5 行蒸汽火车、右列第 8 行白色沙发）。
 4. **趋势与关键相变观察**：仔细逐行比对发现一项极具深度的数值动力学现象——在多个种子上，极低步数（`NFE=10` 或 `20`）与高步数（`NFE=40` 或 `100`）之间发生了**跨类别语义跳变**（例如左列第 3 行由大象变为草地骑手，左列第 5 行由黑犬变为穿黄衣人物，左列第 8 行由猴子变为海上降落伞，左列第 9 行由乌龟变为巴哥犬，右列第 1 行由鸟类变为雷达/伞状物，右列第 8 行由石头瓢虫变为客厅沙发）。这说明在高度多模态的高维空间中，即便 OT 条件路径是直线，边际向量场在早期分岔区域仍存在曲率敏感性，大步长截断误差足以把粒子推入相邻吸引域，但即便落入不同语义模式，所生成图像仍保持良好自然度。
 5. **正文对应**：呼应 Section 6.2（Low-cost samples）与 [Fig7 精读](#fig7) 在 ImageNet-32 上发现的“Midpoint 在 NFE=20–40 快速收敛”趋势，将其直观拓展至 128×128 分辨率。
-6. **结论与边界**：Fig16 仅提供视觉定性对比，未报告 ImageNet-128 在 NFE=10/20/40/100 下的定量 FID 曲线，也未并排展示扩散基线在同样低 NFE 下的结果。
+6. **核心结论**：Fig16 仅提供视觉定性对比，未报告 ImageNet-128 在 NFE=10/20/40/100 下的定量 FID 曲线，也未并排展示扩散基线在同样低 NFE 下的结果。
 <a id="fig17"></a>
 #### Fig17:
 1. **位置与目的**：原题为 *Generated samples from the same initial noise, but with varying number of function evaluations (NFE). Flow matching with OT path trained on ImageNet 256×256.* 位于 Appendix F 末页，展示本文在最高无条件分辨率（256×256）上训练的 FM-OT 模型随 NFE 变化的采样演化。
@@ -663,12 +663,12 @@ $$
 - **`NFE=40`、`NFE=60` 与 `NFE=100`**：自 `NFE=40` 起全部 8 行样本的主体与细节迅速稳定，第 3 至第 5 列之间肉眼差异极小（如第 2 行枝头雀鸟、第 3 行绿色老爷车、第 4 行白色大白熊犬、第 5 行西高地白梗、第 6 行灰白梗犬、第 7 行黄色校车、第 8 行摩托车骑士）。
 4. **趋势与关键缺口观察**：与 Fig16 相比，256×256 空间维度增大 4 倍（$d = 196608$），从 `NFE=20` 跨越到 `NFE=40` 时的语义相变更普遍（8 行中有 6 行发生显著物体转换，如昆虫→老爷车、草地→白犬、草地动物→黄校车、鸟→摩托骑手），而 `NFE=40 → 60 → 100` 则高度收敛，提示 256×256 无条件 FM-OT 用固定步长 Midpoint 的实用收敛阈值约在 NFE=40 附近。必须明确记录原文信息缺口：尽管 Fig17 与 Appendix E.2 证实作者训练了无条件 ImageNet 256×256 FM-OT 模型，但全篇既未在 Table 1 中报告其 FID/NLL 指标，也未在 [Table3 精读](#table3) 中公开其架构与训练步数。
 5. **正文对应**：呼应 Section 1“前所未有规模”与 Section 6.2 低成本 ODE 采样主张，并补全 Appendix E.2 提及 FP16 训练 ImageNet-256 的视觉证据。
-6. **结论与边界**：Fig17 提供了 FM-OT 可扩展至 256×256 无条件生成且在 40 NFE 即视觉收敛的定性例证，但因缺少定量 FID/NLL、无挑选大网格及完整训练配置，其 256×256 性能尚不能作为严格横向基准结论使用。
+6. **核心结论**：Fig17 提供了 FM-OT 可扩展至 256×256 无条件生成且在 40 NFE 即视觉收敛的定性例证，但因缺少定量 FID/NLL、无挑选大网格及完整训练配置，其 256×256 性能尚不能作为严格横向基准结论使用。
 # Overall Review
 
 **主要贡献**：本文提出 Flow Matching（FM）及其逐样本无偏等价训练目标 Conditional Flow Matching（CFM），彻底打破了 Continuous Normalizing Flows（CNFs）长期依赖昂贵数值 ODE 模拟、高维积分或有偏梯度而无法扩展到大规模高维数据的瓶颈（Section 3 Theorem 1–2）；同时，为一般高斯条件概率路径族推导出唯一闭式仿射生成向量场公式（Section 4 Theorem 3），不仅将 VE/VP 扩散概率流 ODE 作为特例统一纳入并提供了更稳健的扩散训练替代，更首次摆脱随机扩散过程约束，引入基于最优传输（OT）位移插值的直线恒速条件路径（Section 4.1 Eq. 20–24），在 ImageNet 与 CIFAR-10 上同步改善了似然（BPD）、样本质量（FID）、训练收敛速度与低步数通用 ODE 采样效率（Section 6）。其中 CNF 骨架、连续性方程、去噪分数匹配的条件等价思路、VE/VP 扩散路径、Hutchinson 迹估计与 McCann 位移插值均为已有基础组件，本文的决定性原创组合在于将条件聚合定理、CFM 梯度等价定理、一般高斯向量场母公式与直线 OT 路径融为可扩展的大规模图像生成范式。
 **技术优点**：第一，理论与工程高度简洁优雅——在 OT 路径下 CFM 损失化简为不含时间奇点、无需噪声调度与动态重加权 $\lambda(t)$ 的常速度回归 $\lVert v_t(\psi_t(x_0)) - (x_1 - (1 - \sigma_{\min})x_0) \rVert^2$（Eq. 23），且起点精确抵达 $\mathcal{N}(0, I)$，根除了有限时间扩散的先验失配与 $t \to 1$ 分母奇异问题。第二，几何机制解释清晰并与实证环环相扣——OT 条件向量场的时间可分离结构 $u_t(x \mid x_1) = g(t)h(x \mid x_1)$ 使各点方向严格恒定（[Fig2 精读](#fig2)、[Fig8 精读](#fig8)）、条件轨迹笔直无过冲（[Fig3 精读](#fig3)），直接转化为 2D 棋盘格（[Fig4 精读](#fig4)）与 ImageNet-64（[Fig6 精读](#fig6)）的早期平滑去噪、训练期更平稳的 FID 与 NFE 曲线（[Fig5 精读](#fig5)、[Fig10 精读](#fig10)），以及固定步长通用 ODE 求解器下约 40% 的 NFE 节省与远超 Score Matching 的低步数稳定性（[Fig7 精读](#fig7)）。第三，受控消融严谨——CIFAR-10 与 ImageNet-32/64 在统一 Dhariwal & Nichol U-Net 架构与超参数下同步对比了 DDPM、SM、ScoreFlow、FM-Dif 与 FM-OT，并在 Appendix C–E 完整公开了概率流等价证明、反量化 BPD 推导与训练超参数。
-**潜在不足**：依据原文披露与交叉核查，存在四类明确边界与缺口：(1) **条件 OT 不等于全局 OT（作者明确承认）**——Section 4.1 末段指出，逐样本条件流的最优传输性不意味着边际向量场 $u_t(x)$ 是先验到数据分布的全局 OT 解；跨样本路径交叉使边际流仍具曲率，在高维极低步数采样（NFE=10–20）下仍会触发跨类别语义跳变（[Fig16 精读](#fig16)、[Fig17 精读](#fig17)）。(2) **实验对比边界与不利指标**——CIFAR-10 绝对 FID 6.35 劣于文献专用架构扩散基线（作者归因于未调优架构）；ImageNet-32/64 上 FM-OT 相比 DDPM 的 BPD 增益仅 0.01（[Table4 精读](#table4)），而 FM-Diffusion 单项并非全面胜过 DDPM/SM；64×64→256×256 超分虽在 FID/IS 领先 SR3，但在像素保真指标上 PSNR 低 1.7 dB、SSIM 低 0.015，且文字细节存在锐利幻觉（[Table2 精读](#table2)、[Fig15 精读](#fig15)）；ImageNet-128 未与同架构重训扩散模型做受控对比，低 NFE 实验（[Fig7 精读](#fig7)）未与 DDIM、DPM-Solver/DEIS 等专用扩散加速采样器同场评测。(3) **复现细节与数据微瑕**——全文未公布核心超参数 $\sigma_{\min}$ 的具体取值、EMA 配置、超分辨率条件架构/训练步数及无条件 ImageNet-256 定量指标与配置；Table 1 与 Table 4 在 ImageNet-32 有两项 0.01–0.02 BPD 数值微差，Fig10 截断于 500 轮而与 Table 1 终态 NFE 存在差距；正文与附录存在数处轻微印刷符号笔误（Eq. 10 定义域 $\mathbb{R}$、Eq. 16 省条件、Eq. 20 误写自变量 $x$、Eq. 42–43 负号约定未明示、Appendix C 误印 $\phi$、Appendix D 漏印 $dt$ 与误指 Eq. 16）。(4) **仅限连续各向同性高斯路径**——理论虽兼容任意条件路径，但推导与实验全部限定于欧氏空间 $\mathbb{R}^d$ 各向同性高斯条件路径，非各向同性高斯、一般核函数与离散/流形数据均留待未来验证。
+**潜在不足**：主要局限包括四个方面：(1) **条件 OT 不等于全局 OT**——Section 4.1 末段指出，逐样本条件流的最优传输性不意味着边际向量场 $u_t(x)$ 是先验到数据分布的全局 OT 解；跨样本路径交叉使边际流仍具曲率，在高维极低步数采样（NFE=10–20）下仍会触发跨类别语义跳变（[Fig16 精读](#fig16)、[Fig17 精读](#fig17)）。(2) **实验对比与弱项指标**——CIFAR-10 绝对 FID 6.35 劣于文献专用架构扩散基线（作者归因于未调优架构）；ImageNet-32/64 上 FM-OT 相比 DDPM 的 BPD 增益仅 0.01（[Table4 精读](#table4)），而 FM-Diffusion 单项并非全面胜过 DDPM/SM；64×64→256×256 超分虽在 FID/IS 领先 SR3，但在像素保真指标上 PSNR 低 1.7 dB、SSIM 低 0.015，且文字细节存在锐利幻觉（[Table2 精读](#table2)、[Fig15 精读](#fig15)）；ImageNet-128 未与同架构重训扩散模型做受控对比，低 NFE 实验（[Fig7 精读](#fig7)）未与 DDIM、DPM-Solver/DEIS 等专用扩散加速采样器同场评测。(3) **复现细节与数据微瑕**——全文未公布核心超参数 $\sigma_{\min}$ 的具体取值、EMA 配置、超分辨率条件架构/训练步数及无条件 ImageNet-256 定量指标与配置；Table 1 与 Table 4 在 ImageNet-32 有两项 0.01–0.02 BPD 数值微差，Fig10 截断于 500 轮而与 Table 1 终态 NFE 存在差距；正文与附录存在数处轻微印刷符号笔误（Eq. 10 定义域 $\mathbb{R}$、Eq. 16 省条件、Eq. 20 误写自变量 $x$、Eq. 42–43 负号约定未明示、Appendix C 误印 $\phi$、Appendix D 漏印 $dt$ 与误指 Eq. 16）。(4) **仅限连续各向同性高斯路径**——理论虽兼容任意条件路径，但推导与实验全部限定于欧氏空间 $\mathbb{R}^d$ 各向同性高斯条件路径，非各向同性高斯、一般核函数与离散/流形数据均留待未来验证。
 **相关工作定位**：在生成模型谱系中，本文位于连续归一化流（Chen et al., 2018; Grathwohl et al., 2018; Rozen et al., 2021; Ben-Hamu et al., 2022）与连续时间扩散/分数模型（Ho et al., 2020; Song et al., 2020b; 2021; Kingma et al., 2021）的交汇枢纽：一方面继承去噪分数匹配（Vincent, 2011）的条件无偏回归思想，彻底解决了前驱免模拟 CNF 方法的积分难算与梯度有偏难题；另一方面借确定性概率流 ODE 视角（Maoutsa et al., 2020a; Song et al., 2020b）将传统 VE/VP 扩散收编为特例，超越单参数扩散调度（IDDPM/VDM）迈向直接路径设计。同期工作 Rectified Flow（Liu et al., 2022）与 Stochastic Interpolants（Albergo & Vanden-Eijnden, 2022）从不同视角独立得出了高度相近的直线流/随机插值免模拟训练范式（例如 Rectified Flow 对应本文 OT 损失 Eq. 23 取 $\sigma_{\min} = 0$ 并辅以迭代重流直化），而 Action Matching（Neklyudov et al., 2023）聚焦梯度场情形；本文与上述同期工作共同奠定了现代流匹配与大尺度视觉/多模态生成（如后续 Stable Diffusion 3、Flux 等工业模型所采用的 Rectified Flow / Flow Matching 范式）的理论基石。
 **启发与延伸**：第一，**从条件 OT 走向近似全局 OT（Minibatch OT / ReFlow）**——既然本文已揭示逐样本独立采样 $(x_0, x_1)$ 导致条件直线交叉、边际流非最优，直接的延伸方向包括在小批量内先求耦合配对（如 OT-CFM / Minibatch OT）或对已训练流做迭代直化（Reflow），以进一步压低 1–4 步采样误差。第二，**超越各向同性高斯与欧氏空间**——按作者结论展望，可设计依赖数据局部结构的非各向同性高斯路径、一般非高斯核路径，以及将免模拟条件路径构造推广至黎曼流形（如蛋白质结构、分子几何）与离散序列空间（离散流匹配）。第三，**结合逆问题求解与高效条件引导**——FM-OT 向量场全域平滑无奇点、与速度直接线性关联的特性，使其天然适配无训练逆问题求解（如图像复原、超分、医学成像重建）、时间重参数化调度优化以及与分类器自由引导（CFG）结合的大规模文生图/视频生成。第四，**补齐系统工程实证**——在后续复现与应用中，系统消融 $\sigma_{\min}$ 取值（含 $\sigma_{\min} = 0$ 极限）、时间采样分布（如 logit-normal 替代均匀采样）、EMA 以及与现代高阶 ODE 采样器的端到端速度对比具有直接实践价值。
 **适合谁读**：适合具备概率论、多元微积分（散度与变量替换）、常微分方程基础及扩散模型/归一化流入门背景的研究生、算法工程师与生成式建模研究者阅读。建议目标如下：(1) **理论与方法研究者**：精读 Section 2–4 的三大定理与 Appendix A–D 的连续性方程、Hutchinson 迹估计及 Fokker-Planck 概率流等价证明，彻底打通扩散 SDE 与 CNF ODE 之间的数学桥梁；(2) **工程复现与大模型实践者**：重点研读 Eq. (22)–(23) 极简训练损失、Appendix E 的扩散基线对齐细节与 [Fig7 精读](#fig7) 的固定步长求解器对比，可直接将现有扩散 U-Net/DiT 代码库以极低改造成本迁移至 FM-OT 训练范式，但在复现高分辨率超分与 $\sigma_{\min}$ 设定时需自行补充消融验证。

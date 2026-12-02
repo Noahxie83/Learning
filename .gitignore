@@ -88,8 +88,13 @@ Thumbs.db
 # Empty nested upstream repo stays local
 /Paper/Generative-Models/Diffusion-and-Flow/Flow-Matching/flow_matching/
 
-# FLUX preprint (standard arXiv non-exclusive license) stays local
+# FLUX preprint and supplemental archives stay local
 /Paper/Generative-Models/Diffusion-and-Flow/PDFs/FLUX_2506.15742v2.pdf
+/Paper/Generative-Models/Diffusion-and-Flow/PDFs/SupportingInformation/
+
+# Syncthing local sync state
+/.stfolder/
+/.stignore
 
 # Local paper-37143-pdfs folder and nested git repo stay local
 /Paper/Generative-Models/Inverse-Problems/paper-37143-pdfs/

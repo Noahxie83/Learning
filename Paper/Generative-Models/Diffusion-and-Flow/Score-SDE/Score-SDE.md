@@ -25,7 +25,7 @@ tags:
 # First Time
 
 ## 1.Title & Authors
-论文原题为 *Score-Based Generative Modeling through Stochastic Differential Equations*，自然中译为《基于随机微分方程的分数生成建模》。题名直指研究对象（分数生成模型，score-based generative modeling）与核心数学工具（随机微分方程，stochastic differential equations，SDE），属于典型的<font color="#ff0000">统一方法论与连续时间框架建构类标题</font>。该标题聚焦于用连续时间扩散 SDE 统合离散多尺度加噪生成范式，并依托逆时间 SDE 推导新采样器、精确似然计算与可控逆问题求解；其适用边界集中在连续状态空间中的概率密度建模（文中以图像生成与图像逆问题为主体实证）。
+论文原题为 *Score-Based Generative Modeling through Stochastic Differential Equations*，自然中译为《基于随机微分方程的分数生成建模》。题名直指研究对象（分数生成模型，score-based generative modeling）与核心数学工具（随机微分方程，stochastic differential equations，SDE），用连续时间扩散 SDE 统合离散多尺度加噪生成范式，并依托逆时间 SDE 推导新采样器、精确似然计算与可控逆问题求解，面向连续状态空间中的概率密度建模（文中以图像生成与图像逆问题为主体实验）。
 原文署名顺序依次为：Yang Song\*（Stanford University）、Jascha Sohl-Dickstein（Google Brain）、Diederik P. Kingma（Google Brain）、Abhishek Kumar（Google Brain）、Stefano Ermon（Stanford University）、Ben Poole（Google Brain）。作者页脚注仅标注 Yang Song 的星号说明：`Work partially done during an internship at Google Brain`，未声明共同第一作者、等贡献或随机排序。结合论文参考文献与公开一手学术脉络，核心作者的相关代表工作直接构成本文的技术源头：Yang Song 与 Stefano Ermon 先后提出基于分数匹配与朗之万动力学的生成模型 NCSN/SMLD（NeurIPS 2019）、NCSNv2（NeurIPS 2020）、切片分数匹配 SSM（UAI 2019）及可逆网络 MintNet（NeurIPS 2019）；Jascha Sohl-Dickstein 是扩散概率模型（ICML 2015）与 RealNVP（2016）的奠基作者；Diederik P. Kingma 在变分推断、可逆流模型 Glow（NeurIPS 2018）及表示线性可识别性（Roeder et al., 2020）方面有直接关联工作；Abhishek Kumar 与 Ben Poole 参与了 Google Brain 侧的深度生成建模合作研究。这一作者阵容本身即对应“分数匹配（SMLD）与扩散概率模型（DDPM）两大流派合流”的学术背景。
 
 ## 2.Abstract
@@ -50,11 +50,11 @@ tags:
 ## 3.Conclusion
 原文 Section 6（`CONCLUSION`）为独立结论节，共分两段，分别承担“成果收束”与“诚实局限及未来方向”职责。
 第一段收束全文工作：作者总结所提出的基于 SDE 的分数生成建模框架带来了六项具体收益——深化对既有方法（SMLD 与 DDPM）的统一理解、催生新采样算法（reverse diffusion 与 PC 采样器）、实现精确似然计算、提供唯一可识别编码（uniquely identifiable encoding）、支持隐码操纵（latent code manipulation），以及为分数模型赋予新的条件生成与逆问题求解能力。对照摘要与正文核查可见，结论段相较摘要<font color="#ff0000">新增强调了两项正文能力</font>：“唯一可识别编码”与“隐码操纵”，这两项均在 Section 4.3 及 Appendix D.4–D.5 中提供了理论解释与实证检验（不同架构 Model A/B 在 CIFAR-10 上编码高度相关、CelebA-HQ 球面插值与温度缩放），并非无据扩增，但需注意“唯一可识别性”的严格成立依赖充分训练数据、模型容量与精确优化这一理想假设，实证仅在 CIFAR-10 的 16 张图像与两种深度的 NCSN++ 之间检验。
-第二段坦承两项核心局限并指明后续方向，证据归属清晰：
+第二段坦承两项核心局限并指明后续方向：
 - <font color="#ff0000">采样速度仍慢于 GAN</font>（作者承认并受正文 NFE 与步骤数证实）：尽管概率流 ODE 配合自适应黑盒求解器可将 NFE 降低 90% 以上，但在相同数据集上仍需数十至上千次神经网络前向评估，无法匹敌 GAN 的单步前向生成速度。作者由此提出未来方向：将分数模型的稳定训练与隐式模型（如 GAN）的快速采样相结合（这一判断后续直接催生了扩散蒸馏与一致性模型等方向）。
 - <font color="#ff0000">采样器超参数空间显著扩大</font>（作者承认并受 Appendix G 中网格搜索信噪比 $r$、时间截断 $\epsilon$、插值策略等实验证实）：获得分数函数后可选的预测器、校正器、离散步数 $N$、每步校正次数 $M$ 与信噪比 $r$ 众多，且不同 SDE（VE vs VP/sub-VP）在似然与 FID 上存在明显权衡。作者指出未来需要自动选择与调优采样超参数的方法，并对各类采样器的优劣边界做更系统研究。
-- <font color="#ff0000">原文未在结论中点明但需补充的边界</font>（讲解者分析）：结论未讨论高维连续状态空间之外（如离散文本或图结构）的 SDE 扩展难度，也未展开 Appendix H.3 中 $1024 \times 1024$ 生成仍存在面部对称性瑕疵以及 Appendix I.4 逆问题近似在强非线性或大噪声步下的误差界问题。
-【机制类比与边界】可将本文框架类比为“依据全域实时风场地图复原一幅被风暴吹散的沙画”：前向 SDE 是按固定物理规律吹起沙暴、把清晰图案均匀打散成无序沙云（先验噪声）；由于沙暴风向与扩散强度已知，只要训练神经网络绘出每个时刻空间各点的“沙粒密度梯度指向”（即分数场 $\nabla_{\mathbf{x}}\log p_t(\mathbf{x})$），便能沿逆时间 SDE 逆风把沙粒聚回原画；Predictor-Corrector 相当于每逆风迈出一步（预测器），就在当前时刻停下微调沙粒局部站位使其严丝合缝贴合该时刻应有的分布（校正器）；而概率流 ODE 则像是把带随机抖动的逆风路径平均成一张光滑无抖动的确定性流线网，既能快速滑行，又能通过测量流管伸缩精确算清出发与终点的概率体积变化（精确似然）。该类比的适用边界在于：真实像素空间维度高达 $d = 32 \times 32 \times 3$ 至 $1024 \times 1024 \times 3$，神经分数网络存在近似误差且高维分布集中在低维流形上，因此数值离散误差与终末去噪步骤（Tweedie 公式）对 FID 的敏感度远超三维物理沙粒直觉。
+- <font color="#ff0000">结论之外的关键局限</font>：结论未讨论高维连续状态空间之外（如离散文本或图结构）的 SDE 扩展难度，也未展开 Appendix H.3 中 $1024 \times 1024$ 生成仍存在面部对称性瑕疵以及 Appendix I.4 逆问题近似在强非线性或大噪声步下的误差界问题。
+【机制类比】可将本文框架类比为“依据全域实时风场地图复原一幅被风暴吹散的沙画”：前向 SDE 是按固定物理规律吹起沙暴、把清晰图案均匀打散成无序沙云（先验噪声）；由于沙暴风向与扩散强度已知，只要训练神经网络绘出每个时刻空间各点的“沙粒密度梯度指向”（即分数场 $\nabla_{\mathbf{x}}\log p_t(\mathbf{x})$），便能沿逆时间 SDE 逆风把沙粒聚回原画；Predictor-Corrector 相当于每逆风迈出一步（预测器），就在当前时刻停下微调沙粒局部站位使其严丝合缝贴合该时刻应有的分布（校正器）；而概率流 ODE 则像是把带随机抖动的逆风路径平均成一张光滑无抖动的确定性流线网，既能快速滑行，又能通过测量流管伸缩精确算清出发与终点的概率体积变化（精确似然）。在高维图像像素空间中，分数网络存在估计误差且数据集中在低维流形上，因此数值离散误差与终末去噪步骤（Tweedie 公式）对 FID 尤为关键。
 
 # Second Time
 
@@ -80,9 +80,9 @@ $$
 $$
 \nabla_{\tilde{\mathbf{x}}}\log p_\sigma(\tilde{\mathbf{x}} \mid \mathbf{x}) = \nabla_{\tilde{\mathbf{x}}}\left(-\frac{d}{2}\log(2\pi\sigma^2) - \frac{\|\tilde{\mathbf{x}} - \mathbf{x}\|_2^2}{2\sigma^2}\right) = -\frac{\tilde{\mathbf{x}} - \mathbf{x}}{\sigma^2}
 $$
-4. 边界与隐含条件：要求 $\sigma > 0$ 保证高斯核非退化与可微性；“$p_{\sigma_{\max}} \approx \mathcal{N}(\mathbf{0}, \sigma_{\max}^2\mathbf{I})$”隐含 $\sigma_{\max}$ 远大于数据分布的特征直径。
+4. 隐含条件：要求 $\sigma > 0$ 保证高斯核非退化与可微性；“$p_{\sigma_{\max}} \approx \mathcal{N}(\mathbf{0}, \sigma_{\max}^2\mathbf{I})$”隐含 $\sigma_{\max}$ 远大于数据分布的特征直径。
 5. 训练与推理用途：训练时提供可解析计算的目标分数 $-\frac{\tilde{\mathbf{x}} - \mathbf{x}}{\sigma_i^2}$；推理时通过退火序列把容易采样的 $p_{\sigma_{\max}}$ 过渡至近似真实的 $p_{\sigma_{\min}}$。
-6. 证据边界：两端的近似相等为工程设计假设，若 $\sigma_{\max}$ 过小则先验失配，若 $\sigma_{\min}$ 过大则终末样本保留可见残余噪声（后文 Appendix G 借 Tweedie 去噪缓解）。
+6. 设计要点：若 $\sigma_{\max}$ 过小会导致先验失配，若 $\sigma_{\min}$ 过大则会使终末样本保留可见残余噪声（后文 Appendix G 借 Tweedie 去噪缓解）。
 接着引入噪声条件分数网络（NCSN）$\mathbf{s}_{\boldsymbol{\theta}}(\mathbf{x}, \sigma)$ 的训练目标 Eq. (1)：
 $$
 \boldsymbol{\theta}^* = \arg\min_{\boldsymbol{\theta}} \sum_{i=1}^N \sigma_i^2 \mathbb{E}_{p_{\mathrm{data}}(\mathbf{x})} \mathbb{E}_{p_{\sigma_i}(\tilde{\mathbf{x}} \mid \mathbf{x})} \left[ \left\| \mathbf{s}_{\boldsymbol{\theta}}(\tilde{\mathbf{x}}, \sigma_i) - \nabla_{\tilde{\mathbf{x}}}\log p_{\sigma_i}(\tilde{\mathbf{x}} \mid \mathbf{x}) \right\|_2^2 \right]
@@ -100,7 +100,7 @@ $$
 其中第二行利用了 $\nabla_{\tilde{\mathbf{x}}}\log p_{\sigma_i}(\tilde{\mathbf{x}} \mid \mathbf{x}) p_{\sigma_i}(\tilde{\mathbf{x}} \mid \mathbf{x}) = \nabla_{\tilde{\mathbf{x}}} p_{\sigma_i}(\tilde{\mathbf{x}} \mid \mathbf{x})$ 以及边缘定义 $\int p_{\mathrm{data}}(\mathbf{x})\nabla_{\tilde{\mathbf{x}}} p_{\sigma_i}(\tilde{\mathbf{x}} \mid \mathbf{x})\mathrm{d}\mathbf{x} = \nabla_{\tilde{\mathbf{x}}} p_{\sigma_i}(\tilde{\mathbf{x}}) = p_{\sigma_i}(\tilde{\mathbf{x}})\nabla_{\tilde{\mathbf{x}}}\log p_{\sigma_i}(\tilde{\mathbf{x}})$。最后两项均与 $\boldsymbol{\theta}$ 无关，且 $\sigma_i^2 > 0$，故总体最小化等价于令 $\mathbf{s}_{\boldsymbol{\theta}^*}(\mathbf{x}, \sigma_i) = \nabla_{\mathbf{x}}\log p_{\sigma_i}(\mathbf{x})$ 几乎处处成立。
 4. 维度与正则条件：内积与 $L_2$ 范数均为 $\mathbb{R}^d$ 向量运算；需假定边缘密度处处正且可微、二阶矩有限，并具有充分数据与无限模型容量。
 5. 用途与行为控制：仅用于训练阶段；乘权 $\sigma_i^2$ 使不同尺度的损失量级均衡（因条件分数范数平方尺度为 $O(1/\sigma_i^2)$），防止极小噪声尺度梯度主导优化。
-6. 证据边界：有限样本与有限参数容量下无法保证精确恢复真实分数，尤其在低密度区域分数估计误差会在采样阶段被放大。
+6. 误差特性：有限样本与有限参数容量下难以精确恢复真实分数，尤其在低密度区域分数估计误差会在采样阶段被放大。
 训练完毕后，SMLD 采用退火朗之万动力学 Eq. (2) 顺序采样：
 $$
 \mathbf{x}_i^m = \mathbf{x}_i^{m-1} + \epsilon_i \mathbf{s}_{\boldsymbol{\theta}^*}(\mathbf{x}_i^{m-1}, \sigma_i) + \sqrt{2\epsilon_i}\mathbf{z}_i^m, \qquad m = 1, 2, \dots, M
@@ -108,9 +108,9 @@ $$
 1. 定位与目的：Section 2.1 Eq. (2)，利用最优分数网络在固定噪声尺度 $\sigma_i$ 下执行 $M$ 步朗之万 MCMC，再逐级从 $i = N$ 退火到 $i = 1$ 生成样本。
 2. 直觉与变量性质：$\mathbf{x}_i^m \in \mathbb{R}^d$ 为第 $i$ 噪声尺度第 $m$ 步状态；$\epsilon_i > 0$ 为步长超参数；$\mathbf{z}_i^m \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$ 为独立标准高斯噪声。初始化 $\mathbf{x}_N^0 \sim \mathcal{N}(\mathbf{x} \mid \mathbf{0}, \sigma_{\max}^2\mathbf{I})$，尺度衔接条件为 $\mathbf{x}_i^0 = \mathbf{x}_{i+1}^M$（$i < N$）。直觉上沿分数方向爬向高概率密度区域，同时注入 $\sqrt{2\epsilon_i}\mathbf{z}_i^m$ 保持平稳分布的熵与探索性。
 3. 性质与依据：此式为过阻尼朗之万扩散方程 $\mathrm{d}\mathbf{x} = \nabla_{\mathbf{x}}\log p_{\sigma_i}(\mathbf{x})\mathrm{d}t + \sqrt{2}\mathrm{d}\mathbf{w}$ 的 Euler-Maruyama 离散化（无 Metropolis-Hastings 接受拒绝步，即 ULA）。该连续朗之万 SDE 的 Fokker-Planck 稳态解满足 $-\nabla\cdot(p_{\sigma_i}\nabla\log p_{\sigma_i}) + \Delta p_{\sigma_i} = -\Delta p_{\sigma_i} + \Delta p_{\sigma_i} = 0$，故平稳分布正是 $p_{\sigma_i}(\mathbf{x})$。
-4. 收敛条件与边界：仅在 $M \to \infty$、$\epsilon_i \to 0$ 且满足正则条件及分数估计无误差时，$\mathbf{x}_1^M$ 才是 $p_{\sigma_{\min}} \approx p_{\mathrm{data}}$ 的精确样本。
+4. 收敛条件：仅在 $M \to \infty$、$\epsilon_i \to 0$ 且满足正则条件及分数估计无误差时，$\mathbf{x}_1^M$ 才是 $p_{\sigma_{\min}} \approx p_{\mathrm{data}}$ 的精确样本。
 5. 推理用途与后续关联：纯粹属于推理采样器；在 Section 4.2 的 PC 统一视角下，Eq. (2) 将被重新识别为“恒等预测器 + 退火朗之万校正器”的特殊情形。
-6. 证据边界：有限步长与有限步数 $M$ 带来不可忽视的离散偏差，这正是后文 Table 1 中纯校正器（C2000）FID 显著劣于 PC1000 的实证根源。
+6. 离散误差：有限步长与有限步数 $M$ 会引入离散偏差，这是后文 Table 1 中纯校正器（C2000）FID 显著劣于 PC1000 的原因。
 Section 2.2 转向 DDPM（Sohl-Dickstein et al., 2015; Ho et al., 2020），先给出离散前向链、闭式扰动核与变分逆向核（无编号公式第 1 项，`Eq2.2_unnum1`）：
 $$
 p(\mathbf{x}_i \mid \mathbf{x}_{i-1}) = \mathcal{N}(\mathbf{x}_i; \sqrt{1-\beta_i}\mathbf{x}_{i-1}, \beta_i\mathbf{I}), \qquad p_{\alpha_i}(\mathbf{x}_i \mid \mathbf{x}_0) = \mathcal{N}(\mathbf{x}_i; \sqrt{\alpha_i}\mathbf{x}_0, (1-\alpha_i)\mathbf{I}), \qquad \alpha_i := \prod_{j=1}^i(1-\beta_j)
@@ -123,7 +123,7 @@ $$
 3. 闭式核推导：从前向递推 $\mathbf{x}_i = \sqrt{1-\beta_i}\mathbf{x}_{i-1} + \sqrt{\beta_i}\mathbf{z}_{i-1}$（独立 $\mathbf{z}_{j-1} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$）对 $i$ 归纳：当 $i=1$ 时 $\alpha_1 = 1-\beta_1$，显然 $\mathbf{x}_1 \mid \mathbf{x}_0 \sim \mathcal{N}(\sqrt{\alpha_1}\mathbf{x}_0, (1-\alpha_1)\mathbf{I})$；若 $i-1$ 成立，则 $\mathbf{x}_i$ 为两个独立高斯之和，均值为 $\sqrt{1-\beta_i}\sqrt{\alpha_{i-1}}\mathbf{x}_0 = \sqrt{\alpha_i}\mathbf{x}_0$，方差为 $[(1-\beta_i)(1-\alpha_{i-1}) + \beta_i]\mathbf{I} = (1 - \alpha_{i-1} + \beta_i\alpha_{i-1})\mathbf{I} = (1 - (1-\beta_i)\alpha_{i-1})\mathbf{I} = (1-\alpha_i)\mathbf{I}$（精确等式）。
 4. 边界条件：要求 $0 < \beta_i < 1$ 以确保 $\sqrt{1-\beta_i}$ 与 $\sqrt{\beta_i}$ 为实数正值；末端近似 $\mathbf{x}_N \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$ 要求 $\alpha_N \approx 0$。
 5. 用途：闭式 $p_{\alpha_i}(\mathbf{x}_i \mid \mathbf{x}_0)$ 使训练可直接一步采样任意时刻 $\mathbf{x}_i$ 而不必串行模拟马尔可夫链；逆向核 $p_{\boldsymbol{\theta}}(\mathbf{x}_{i-1} \mid \mathbf{x}_i)$ 则定义离散生成图形模型 $\prod_{i=1}^N p_{\boldsymbol{\theta}}(\mathbf{x}_{i-1} \mid \mathbf{x}_i)$。
-6. 证据边界：逆向核方差固定为 $\beta_i\mathbf{I}$ 是 Ho et al. (2020) 的特定选择之一，仅当步长足够小（$\beta_i \ll 1$）时才与精确逆向条件高斯方差吻合。
+6. 适用条件：逆向核方差固定为 $\beta_i\mathbf{I}$ 是 Ho et al. (2020) 的常用选择，在步长足够小（$\beta_i \ll 1$）时与精确逆向条件高斯方差吻合。
 在此基础上，作者将 Ho et al. (2020) 的重加权 ELBO 目标 $L_{\mathrm{simple}}$ 改写为分数匹配形式 Eq. (3)：
 $$
 \boldsymbol{\theta}^* = \arg\min_{\boldsymbol{\theta}} \sum_{i=1}^N (1-\alpha_i)\mathbb{E}_{p_{\mathrm{data}}(\mathbf{x})}\mathbb{E}_{p_{\alpha_i}(\tilde{\mathbf{x}} \mid \mathbf{x})}\left[\left\|\mathbf{s}_{\boldsymbol{\theta}}(\tilde{\mathbf{x}}, i) - \nabla_{\tilde{\mathbf{x}}}\log p_{\alpha_i}(\tilde{\mathbf{x}} \mid \mathbf{x})\right\|_2^2\right]
@@ -137,7 +137,7 @@ $$
 将其代入 Eq. (3) 得 $(1-\alpha_i)\|\mathbf{s}_{\boldsymbol{\theta}}(\tilde{\mathbf{x}}, i) + \mathbf{z}/\sqrt{1-\alpha_i}\|_2^2 = \|-\sqrt{1-\alpha_i}\mathbf{s}_{\boldsymbol{\theta}}(\tilde{\mathbf{x}}, i) - \mathbf{z}\|_2^2$，这正是 Ho et al. (2020) 中预测标准高斯噪声向量 $\mathbf{z}$ 的无权均方误差损失 $L_{\mathrm{simple}}$。再按与 Eq. (1) 相同的 Vincent (2011) 展开，可知在充分数据与容量下最优解 $\mathbf{s}_{\boldsymbol{\theta}^*}(\tilde{\mathbf{x}}, i) = \nabla_{\tilde{\mathbf{x}}}\log p_{\alpha_i}(\tilde{\mathbf{x}})$ 几乎处处成立。
 4. 边界条件：需要 $1-\alpha_i > 0$（即 $i \ge 1$ 且 $\beta_1 > 0$）以避免除以零。
 5. 训练用途：作为 DDPM 离散基线（Table 1、Table 2、Table 3 中无 `cont.` 后缀模型）的训练目标，也是 Section 3.3 连续目标 Eq. (7) 的离散原型之一。
-6. 证据边界：重加权 ELBO 放弃了严格变分下界的理论权重，因此虽提升采样质量（FID 3.17 优于严格 ELBO 的 13.51），但并非直接优化负对数似然。
+6. 目标权衡：重加权 ELBO 放弃了严格变分下界的理论权重，因此虽提升采样质量（FID 3.17 优于严格 ELBO 的 13.51），但并不直接优化负对数似然。
 对应 Eq. (3) 的采样规则为祖先采样（ancestral sampling）Eq. (4)：
 $$
 \mathbf{x}_{i-1} = \frac{1}{\sqrt{1-\beta_i}}\left(\mathbf{x}_i + \beta_i \mathbf{s}_{\boldsymbol{\theta}^*}(\mathbf{x}_i, i)\right) + \sqrt{\beta_i}\mathbf{z}_i, \qquad i = N, N-1, \dots, 1
@@ -145,23 +145,23 @@ $$
 1. 定位与目的：Section 2.2 Eq. (4)，从先验 $\mathbf{x}_N \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$ 出发沿变分逆向图模型 $\prod_{i=1}^N p_{\boldsymbol{\theta}^*}(\mathbf{x}_{i-1} \mid \mathbf{x}_i)$ 逐步采样回数据空间。
 2. 直觉与变量性质：$\mathbf{z}_i \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$ 独立同分布；每步先沿最优分数修正当前状态并按 $1/\sqrt{1-\beta_i}$ 放大（抵消前向收缩），再注入标准差 $\sqrt{\beta_i}$ 的高斯噪声。
 3. 推导来源：直接将 $p_{\boldsymbol{\theta}^*}(\mathbf{x}_{i-1} \mid \mathbf{x}_i) = \mathcal{N}(\mathbf{x}_{i-1}; \frac{1}{\sqrt{1-\beta_i}}(\mathbf{x}_i + \beta_i \mathbf{s}_{\boldsymbol{\theta}^*}(\mathbf{x}_i, i)), \beta_i\mathbf{I})$ 做高斯重参数化即得 Eq. (4)（精确等式）。
-4. 边界与索引核对：逆向索引从 $i = N$ 递减至 $i = 1$；实际在 $i=1$ 步时是否加噪声涉及终末去噪（Appendix G 指出 DDPM 在最后一步不加噪声即隐含去噪，而本文所有实验统一在采样末端执行一次基于 Tweedie 公式的去噪）。
+4. 索引与条件：逆向索引从 $i = N$ 递减至 $i = 1$；实际在 $i=1$ 步时是否加噪声涉及终末去噪（Appendix G 指出 DDPM 在最后一步不加噪声即隐含去噪，而本文所有实验统一在采样末端执行一次基于 Tweedie 公式的去噪）。
 5. 推理用途与后续关联：在 Appendix E 中作者将借 $\beta_i \to 0$ 的泰勒展开证明 Eq. (4) 与逆向扩散离散化 Eq. (46) 在一阶近似下等价，从而将其纳入逆时间 VP SDE 的数值求解器家族。
-6. 证据边界：直接由离散变分推导而来，难以轻易迁移到任意新型连续 SDE（这是 Section 4.1 提出通用 reverse diffusion 采样器的动机）。
+6. 扩展局限：该形式由离散变分推导而来，难以直接推广到任意新型连续 SDE（这也是 Section 4.1 提出通用 reverse diffusion 采样器的动机）。
 最后，Section 2.2 末句给出联系 SMLD 与 DDPM 损失权重的统一比例关系（无编号公式第 2 项，`Eq2.2_unnum2`）：
 $$
 \sigma_i^2 \propto 1 / \mathbb{E}\left[\|\nabla_{\mathbf{x}}\log p_{\sigma_i}(\tilde{\mathbf{x}} \mid \mathbf{x})\|_2^2\right], \qquad (1-\alpha_i) \propto 1 / \mathbb{E}\left[\|\nabla_{\mathbf{x}}\log p_{\alpha_i}(\tilde{\mathbf{x}} \mid \mathbf{x})\|_2^2\right]
 $$
 1. 定位与目的：Section 2.2 末句，揭示 Eq. (1) 的权重 $\sigma_i^2$ 与 Eq. (3) 的权重 $(1-\alpha_i)$ 遵循同一函数律，为 Section 3.3 连续权重 $\lambda(t)$ 的选择提供直接依据。
 2. 直觉与变量性质：噪声越小，条件分数幅值越大，取其期望平方范数的倒数作为权重可将不同尺度下的单步损失归一化到相同量级 $d$。
-3. 精确验证与原文记号核对：对高斯扰动核的扰动变量 $\tilde{\mathbf{x}}$ 求梯度有 $\nabla_{\tilde{\mathbf{x}}}\log p_{\sigma_i}(\tilde{\mathbf{x}} \mid \mathbf{x}) = -\mathbf{z}/\sigma_i$ 与 $\nabla_{\tilde{\mathbf{x}}}\log p_{\alpha_i}(\tilde{\mathbf{x}} \mid \mathbf{x}) = -\mathbf{z}/\sqrt{1-\alpha_i}$，因 $\mathbb{E}[\|\mathbf{z}\|_2^2] = d$，立得精确等式：
+3. 验证与记号说明：对高斯扰动核的扰动变量 $\tilde{\mathbf{x}}$ 求梯度有 $\nabla_{\tilde{\mathbf{x}}}\log p_{\sigma_i}(\tilde{\mathbf{x}} \mid \mathbf{x}) = -\mathbf{z}/\sigma_i$ 与 $\nabla_{\tilde{\mathbf{x}}}\log p_{\alpha_i}(\tilde{\mathbf{x}} \mid \mathbf{x}) = -\mathbf{z}/\sqrt{1-\alpha_i}$，因 $\mathbb{E}[\|\mathbf{z}\|_2^2] = d$，立得精确等式：
 $$
 \frac{1}{\mathbb{E}\left[\|\nabla_{\tilde{\mathbf{x}}}\log p_{\sigma_i}(\tilde{\mathbf{x}} \mid \mathbf{x})\|_2^2\right]} = \frac{\sigma_i^2}{d} \propto \sigma_i^2, \qquad \frac{1}{\mathbb{E}\left[\|\nabla_{\tilde{\mathbf{x}}}\log p_{\alpha_i}(\tilde{\mathbf{x}} \mid \mathbf{x})\|_2^2\right]} = \frac{1-\alpha_i}{d} \propto 1-\alpha_i
 $$
-需严格核对原文排版细节：Section 2.2 末句把梯度下标印作 $\nabla_{\mathbf{x}}$ 而非 $\nabla_{\tilde{\mathbf{x}}}$；对 SMLD 核因 $\tilde{\mathbf{x}}-\mathbf{x}$ 反对称故二者范数相等，但对 DDPM 核 $\nabla_{\mathbf{x}}\log p_{\alpha_i}(\tilde{\mathbf{x}} \mid \mathbf{x}) = \sqrt{\alpha_i}(\tilde{\mathbf{x}}-\sqrt{\alpha_i}\mathbf{x})/(1-\alpha_i)$ 会多出因子 $\alpha_i$，而 Section 3.3 中对应的连续版已准确写为 $\nabla_{\mathbf{x}(t)}\log p_{0t}(\mathbf{x}(t) \mid \mathbf{x}(0))$，说明 Section 2.2 末句的 $\nabla_{\mathbf{x}}$ 属于轻微下标笔误，真实含义应为对扰动变量的分数。
+需留意原文排版细节：Section 2.2 末句把梯度下标印作 $\nabla_{\mathbf{x}}$ 而非 $\nabla_{\tilde{\mathbf{x}}}$；对 SMLD 核因 $\tilde{\mathbf{x}}-\mathbf{x}$ 反对称故二者范数相等，但对 DDPM 核 $\nabla_{\mathbf{x}}\log p_{\alpha_i}(\tilde{\mathbf{x}} \mid \mathbf{x}) = \sqrt{\alpha_i}(\tilde{\mathbf{x}}-\sqrt{\alpha_i}\mathbf{x})/(1-\alpha_i)$ 会多出因子 $\alpha_i$，而 Section 3.3 中对应的连续版已准确写为 $\nabla_{\mathbf{x}(t)}\log p_{0t}(\mathbf{x}(t) \mid \mathbf{x}(0))$，说明 Section 2.2 末句的 $\nabla_{\mathbf{x}}$ 属于轻微下标笔误，真实含义应为对扰动变量的分数。
 4. 边界条件：仅适用于高斯或期望平方分数范数有限且非零的扰动核。
 5. 用途：直接指导连续时间目标 Eq. (7) 的默认权重设定 $\lambda(t)$。
-6. 证据边界：该权重属于经验上提升样本质量的有效启发式（对应 DDPM 的 $L_{\mathrm{simple}}$），并不等价于最大似然训练权重（如后文 Table 2 注释，本文即便不采用最大似然权重仍取得了 2.99 bits/dim，但不同权重在似然与 FID 间可能存在权衡）。
+6. 权重权衡：该权重属于经验上提升样本质量的有效设计（对应 DDPM 的 $L_{\mathrm{simple}}$），不同于最大似然训练权重（如后文 Table 2 注释，本文在该权重下仍取得了 2.99 bits/dim，不同权重在似然与 FID 间存在权衡）。
 至此，SMLD 与 DDPM 在扰动核、训练目标、权重选择与采样形态上的数学共性已全部明晰，顺理成章进入 Section 3 的连续时间 SDE 统一框架。
 
 ## <font color="#ff0000">3.Score-Based Generative Modeling with SDEs</font>
@@ -173,9 +173,9 @@ $$
 1. 定位与目的：Section 3.1 Eq. (5)，建立无数据依赖、无任何可训练参数的连续加噪动力学，用以在 $t \in [0, T]$ 上把复杂数据分布 $p_0$ 平滑推向先验 $p_T$。
 2. 直觉与变量性质：$\mathbf{x} = \mathbf{x}(t) \in \mathbb{R}^d$ 为状态向量；$\mathbf{f}(\cdot, t) : \mathbb{R}^d \to \mathbb{R}^d$ 为确定性漂移系数（控制轨迹的宏观拉动或收缩趋势）；$g(\cdot) : \mathbb{R} \to \mathbb{R}$ 为标量扩散系数（控制各向同性高斯噪声注入速率）；$\mathbf{w}$ 为 $d$ 维标准维纳过程（布朗运动），增量 $\mathrm{d}\mathbf{w} \sim \mathcal{N}(\mathbf{0}, \mathrm{d}t\mathbf{I})$。正文为清晰起见令扩散系数为与 $\mathbf{x}$ 无关的标量 $g(t)$，Appendix A Eq. (15) 则推广至矩阵值状态相关 $\mathbf{G}(\mathbf{x}, t) \in \mathbb{R}^{d \times d}$。
 3. 性质与唯一性依据：Eq. (5) 为前向模型定义式。依据 Øksendal (2003)，只要系数 $\mathbf{f}(\mathbf{x}, t)$ 与 $g(t)$ 在状态 $\mathbf{x}$ 与时间 $t$ 上满足全局 Lipschitz 条件（及线性增长条件），该 Itô SDE 即存在唯一强解，并唯一诱导出边缘密度 $p_t(\mathbf{x})$ 及转移核 $p_{st}(\mathbf{x}(t) \mid \mathbf{x}(s))$（$0 \le s < t \le T$）。
-4. 维度与边界核对：$\mathbf{f}(\mathbf{x}, t)\mathrm{d}t \in \mathbb{R}^d$，$g(t)\mathrm{d}\mathbf{w} \in \mathbb{R}^d$；要求严格遵循 Itô 积分解释（而非 Stratonovich 解释），对于与 $\mathbf{x}$ 无关的 $g(t)$ 两者一致，但推广至 Appendix A 状态相关 $\mathbf{G}(\mathbf{x}, t)$ 时 Itô 解释会决定逆向漂移中出现散度修正项。
+4. 维度与积分约定：$\mathbf{f}(\mathbf{x}, t)\mathrm{d}t \in \mathbb{R}^d$，$g(t)\mathrm{d}\mathbf{w} \in \mathbb{R}^d$；严格遵循 Itô 积分解释（而非 Stratonovich 解释），对于与 $\mathbf{x}$ 无关的 $g(t)$ 两者一致，推广至 Appendix A 状态相关 $\mathbf{G}(\mathbf{x}, t)$ 时 Itô 解释决定了逆向漂移中的散度修正项。
 5. 用途：作为整个生成框架的固定“数据破坏器”，定义所有中间时刻的扰动核 $p_{0t}(\mathbf{x}(t) \mid \mathbf{x}(0))$，本身无需任何优化，从而天然保证后续概率流编码的唯一可识别性。
-6. 证据边界：能否在有限终点 $T$ 令 $p_T$ 足够接近简单先验，取决于 $\mathbf{f}$ 与 $g$ 的具体设计（如 Section 3.4 的 VE、VP、sub-VP）。
+6. 终点收敛：能否在有限终点 $T$ 令 $p_T$ 足够接近简单先验，取决于 $\mathbf{f}$ 与 $g$ 的具体设计（如 Section 3.4 的 VE、VP、sub-VP）。
 Section 3.2（`GENERATING SAMPLES BY REVERSING THE SDE`）给出反向生成的理论核心——引用 Anderson (1982) 提出的逆时间 SDE Eq. (6)：
 $$
 \mathrm{d}\mathbf{x} = \left[\mathbf{f}(\mathbf{x}, t) - g(t)^2\nabla_{\mathbf{x}}\log p_t(\mathbf{x})\right]\mathrm{d}t + g(t)\mathrm{d}\bar{\mathbf{w}}
@@ -191,9 +191,9 @@ $$
 \frac{\partial p_t(\mathbf{x})}{\partial t} = -\nabla_{\mathbf{x}}\cdot\left\{\left[\mathbf{f}(\mathbf{x}, t) - g(t)^2\nabla_{\mathbf{x}}\log p_t(\mathbf{x})\right]p_t(\mathbf{x})\right\} - \frac{1}{2}g(t)^2\Delta_{\mathbf{x}}p_t(\mathbf{x})
 $$
 由于时间反向流逝（令时间反向推进量对应 $-\mathrm{d}t > 0$），将上式两端乘以 $-1$，可见扩散项系数重新变为正值 $+\frac{1}{2}g(t)^2\Delta_{\mathbf{x}}p_t(\mathbf{x})$，而反向推进的漂移变为 $-\left[\mathbf{f}(\mathbf{x}, t) - g(t)^2\nabla_{\mathbf{x}}\log p_t(\mathbf{x})\right]$，与 Eq. (6) 在负步长 $\mathrm{d}t$ 下的正向时间演化完全吻合（完整路径测度反演证明见 Anderson, 1982）。
-4. 正则条件与边界：需满足 Anderson (1982) 所要求的光滑性、密度正性及分数场局部有界性；特别地在 $t \to 0$ 时若 $p_0$ 支集在低维流形上，分数范数可能发散，这正是 Appendix C 引入截断下界 $\epsilon > 0$ 的数学根源。
+4. 正则条件：需满足 Anderson (1982) 所要求的光滑性、密度正性及分数场局部有界性；特别地在 $t \to 0$ 时若 $p_0$ 支集在低维流形上，分数范数可能发散，这正是 Appendix C 引入截断下界 $\epsilon > 0$ 的数学根源。
 5. 用途：作为全部随机采样器（通用数值 SDE 求解器、reverse diffusion 采样器与 PC 采样器）的直接积分对象；推理时将未知真实分数 $\nabla_{\mathbf{x}}\log p_t(\mathbf{x})$ 替换为训练好的 $\mathbf{s}_{\boldsymbol{\theta}^*}(\mathbf{x}, t)$。
-6. 证据边界：若初始先验 $p_T$ 与前向真实末端分布存在偏差，或 $\mathbf{s}_{\boldsymbol{\theta}^*}$ 存在估计误差，或数值离散步长过大，则逆向采样分布会偏离 $p_0$；但该式在精确分数与精确初值条件下是严格无近似的理论恒等式。
+6. 误差来源：该式在精确分数与精确初值条件下是严格理论恒等式；实际采样中，先验 $p_T$ 失配、$\mathbf{s}_{\boldsymbol{\theta}^*}$ 估计误差或数值步长过大都会导致采样分布偏离 $p_0$。
 Section 3.3（`ESTIMATING SCORES FOR THE SDE`）将离散去噪分数匹配 Eqs. (1)、(3) 推广到连续时间区间 $[0, T]$，给出核心训练目标 Eq. (7)：
 $$
 \boldsymbol{\theta}^* = \arg\min_{\boldsymbol{\theta}} \mathbb{E}_t\left\{\lambda(t)\mathbb{E}_{\mathbf{x}(0)}\mathbb{E}_{\mathbf{x}(t) \mid \mathbf{x}(0)}\left[\left\|\mathbf{s}_{\boldsymbol{\theta}}(\mathbf{x}(t), t) - \nabla_{\mathbf{x}(t)}\log p_{0t}(\mathbf{x}(t) \mid \mathbf{x}(0))\right\|_2^2\right]\right\}
@@ -206,7 +206,7 @@ $$
 3. 推导依据：固定任意时刻 $t \in (0, T]$，对内层双重期望 $\mathbb{E}_{\mathbf{x}(0)}\mathbb{E}_{\mathbf{x}(t) \mid \mathbf{x}(0)}[\|\mathbf{s}_{\boldsymbol{\theta}}(\mathbf{x}(t), t) - \nabla_{\mathbf{x}(t)}\log p_{0t}(\mathbf{x}(t) \mid \mathbf{x}(0))\|_2^2]$ 应用与 Eq. (1) 相同的 Vincent (2011) 恒等变换：因 $p_t(\mathbf{x}(t)) = \int p_0(\mathbf{x}(0))p_{0t}(\mathbf{x}(t) \mid \mathbf{x}(0))\mathrm{d}\mathbf{x}(0)$，交叉项中对 $\mathbf{x}(0)$ 的条件期望精确等于 $\nabla_{\mathbf{x}(t)}\log p_t(\mathbf{x}(t))$，从而内层期望与显式分数匹配损失 $\mathbb{E}_{p_t(\mathbf{x}(t))}[\|\mathbf{s}_{\boldsymbol{\theta}}(\mathbf{x}(t), t) - \nabla_{\mathbf{x}(t)}\log p_t(\mathbf{x}(t))\|_2^2]$ 仅差一个与 $\boldsymbol{\theta}$ 无关的常数。再因 $\lambda(t) > 0$ 且外层在 $[0, T]$ 上取均匀期望，整体最优解 $\mathbf{s}_{\boldsymbol{\theta}^*}(\mathbf{x}, t)$ 对几乎所有 $(\mathbf{x}, t)$ 精确等于 $\nabla_{\mathbf{x}}\log p_t(\mathbf{x})$。
 4. 可行性条件与非仿射扩展：直接高效计算 Eq. (7) 要求已知扰动核 $p_{0t}(\mathbf{x}(t) \mid \mathbf{x}(0))$ 的解析形式。当 $\mathbf{f}(\cdot, t)$ 关于 $\mathbf{x}$ 为仿射函数（且扩散系数与 $\mathbf{x}$ 无关）时，$p_{0t}$ 恒为高斯分布，其均值与方差可用 Särkkä & Solin (2019) 第 5.5 节的线性 SDE 矩微分方程闭式求得（详见 Appendix B Eq. (29)）。对于更一般的非线性 SDE，可求解 Kolmogorov 前向方程，或直接模拟前向 SDE 采样 $\mathbf{x}(t)$ 并改用切片分数匹配（Song et al., 2019a，见 Appendix A Eq. (19)）或有限差分分数匹配（Pang et al., 2020），以绕过 $\nabla_{\mathbf{x}(t)}\log p_{0t}(\mathbf{x}(t) \mid \mathbf{x}(0))$ 的解析计算。
 5. 训练用途与实证作用：相比离散目标 Eqs. (1)、(3)，使用 Eq. (7) 连续训练对应 Table 2 与 Table 3 中全部带 `cont.` 标记的模型，配合随机傅里叶特征时间编码（Appendix H.2），在所有 VE、VP、sub-VP 设置下均进一步改善了 FID 与测试 NLL。
-6. 证据边界：文中采用的 $\lambda(t) \propto 1/\mathbb{E}[\|\nabla_{\mathbf{x}(t)}\log p_{0t}\|_2^2]$ 并非严格最大似然加权（后者需取 $\lambda(t) = g(t)^2$ 对应后续研究中的似然加权），但即便如此 sub-VP 连续模型已在 Table 2 刷新均匀去量化 CIFAR-10 似然。
+6. 权重说明：文中采用的 $\lambda(t) \propto 1/\mathbb{E}[\|\nabla_{\mathbf{x}(t)}\log p_{0t}\|_2^2]$ 并非严格最大似然加权（后者取 $\lambda(t) = g(t)^2$），但 sub-VP 连续模型在该权重下已在 Table 2 刷新均匀去量化 CIFAR-10 似然。
 Section 3.4（`EXAMPLES: VE, VP SDES AND BEYOND`）具体展示如何把 SMLD 与 DDPM 还原为两类经典 SDE，并在此启发下构造出新成员 sub-VP SDE（完整证明详见 Appendix B）。
 首先考察 SMLD 的离散马尔可夫链 Eq. (8)：
 $$
@@ -217,7 +217,7 @@ $$
 3. 边缘一致性推导：从 $\mathbf{x}_0$ 出发累加 Eq. (8) 至第 $i$ 步，得精确展开 $\mathbf{x}_i = \mathbf{x}_0 + \sum_{j=1}^i \sqrt{\sigma_j^2 - \sigma_{j-1}^2}\mathbf{z}_{j-1}$。由于各 $\mathbf{z}_{j-1}$ 相互独立且服从 $\mathcal{N}(\mathbf{0}, \mathbf{I})$，条件均值 $\mathbb{E}[\mathbf{x}_i \mid \mathbf{x}_0] = \mathbf{x}_0$，条件协方差为裂项和 $\sum_{j=1}^i (\sigma_j^2 - \sigma_{j-1}^2)\mathbf{I} = (\sigma_i^2 - \sigma_0^2)\mathbf{I} = \sigma_i^2\mathbf{I}$，故 $\mathbf{x}_i \mid \mathbf{x}_0$ 精确服从 SMLD 的扰动核 $p_{\sigma_i}(\mathbf{x} \mid \mathbf{x}_0)$。
 4. 边界条件：依赖严格单调递增序列 $0 = \sigma_0 < \sigma_1 < \dots < \sigma_N$；注意 $\sigma_0 = 0$ 与 $\sigma_1 = \sigma_{\min} > 0$ 在连续化时会在 $t=0$ 处造成跳变间断（Appendix C 专门讨论并用 $t \in [\epsilon, 1]$ 规避）。
 5. 用途：充当从离散 SMLD 过渡到连续 VE SDE Eq. (9) 以及在 Appendix F 中推导 SMLD 祖先采样 Eq. (47) 的桥梁。
-6. 证据边界：边缘等价性为严格数学恒等式，但在 $N$ 有限时离散步长仍受噪声尺度网格分辨率制约。
+6. 离散化说明：边缘等价性为严格数学恒等式，在 $N$ 有限时离散步长仍受噪声尺度网格分辨率制约。
 对 Eq. (8) 取 $N \to \infty$ 连续极限，即得方差爆炸随机微分方程（Variance Exploding SDE，VE SDE）Eq. (9)：
 $$
 \mathrm{d}\mathbf{x} = \sqrt{\frac{\mathrm{d}[\sigma^2(t)]}{\mathrm{d}t}}\mathrm{d}\mathbf{w}
@@ -233,9 +233,9 @@ $$
 \mathbf{x}(t + \Delta t) \approx \mathbf{x}(t) + \sqrt{\frac{\mathrm{d}[\sigma^2(t)]}{\mathrm{d}t}}\sqrt{\Delta t}\mathbf{z}(t)
 $$
 因 $\sqrt{\Delta t}\mathbf{z}(t) \sim \mathcal{N}(\mathbf{0}, \Delta t\mathbf{I})$ 具有标准维纳增量的分布与独立增量性质，令 $\Delta t \to 0$ 即收敛为 Itô SDE Eq. (9)。
-4. 边界与正则性：需要 $\sigma^2(t)$ 连续可微且 $\frac{\mathrm{d}[\sigma^2(t)]}{\mathrm{d}t} \ge 0$；对等比噪声调度 $\sigma(t) = \sigma_{\min}(\sigma_{\max}/\sigma_{\min})^t$（$t \in (0, 1]$），$t=0$ 处存在 $\sigma(0)=0 \ne \sigma(0^+)=\sigma_{\min}$ 的不可微跳跃（Appendix C）。
+4. 正则条件：需要 $\sigma^2(t)$ 连续可微且 $\frac{\mathrm{d}[\sigma^2(t)]}{\mathrm{d}t} \ge 0$；对等比噪声调度 $\sigma(t) = \sigma_{\min}(\sigma_{\max}/\sigma_{\min})^t$（$t \in (0, 1]$），$t=0$ 处存在 $\sigma(0)=0 \ne \sigma(0^+)=\sigma_{\min}$ 的不可微跳跃（Appendix C）。
 5. 用途：作为 NCSN++ 系列模型的底层动力学，在 Table 3 中产出全篇最佳无条件 CIFAR-10 FID（2.20）与 IS（9.89），并支撑 $1024 \times 1024$ CelebA-HQ 高清样本生成。
-6. 证据边界：原文明确指出 VE SDE 的样本质量通常优于 VP/sub-VP，但概率流 ODE 下的对数似然通常更差且高维 ODE 采样质量退化更明显（Section 4.4 与 Appendix D.4）。
+6. 性能权衡：VE SDE 的样本质量通常优于 VP/sub-VP，但概率流 ODE 下的对数似然通常更差且高维 ODE 采样质量退化更明显（Section 4.4 与 Appendix D.4）。
 紧接着，作者重写 DDPM 的离散前向马尔可夫链 Eq. (10)：
 $$
 \mathbf{x}_i = \sqrt{1-\beta_i}\mathbf{x}_{i-1} + \sqrt{\beta_i}\mathbf{z}_{i-1}, \qquad i = 1, \dots, N
@@ -245,7 +245,7 @@ $$
 3. 性质说明：此式是 $p(\mathbf{x}_i \mid \mathbf{x}_{i-1})$ 的直接重参数化（精确等式），与 Eq. (8) 的关键差异在于出现了状态收缩因子 $\sqrt{1-\beta_i}$，这在连续极限中将直接催生非零负线性漂移项。
 4. 边界条件：需要 $0 < \beta_i < 1$ 且当 $N \to \infty$ 时 $\beta_i = O(1/N)$，否则极限退化。
 5. 用途：作为 Appendix B Eqs. (22)–(25) 推导 VP SDE 与 Appendix E 构造 DDPM 逆向扩散采样器的直接出发点。
-6. 证据边界：严格对应 Ho et al. (2020) 的离散前向扩散过程。
+6. 对应关系：严格对应 Ho et al. (2020) 的离散前向扩散过程。
 对 Eq. (10) 施加连续时间极限，导出方差保持随机微分方程（Variance Preserving SDE，VP SDE）Eq. (11)：
 $$
 \mathrm{d}\mathbf{x} = -\frac{1}{2}\beta(t)\mathbf{x}\mathrm{d}t + \sqrt{\beta(t)}\mathrm{d}\mathbf{w}
@@ -263,7 +263,7 @@ $$
 令 $\Delta t \to 0$ 即收敛为 Itô SDE Eq. (11)。对其协方差矩阵 $\boldsymbol{\Sigma}_{\mathrm{VP}}(t) := \mathrm{Cov}[\mathbf{x}(t)]$ 应用线性 SDE 协方差 ODE $\frac{\mathrm{d}\boldsymbol{\Sigma}_{\mathrm{VP}}(t)}{\mathrm{d}t} = -\beta(t)\boldsymbol{\Sigma}_{\mathrm{VP}}(t) + \beta(t)\mathbf{I} = \beta(t)(\mathbf{I} - \boldsymbol{\Sigma}_{\mathrm{VP}}(t))$（Appendix B），积分得 $\boldsymbol{\Sigma}_{\mathrm{VP}}(t) = \mathbf{I} + e^{-\int_0^t \beta(s)\mathrm{d}s}(\boldsymbol{\Sigma}_{\mathrm{VP}}(0) - \mathbf{I})$。由此立见：任意有限初始协方差下 $\boldsymbol{\Sigma}_{\mathrm{VP}}(t)$ 恒有界，且若 $\boldsymbol{\Sigma}_{\mathrm{VP}}(0) = \mathbf{I}$ 则对一切 $t \ge 0$ 恒有 $\boldsymbol{\Sigma}_{\mathrm{VP}}(t) \equiv \mathbf{I}$，“Variance Preserving”由此得名。
 4. 边界条件：要求 $\beta(t)$ 连续非负；终端收敛至 $\mathcal{N}(\mathbf{0}, \mathbf{I})$ 需要 $\int_0^T \beta(s)\mathrm{d}s$ 足够大（在 Appendix C 的线性调度 $\bar{\beta}_{\min}=0.1, \bar{\beta}_{\max}=20, T=1$ 下积分值为 $10.05$，衰减因子 $e^{-10.05} \approx 4.3 \times 10^{-5}$）。
 5. 用途：作为 DDPM 与 DDPM++ (VP) 模型的连续动力学，在 Table 2 与 Table 3 中同时展现稳健的采样质量与良好概率流 ODE 兼容性。
-6. 证据边界：在 $t \to 0$ 时 $\mathbf{x}(t)$ 方差趋零，训练与采样仍需截断至 $[\epsilon, 1]$（Appendix C 采样取 $\epsilon = 10^{-3}$，训练与似然取 $\epsilon = 10^{-5}$）。
+6. 数值截断：在 $t \to 0$ 时 $\mathbf{x}(t)$ 方差趋零，训练与采样需截断至 $[\epsilon, 1]$（Appendix C 采样取 $\epsilon = 10^{-3}$，训练与似然取 $\epsilon = 10^{-5}$）。
 受 VP SDE 启发，作者提出本文原创的新型 SDE——sub-VP SDE Eq. (12)：
 $$
 \mathrm{d}\mathbf{x} = -\frac{1}{2}\beta(t)\mathbf{x}\mathrm{d}t + \sqrt{\beta(t)\left(1 - e^{-2\int_0^t \beta(s)\mathrm{d}s}\right)}\mathrm{d}\mathbf{w}
@@ -285,7 +285,7 @@ $$
 故对所有 $t \ge 0$ 恒有 $\boldsymbol{\Sigma}_{\mathrm{sub\text{-}VP}}(t) \le \boldsymbol{\Sigma}_{\mathrm{VP}}(t)$（“sub-VP”由此得名）；且当 $\int_0^t \beta(s)\mathrm{d}s \to \infty$ 时极限协方差仍为 $\mathbf{I}$。特别地，令初始状态确定为 $\mathbf{x}(0)$（协方差为零矩阵），立得其闭式条件高斯扰动核方差为 $\left(1 - e^{-\int_0^t \beta(s)\mathrm{d}s}\right)^2\mathbf{I}$（即 Appendix B Eq. (29) 第三分支）。
 4. 边界条件：与 VP SDE 一致，因 $t \to 0$ 时条件方差以 $O(t^2)$ 更快趋零，需采用相同的截断区间 $[\epsilon, 1]$。
 5. 用途：直接驱动 Table 2 中所有 `sub-VP` 模型，在同架构同目标下全面超越 VP SDE 的测试 NLL（最终达 2.99 bits/dim）与 ODE FID（最终达 2.92）。
-6. 证据边界：原文并未给出理论定理证明为何更小方差必然提升似然，其似然优势属于实证观察（Table 2）；而在 Table 3 的 PC 随机采样 FID 上，sub-VP 与 VP 持平（2.41 vs 2.41）且略逊于 VE（2.20）。
+6. 实验现象：更小方差带来更优似然（Table 2）属于实证观察，原文未给出理论证明；在 Table 3 的 PC 随机采样 FID 上，sub-VP 与 VP 持平（2.41 vs 2.41）且略逊于 VE（2.20）。
 至此，Section 3 完成了前向 SDE、逆向 SDE、连续训练目标与三大 SDE 实例的理论构建；既然三者均为仿射漂移，其高斯扰动核均闭式可算，接下来 Section 4 集中解决“训练好分数网络之后如何高质量、高效率求解逆时间 SDE，以及如何改进网络架构”。
 
 ## <font color="#ff0000">4.Solving the Reverse SDE & Architecture Improvements</font>
@@ -311,13 +311,13 @@ $$
 \end{aligned}
 $$
 最后一行恰是确定性动力学 Eq. (13) 所对应的 Liouville 方程（扩散系数为零的 Fokker-Planck 方程）。因此，若两端初值分布同为 $p_0(\mathbf{x})$，且满足解的唯一性条件，则 Eq. (13) 诱导的边缘密度对一切 $t \in [0, T]$ 精确等于前向 SDE Eq. (5) 的边缘密度 $p_t(\mathbf{x})$。
-4. 正则条件与边界：需要 $p_t(\mathbf{x}) > 0$ 且关于 $\mathbf{x}$ 二阶连续可微，以及确定性向量场满足 Lipschitz 连续性以保证 Liouville 方程弱/经典解唯一。需特别区分：概率流 ODE 与 SDE 仅共享<font color="#ff0000">单时刻边缘分布</font> $p_t(\mathbf{x})$，其<font color="#ff0000">联合路径分布</font>（跨时刻轨迹相关性）完全不同；且用近似网络 $\mathbf{s}_{\boldsymbol{\theta}}$ 替代真实分数后，ODE 边缘分布不再与对应逆 SDE 的边缘分布严格相同（实证上无校正器时 ODE FID 通常略劣于 SDE，见 Appendix D.4）。
+4. 正则条件：需要 $p_t(\mathbf{x}) > 0$ 且关于 $\mathbf{x}$ 二阶连续可微，以及确定性向量场满足 Lipschitz 连续性以保证 Liouville 方程弱/经典解唯一。需特别区分：概率流 ODE 与 SDE 仅共享<font color="#ff0000">单时刻边缘分布</font> $p_t(\mathbf{x})$，其<font color="#ff0000">联合路径分布</font>（跨时刻轨迹相关性）完全不同；且用近似网络 $\mathbf{s}_{\boldsymbol{\theta}}$ 替代真实分数后，ODE 边缘分布不再与对应逆 SDE 的边缘分布严格相同（实证上无校正器时 ODE FID 通常略劣于 SDE，见 Appendix D.4）。
 5. 四大核心用途与正文证据：
    - 精确似然计算（Exact likelihood computation）：借助神经 ODE 的瞬时变量替换公式（Chen et al., 2018）与 Skilling-Hutchinson 迹估计器（Appendix D.2 Eqs. (38)–(40)），可在任意输入数据上无偏估计精确对数似然。作者在均匀去量化 CIFAR-10 上汇报测试 NLL（bits/dim）与 ODE 采样 FID（[Table2 精读](#table2)），得出四项结论：（i）对同一 Ho et al. (2020) DDPM 权重，精确 ODE 似然（3.28）大幅优于变分 ELBO 上界（$\le 3.75^*$）；（ii）同架构改用连续目标 Eq. (7) 进一步降至 3.21；（iii）sub-VP SDE 在所有配对比较中一致优于 VP SDE；（iv）结合 DDPM++ 加深架构与 sub-VP，在无需最大似然训练下取得 2.99 bits/dim 新纪录。
    - 隐表示操纵（Manipulating latent representations）：正向积分 Eq. (13) 将 $\mathbf{x}(0)$ 编码为隐码 $\mathbf{x}(T)$，逆向积分实现解码；如同 RealNVP 与 Glow，可在隐空间执行球面插值与温度缩放（降低隐码范数），对应 [Fig3 精读](#fig3) 右图与 Appendix D.4 Fig. 6。
    - 唯一可识别编码（Uniquely identifiable encoding）：多数传统可逆流网络的不同训练运行会学到彼此旋转/重排的不可比隐空间；而本文前向 SDE Eq. (5) 不含任何可训练参数，只要分数估计足够精确，Eq. (13) 的轨迹就仅由数据分布唯一决定（Roeder et al., 2020），不同架构、独立训练的模型会输出高度一致的隐编码（实证验证见 Appendix D.5 [Fig7 精读](#fig7) 与 [Fig8 精读](#fig8)）。
    - 高效自适应采样（Efficient sampling）：既可用固定离散步并搭配校正器（Table 1 中“probability flow”行，与 PC1000 结合后在 VE/VP 上分别达到 3.51 与 3.06 的最佳 FID，细节见 Appendix D.3），也可用黑盒自适应 RK45 ODE 求解器（Dormand & Prince, 1980）显式权衡精度与速度：放宽误差容限（`atol`/`rtol` 从 $10^{-5}$ 放宽至 $10^{-1}$）可将 NFE 减少 90% 以上而不明显损伤视觉质量（[Fig3 精读](#fig3) 左中图与 Appendix D.4）。
-6. 证据边界：自适应 ODE 采样虽大幅减少 NFE，但 Table 2 的定量 FID 仍是在高精度容限（`1e-5`）下测得；且 Appendix D.4 明确说明无校正器时概率流 ODE 的 FID 普遍差于随机 SDE 求解器，尤其在 VE SDE 高维数据上退化显著。
+6. 采样权衡：自适应 ODE 采样可大幅减少 NFE，Table 2 的定量 FID 是在高精度容限（`1e-5`）下测得；Appendix D.4 指出无校正器时概率流 ODE 的 FID 普遍差于随机 SDE 求解器，尤其在 VE SDE 高维数据上退化显著。
 Section 4.4（`ARCHITECTURE IMPROVEMENTS`）聚焦将现代 GAN 与深度残差设计引入时间条件 U-Net 分数网络（详细消融协议与箱线图见 Appendix H 及 [Fig10 精读](#fig10)）。作者基于 Ho et al. (2020) 的 U-Net 在离散 SMLD/DDPM 目标下探索了五项架构组件（FIR 抗锯齿上下采样、跳连 $1/\sqrt{2}$ 缩放、BigGAN 残差块、每分辨率残差块从 2 增至 4、StyleGAN-2 渐进式输入/输出架构），对 VE SDE 选出最优组合命名为 **NCSN++**（离散版 CIFAR-10 FID 2.45），对 VP SDE 选出最优组合命名为 **DDPM++**（离散版去掉了 FIR 与渐进结构，FID 2.78），并因相似性直接将 DDPM++ 架构迁移至 sub-VP SDE。进一步切换至连续训练目标 Eq. (7)（改用随机傅里叶特征时间编码）并加倍网络深度（每分辨率 8 个残差块），得到 `NCSN++ cont. (deep, VE)` 与 `DDPM++ cont. (deep, VP / sub-VP)`。作者在此特别交代了 [Table2 精读](#table2) 与 [Table3 精读](#table3) 的<font color="#ff0000">评测口径差异</font>：Table 3 汇报训练全程 FID 最低检查点并用 PC 采样器生成样本，而 Table 2 汇报训练最终检查点并用黑盒 ODE 求解器测算 NLL 与 FID。最终结果呈现清晰的 SDE 分工：VE SDE 的 `NCSN++ cont. (deep, VE)` 以无条件 FID 2.20、IS 9.89 刷新 CIFAR-10 无条件生成纪录，甚至在不使用类别标签的前提下超越当时最佳条件生成模型 StyleGAN2-ADA（FID 2.42），且修改版 NCSN++ 首次由分数模型生成 $1024 \times 1024$ CelebA-HQ 高保真图像（Appendix H.3 Fig. 12）；而 sub-VP SDE 的 `DDPM++ cont. (deep, sub-VP)` 以 2.99 bits/dim 创下均匀去量化 CIFAR-10 似然纪录。作者据此提醒实践者：VE 偏重采样保真度而 VP/sub-VP 偏重似然与 ODE 质量，需按任务领域与架构实验择优。
 
 ## 5.Controllable Generation
@@ -337,12 +337,12 @@ $$
 \nabla_{\mathbf{x}}\log p_t(\mathbf{x} \mid \mathbf{y}) = \nabla_{\mathbf{x}}\log p_t(\mathbf{x}) + \nabla_{\mathbf{x}}\log p_t(\mathbf{y} \mid \mathbf{x})
 $$
 代回逆时间 SDE 即得 Eq. (14)。
-4. 边界与近似依赖：Eq. (14) 本身在精确 $p_t(\mathbf{y} \mid \mathbf{x})$ 与精确初值 $p_T(\mathbf{x}(T) \mid \mathbf{y})$ 下是严格无近似的；但在实际任务中，由于 $p_T$ 为近乎无信息先验常近似取 $p_T(\mathbf{x}(T) \mid \mathbf{y}) \approx p_T(\mathbf{x}(T))$，而 $p_t(\mathbf{y} \mid \mathbf{x}(t)) = \int p(\mathbf{y} \mid \mathbf{x}(0))p_{0t}(\mathbf{x}(0) \mid \mathbf{x}(t))\mathrm{d}\mathbf{x}(0)$ 通常无解析式，必须依赖额外分类器或启发式近似（Appendix I.2 与 I.4）。
+4. 近似假设：Eq. (14) 本身在精确 $p_t(\mathbf{y} \mid \mathbf{x})$ 与精确初值 $p_T(\mathbf{x}(T) \mid \mathbf{y})$ 下是严格无近似的；但在实际任务中，由于 $p_T$ 为近乎无信息先验常近似取 $p_T(\mathbf{x}(T) \mid \mathbf{y}) \approx p_T(\mathbf{x}(T))$，而 $p_t(\mathbf{y} \mid \mathbf{x}(t)) = \int p(\mathbf{y} \mid \mathbf{x}(0))p_{0t}(\mathbf{x}(0) \mid \mathbf{x}(t))\mathrm{d}\mathbf{x}(0)$ 通常无解析式，必须依赖额外分类器或启发式近似（Appendix I.2 与 I.4）。
 5. 三大应用场景与证据（详见 [Fig4 精读](#fig4) 与 Appendix I）：
    - 类别条件生成（Class-conditional generation）：当 $\mathbf{y}$ 为类别标签时，因前向扰动核 $p_{0t}(\mathbf{x}(t) \mid \mathbf{x}(0))$ 闭式可采样，可直接构造带噪训练对 $(\mathbf{x}(t), \mathbf{y})$ 并用多时刻混合交叉熵损失训练时间相关分类器 $p_t(\mathbf{y} \mid \mathbf{x}(t))$（Appendix I.1 使用 Wide-ResNet-28-10 与随机傅里叶特征对 $\log \sigma_i$ 条件化，配合无条件 NCSN++ 与 2000 步 PC 采样，在 CIFAR-10 上展示类别可控生成，见 [Fig4 精读](#fig4) 左图与 [Fig13 精读](#fig13)）。
    - 图像修复（Imputation / Inpainting）：给定不完整观测 $\mathbf{y}$ 仅保留已知维度集合 $\Omega(\mathbf{y})$，目标为从 $p(\mathbf{x}(0) \mid \Omega(\mathbf{y}))$ 采样。作者在 Appendix I.2 中通过在每步将已知维度替换为加噪观测样本 $\hat{\Omega}(\mathbf{x}(t))$ 并仅对未知维度 $\bar{\Omega}(\mathbf{x}(t))$ 演化的方式，完全无需训练任何辅助模型即可利用无条件分数模型完成多样化修复（[Fig4 精读](#fig4) 右图上两行与 Figs. 14–15）。
    - 图像上色（Colorization）：灰度图像是 RGB 三通道的线性耦合观测，作者在 Appendix I.3 中构造 $3 \times 3$ 正交矩阵将灰度分量解耦至单一变换通道；由于正交变换保持标准维纳过程 $\mathbf{w}(t)$ 分布不变，解耦后可直接套用同一无训练修复流程补全其余两个色度通道再反变换回 RGB 空间（[Fig4 精读](#fig4) 右图下两行与 Figs. 16–17）。
-6. 证据边界：本节仅提供视觉定性示例（CIFAR-10 类别样本、LSUN $256 \times 256$ 修复与上色），未给出条件生成 FID、分类一致性准确率或修复 PSNR/LPIPS/FID 等定量基准；其核心价值在于展示统一逆时间 SDE 框架的通用接口潜力（亦即后文 Appendix I.4 广义逆问题近似 Eq. (50) 的直接动机，后来启发了 DPS、DDRM、HDPS 等整条扩散逆问题研究支线）。
+6. 评测范围：本节仅提供视觉定性示例（CIFAR-10 类别样本、LSUN $256 \times 256$ 修复与上色），未给出条件生成或修复的定量指标；其核心价值在于展示统一逆时间 SDE 框架的通用接口潜力（亦即后文 Appendix I.4 广义逆问题近似 Eq. (50) 的直接动机，启发了 DPS、DDRM、HDPS 等扩散逆问题研究支线）。
 原文 Section 6（`CONCLUSION`）已于 `# First Time` 的 `## 3.Conclusion` 完整精读；结合 Sections 1–5 全部技术与实证细节回看，结论对六项能力与两项局限（慢于 GAN、超参数多）的界定与正文证据高度一致，唯有“唯一可识别编码”与“高分辨率 $1024 \times 1024$ 瑕疵”的定量/视觉边界需继续在后文附录中核实。
 
 ## 6.Main Body Figures & Tables
@@ -354,7 +354,7 @@ $$
 3. 逐项展开：前向路径展示无参数扩散过程如何把复杂自然图像抹平为各向同性噪声；逆向路径与前向路径形成精确镜像，唯一新增且需要数据驱动学习的组件即蓝色方框内的分数函数 $\nabla_{\mathbf{x}}\log p_t(\mathbf{x})$；该图强调训练与推理分离——神经网络只需拟合蓝框内分数，其余漂移 $\mathbf{f}(\mathbf{x}, t)$ 与扩散 $g(t)$ 均预先给定。
 4. 趋势与异常：图中方程把标量扩散平方简写为 $g^2(t)$（正文 Eq. (6) 写为 $g(t)^2$），两者含义完全一致；另外示意图仅展示单条图像演变快照，未区分随机 SDE 路径与确定性 ODE 路径。
 5. 正文对应：直接呼应 Section 1 的总论与 Section 3.1–3.2 的 Eqs. (5)–(6)，说明整套框架不依赖对抗判别器或可逆雅可比结构。
-6. 结论与边界：作为概念引子清晰建立“前向无参破坏 + 估计分数反转”的心智模型，但尚未展示概率流 ODE、多尺度密度演化与采样器离散误差校正机制，完整理论图景由下一张核心图 `Fig2` 接续展开。
+6. 核心结论：作为概念引子清晰建立“前向无参破坏 + 估计分数反转”的心智模型，但尚未展示概率流 ODE、多尺度密度演化与采样器离散误差校正机制，完整理论图景由下一张核心图 `Fig2` 接续展开。
 <a id="fig2"></a>
 #### <font color="#ff0000">Fig2:</font>
 <font color="#ff0000">最核心图遴选理由与回看重点</font>：本文选定 `Fig2` 为全篇最核心正文图，原因是它用同一张一维密度热图同时串起了全篇三大理论支柱——前向 SDE（Section 3.1）、逆时间 SDE（Section 3.2）与概率流 ODE（Section 4.3），直观刻画了“随机锯齿轨迹与确定性平滑流线共享完全相同边缘密度演化 $p_0(x) \leftrightarrow p_t(x) \leftrightarrow p_T(x)$”这一全篇灵魂洞见。回看时应紧盯两点：（1）左、右两半区底部边缘密度热图呈镜像对称，说明逆向 SDE 与概率流 ODE 在理想分数下精确复原同一族边缘分布；（2）白色光滑 ODE 轨迹互不交叉且一一映射至先验 $p_T(x)$，这正是精确似然计算、隐码操纵与唯一可识别编码的几何根源。
@@ -363,7 +363,7 @@ $$
 3. 逐项展开：左半区（Forward SDE 面板）展示双峰分布 $p_0(x)$ 在前向漂移与布朗运动驱动下逐渐融合为单峰近似高斯 $p_T(x)$：红色 SDE 轨迹剧烈抖动并频繁跨峰游走，而白色 ODE 轨迹沿着确定的向量场平滑汇聚向先验；右半区（Reverse SDE 面板）展示从单峰先验 $p_T(x)$ 反向生成双峰 $p_0(x)$ 的过程：借助估计分数 $\nabla_{\mathbf{x}}\log p_t(\mathbf{x})$，红色逆向 SDE 轨迹带随机涨落地分流至上下两个高密度模态，白色概率流 ODE 轨迹则沿光滑流线无抖动地将先验空间双射回双峰数据分布。
 4. 趋势与异常：对比红、白两类轨迹可见，单条 SDE 轨迹路径高度不可逆且具有显著扩散方差，而白色 ODE 轨迹互不相交、构成同胚流，但在视觉上也能直观看到 ODE 轨迹在双峰分界脊线（低密度鞍区）处对微小分数误差更为敏感——这与 Appendix D.4 中“无校正器时 ODE 采样 FID 往往差于随机 SDE”的实证现象相互印证。
 5. 正文对应：上方公式条直接对应一维标量形式的 Eq. (5) 与 Eq. (6)，图注准确索引 Section 3.1、Section 3.2、Section 3.3 与 Section 4.3（Eq. (13)）。
-6. 结论与边界：该图为一维双峰理想示意，精确展示了“边缘分布相同但路径分布迥异”的核心机理；进入高维图像空间后，密度高度集中在低维流形附近，真实神经分数估计存在误差，因此仍需 Table 1–3 与 Appendix D–H 的定量评测来检验数值求解器与架构的实际表现。
+6. 核心结论：该图为一维双峰理想示意，精确展示了“边缘分布相同但路径分布迥异”的核心机理；进入高维图像空间后，密度高度集中在低维流形附近，真实神经分数估计存在误差，因此仍需 Table 1–3 与 Appendix D–H 的定量评测来检验数值求解器与架构的实际表现。
 <a id="table1"></a>
 #### Table1:
 1. 位置与目的：原文 Table 1（题意 *Comparing different reverse-time SDE solvers on CIFAR-10*），位于 Section 4.1–4.2，用于在相同预训练分数网络上系统回答三个问题：（i）reverse diffusion 预测器是否优于 ancestral sampling；（ii）等计算预算下纯校正器（C2000）、翻倍预测器（P2000）与预测-校正器（PC1000）孰优孰劣；（iii）在固定离散化下为概率流 ODE 预测器添加朗之万校正器是否有效。
@@ -373,7 +373,7 @@ $$
    - VP SDE（DDPM 离散 1000 尺度模型）：`P1000` 下 ancestral 为 3.24 ± 0.02、reverse diffusion 为 3.21 ± 0.02、probability flow 为 3.59 ± 0.04；`P2000` 分别变为 3.24 ± 0.02、3.19 ± 0.02、3.23 ± 0.03；`C2000` 仍高达 19.06 ± 0.06；`PC1000` 全部取得粗体最佳：ancestral 3.21 ± 0.02、reverse diffusion 3.18 ± 0.01、probability flow 取得全表最佳 3.06 ± 0.03。
 4. 趋势与异常：第一，固定步离散化的 `probability flow` 单独使用时在 VE 上表现极差（15.41 / 10.54），但一旦配上朗之万校正器（PC1000），竟反超随机预测器在 VE（3.51）与 VP（3.06）上双双夺冠，说明确定性预测器的局部漂移误差可被极少量 MCMC 校正高效消除。第二，VP SDE 上 `PC1000` 相对 `P2000` 的增益远小于 VE SDE（如 reverse diffusion 从 3.19 降至 3.18，幅度仅 0.01），且 Appendix G [Table4 精读](#table4) 揭示：当 `P2000` 改用舍入插值而非本表的线性插值时，VP 的 `P2000`（3.11 / 3.10）反而超过 `PC1000`（3.21 / 3.18），可见 VE SDE 对校正器的依赖度远高于 VP SDE。
 5. 正文对应：本表支撑 Section 4.1（reverse diffusion 一致略优于 ancestral sampling）、Section 4.2（PC 采样器普遍优于等算力纯预测/纯校正）与 Section 4.3（离散 probability flow 结合校正器表现优异）；所用模型统一采用 Ho et al. (2020) 架构、1000 离散尺度训练、末端 Tweedie 去噪与网格最优信噪比 $r$（见 Appendix G [Table5 精读](#table5)）。
-6. 结论与边界：表内所有数字均来自 1000 尺度离散训练模型与单一架构（CIFAR-10），`P2000` 的表现受限于 ad-hoc 时间步插值方式；连续时间模型下的 PC 预算权衡由 Appendix G [Fig9 精读](#fig9) 在 $256 \times 256$ LSUN 上补充定性检验。
+6. 核心结论：表内所有数字均来自 1000 尺度离散训练模型与单一架构（CIFAR-10），`P2000` 的表现受限于 ad-hoc 时间步插值方式；连续时间模型下的 PC 预算权衡由 Appendix G [Fig9 精读](#fig9) 在 $256 \times 256$ LSUN 上补充定性检验。
 <a id="table2"></a>
 #### Table2:
 1. 位置与目的：原文 Table 2（题意 *NLLs and FIDs (ODE) on CIFAR-10*），位于 Section 4.3，用于验证概率流 ODE 在精确负对数似然计算（NLL Test，单位 bits/dim）与黑盒自适应 ODE 采样质量（FID）两方面的竞争力，并对比连续目标 Eq. (7)、sub-VP SDE、DDPM++ 架构及加深网络带来的逐项收益。
@@ -383,7 +383,7 @@ $$
    - 本文逐步消融递进（全为概率流 ODE 评测）：（a）对同一离散 `DDPM` 模型用概率流 ODE 算精确似然，NLL 立即从 ELBO 上界 $\le 3.75^*$ 降至 3.28（追平当时最佳 Residual Flow，且 ODE FID 为 3.37 远胜 Residual Flow 的 46.37）；（b）保持架构不变切换连续训练 `DDPM cont. (VP)`，NLL 进一步降至 3.21（FID 3.69）；（c）换用 `sub-VP` 得到 `DDPM cont. (sub-VP)`，NLL 骤降至 3.05（FID 3.56）；（d）升级架构至 `DDPM++ cont.`，VP 版 NLL 降至 3.16（FID 3.93），sub-VP 版 NLL 降至 3.02 且 FID 改善至 3.16；（e）加倍深度至每分辨率 8 残差块，`DDPM++ cont. (deep, VP)` 达 3.13 / 3.08，`DDPM++ cont. (deep, sub-VP)` 以粗体 **2.99** bits/dim 与 **2.92** FID 在两列同时夺冠。
 4. 趋势与异常：第一，在全部三组同架构同训练配对中（DDPM cont.、DDPM++ cont.、DDPM++ cont. deep），`sub-VP` 在 NLL（3.05 vs 3.21、3.02 vs 3.16、2.99 vs 3.13）与 ODE FID（3.56 vs 3.69、3.16 vs 3.93、2.92 vs 3.08）上均全面压倒 `VP`。第二，存在不容忽视的反向波动：标准深度下 `DDPM cont. (VP)`（3.69）与 `DDPM++ cont. (VP)`（3.93）的 ODE FID 反而劣于原始离散 `DDPM`（3.37），表明在不加深网络时连续 VP 的 ODE 轨迹可能更容易受评分误差放大影响；直到网络加深（deep）或改用 sub-VP 才完全扭转。第三，表内刻意未列 VE SDE 模型，因为 Section 4.4 与 Appendix D.4 指出 VE 的似然与无校正 ODE FID 均明显劣于 VP/sub-VP。
 5. 正文对应：精准印证 Section 4.3 四条主要结论与 Appendix D.2/D.4 的 RK45 配置；注意星号 `*` 明确区分了 DDPM 原文离散数据 ELBO 口径与其余所有均匀去量化精确似然口径（且排除了采用变分去量化如 Flow++ 变分版的数字，保证横向可比）。
-6. 结论与边界：本表强力支持“非最大似然训练的 sub-VP 概率流 ODE 可在均匀去量化 CIFAR-10 上实现 2.99 bits/dim 新纪录并同时维持 2.92 的低 FID”；但该成绩仅限 CIFAR-10 均匀去量化基准与高精度 RK45（`1e-5`，需较高 NFE），未测试低 NFE 容限下的 FID 退化曲线或更高分辨率数据集的 bits/dim。
+6. 核心结论：本表强力支持“非最大似然训练的 sub-VP 概率流 ODE 可在均匀去量化 CIFAR-10 上实现 2.99 bits/dim 新纪录并同时维持 2.92 的低 FID”；但该成绩仅限 CIFAR-10 均匀去量化基准与高精度 RK45（`1e-5`，需较高 NFE），未测试低 NFE 容限下的 FID 退化曲线或更高分辨率数据集的 bits/dim。
 <a id="table3"></a>
 #### Table3:
 1. 位置与目的：原文 Table 3（题意 *CIFAR-10 sample quality*），位于 Section 4.4 旁，汇总不同架构（DDPM++、NCSN++）、离散 vs 连续目标、标准深度 vs 加深（deep）及三种 SDE（VP、sub-VP、VE）在 CIFAR-10 上的最佳采样质量，并与当时最强条件与无条件 GAN 及既有分数/扩散模型对标。
@@ -395,7 +395,7 @@ $$
    - 本文 VE 族：基础离散 `NCSN++` 即达 2.45（IS 9.73），相对前代 NCSNv2（10.87）实现跨越式跃升；连续训练 `NCSN++ cont. (VE)` 进一步降至 2.38（IS 9.83）；加倍深度 `NCSN++ cont. (deep, VE)` 创下无条件区双料粗体纪录：**FID 2.20**、**IS 9.89**。
 4. 趋势与异常：第一，横向对比 SDE 家族可见 VE（NCSN++ 线）在 FID 与 IS 上系统性领先同级 VP/sub-VP（如 deep 版 2.20 / 9.89 对比 2.41 / 9.68 与 2.41 / 9.57），与 Table 2 中 sub-VP 领跑似然形成鲜明互补。第二，存在细微指标错位：`DDPM++` 升级为 `DDPM++ cont. (VP/sub-VP)` 时 FID 从 2.78 明显改善至 2.55/2.61，但 IS 反而从 9.64 小幅回落至 9.58/9.56；另外无条件 `NCSN++ cont. (deep, VE)` 虽在 FID 上战胜条件 StyleGAN2-ADA（2.20 vs 2.42），但在 IS 上仍略低于条件 StyleGAN2-ADA（9.89 vs 10.14）。第三，评测协议需谨慎解读：外部 NCSN/NCSNv2/DDPM 汇报了 IS 标准差，而本文 8 行仅报单次最低 FID 检查点结果（遵循 Karras et al. 2018 与 Ho et al. 2020 惯例），未给多次采样方差；且 Table 3 与 Table 2 选用不同检查点（最低 FID 检查点 vs 末检查点）与不同采样器（PC/SDE vs ODE），两者不可直接混比。
 5. 正文对应：直接支撑 Section 1、Section 4.4 与 Appendix H.2 的核心实证主张，说明借助新架构与连续 SDE 采样，曾落后于 DDPM 的 SMLD/VE 路线完全反超并刷新 CIFAR-10 无条件 SOTA。
-6. 结论与边界：数据充分证明在 CIFAR-10 32×32 上分数模型样本保真度已超越同期无条件 GAN；但该表未涵盖采样墙钟耗时（仍远慢于 GAN）与更高分辨率数据集的定量 FID（CelebA-HQ $1024 \times 1024$ 在 Appendix H.3 仅作定性展示）。
+6. 核心结论：数据充分证明在 CIFAR-10 32×32 上分数模型样本保真度已超越同期无条件 GAN；但该表未涵盖采样墙钟耗时（仍远慢于 GAN）与更高分辨率数据集的定量 FID（CelebA-HQ $1024 \times 1024$ 在 Appendix H.3 仅作定性展示）。
 <a id="fig3"></a>
 #### Fig3:
 1. 位置与目的：原文 Figure 3（题意 *Probability flow ODE enables fast sampling with adaptive stepsizes...*），位于 Section 4.3，以左、中、右三联面板实证展示概率流 ODE 的两项核心工程优势：自适应步长大幅削减 NFE 而不损视觉质量，以及可逆隐空间支持平滑语义插值。
@@ -406,7 +406,7 @@ $$
 3. 逐项展开：左图显示，随误差容限从 `1e-5` 放宽至 `1e-3` 与 `1e-1`，RK45 求解器从 $t=1.0$ 积分至 $t=0.0$ 所需函数评估次数依次为 548、86 与 14（相对 548 分别削减约 84.3% 与 97.4%，印证正文“减少 90% 以上 NFE”）；且绿色 `1e-5` 曲线在 $t \approx 1.0$ 附近出现明显小幅震荡与密集滞留（反映自适应步长试探与高刚性区域的步长收缩），随后才平滑下降至 $t=0.0$。中图对比三列可见，即便将 NFE 从 548 骤降至 14，两位人物（上行微笑女性与下行微笑男性）的身份、发型、表情、光影与背景仍几乎肉眼难辨差异。右图两行插值均保持自然面部几何、连贯姿态与逼真肤色过渡，未出现明显鬼影或崩坏。
 4. 趋势与异常：尽管中图在 `NFE=14` 时视觉观感与 `NFE=548` 高度一致，作者并未在正文或附录汇报 `NFE=14` 对应的定量 FID——由 Appendix D.4 可知，视觉无差别并不自动等价于低 FID（如 Appendix C 也提到不同 $\epsilon$ 肉眼相同但 FID 差异显著）。
 5. 正文对应：直接支撑 Section 4.3 的“Manipulating latent representations”与“Efficient sampling”两段论述，更多插值与温度缩放示例在 Appendix D.4 Fig. 6 展开。
-6. 结论与边界：该图有力证明自适应黑盒 ODE 求解器在 VP SDE 图像生成上具备显著的速度—精度弹性调节能力与良好隐空间连续性；边界在于仅展示了 2 组人脸的定性样本，未给出不同 `Precision` 下的 FID-NFE 帕累托定量曲线，且 Appendix D.4 指出该优势在 VE SDE 高维数据上会大幅减弱。
+6. 核心结论：该图有力证明自适应黑盒 ODE 求解器在 VP SDE 图像生成上具备显著的速度—精度弹性调节能力与良好隐空间连续性；边界在于仅展示了 2 组人脸的定性样本，未给出不同 `Precision` 下的 FID-NFE 帕累托定量曲线，且 Appendix D.4 指出该优势在 VE SDE 高维数据上会大幅减弱。
 <a id="fig4"></a>
 #### Fig4:
 1. 位置与目的：原文 Figure 4，位于 Section 5，以左右两幅视觉展示组验证 Eq. (14) 条件逆时间 SDE 在无需重新训练无条件分数主干前提下的三类可控生成能力：类别条件生成、图像修复（inpainting）与图像上色（colorization）。
@@ -416,7 +416,7 @@ $$
 3. 逐项展开：左图中 32 张汽车与 32 张马均准确落在目标语义类别内，且涵盖多角度、多色系与不同背景，未发生模式坍缩；右图第 1 行在超过 85% 像素缺失的极端条件下，5 个补全样本在保留数字 `3` 轮廓内已知局部色调与纹理的同时，想象出结构合理且各不相同的卧室布局；第 2 行准确消除黑色数字 `2` 遮挡并无缝衔接教堂哥特式立面与窗棂；第 3、4 行将灰度卧室与灰度教堂分别渲染出自然协调且多样化的色彩方案（如不同暖/冷色调床品与天空光照），同时严格忠实于原图明暗结构。
 4. 趋势与异常：在极端大面积遮挡（右图第 1 行）下，不同样本间多样性极高但个别局部细节略显拼接感；上色任务（第 3、4 行）中各列颜色变化幅度相对克制，整体偏保守写实色调，符合数据集先验分布。
 5. 正文对应：左图对应 Section 5 类别条件生成与 Appendix I.1（全 10 类扩展图见 [Fig13 精读](#fig13)）；右图对应 Section 5 修复/上色与 Appendix I.2–I.3（无辅助训练模型的投影与正交解耦方法）。
-6. 结论与边界：该图定性验证了单一无条件分数模型通过条件逆时间 SDE 处理多类逆问题的通用性与样本多样性；主要局限在于正文与附录均未提供条件 FID、分类准确率评测或修复/上色定量指标（如 LPIPS、PSNR、FID），亦未与专用有监督修复/上色或条件生成模型做同口径定量对比。
+6. 核心结论：该图定性验证了单一无条件分数模型通过条件逆时间 SDE 处理多类逆问题的通用性与样本多样性；主要局限在于正文与附录均未提供条件 FID、分类准确率评测或修复/上色定量指标（如 LPIPS、PSNR、FID），亦未与专用有监督修复/上色或条件生成模型做同口径定量对比。
 ## 7.Appendix A-C: General SDEs, Derivations and Instantiations
 原文 Appendices A–C 构成正文 Section 3 的完整数学基座与工程落地方案：Appendix A 将标量扩散系数 $g(t)$ 推广到依赖状态的矩阵扩散系数 $\mathbf{G}(\mathbf{x}, t)$，并给出无闭式扰动核时的切片分数匹配替代目标；Appendix B 完整证明 VE/VP SDE 的连续极限、VP/sub-VP 协方差演化上界及三类仿射 SDE 的闭式高斯扰动核；Appendix C 给出实验所用的具体噪声调度、$t=0$ 间断与方差坍缩的数值截断策略，并通过 [Fig5 精读](#fig5) 核验连续核与离散链的吻合度。以下依原序覆盖全部三节与公式组 Eqs. (15)–(34)。
 【Appendix A：一般状态相关矩阵扩散 SDE 框架（Eqs. (15)–(19)）】
@@ -440,7 +440,7 @@ $$
 $$
 \boldsymbol{\theta}^* = \arg\min_{\boldsymbol{\theta}} \mathbb{E}_t\left\{\lambda(t)\mathbb{E}_{\mathbf{x}(0)}\mathbb{E}_{\mathbf{x}(t)}\mathbb{E}_{\mathbf{v}\sim p_{\mathbf{v}}}\left[\frac{1}{2}\|\mathbf{s}_{\boldsymbol{\theta}}(\mathbf{x}(t), t)\|_2^2 + \mathbf{v}^\top \mathbf{s}_{\boldsymbol{\theta}}(\mathbf{x}(t), t)\mathbf{v}\right]\right\}
 $$
-其中 $\lambda : [0, T] \to \mathbb{R}^+$，$t \sim \mathcal{U}(0, T)$，$\mathbb{E}[\mathbf{v}] = \mathbf{0}$，$\mathrm{Cov}[\mathbf{v}] = \mathbf{I}$。经核对原文排印与 Song et al. (2019a) 一手定义，Eq. (19) 第二项存在一处排印漏印：$\mathbf{v}^\top \mathbf{s}_{\boldsymbol{\theta}}(\mathbf{x}(t), t)\mathbf{v}$ 漏掉了雅可比梯度算子 $\nabla_{\mathbf{x}}$，正确数学含义应为二次型 $\mathbf{v}^\top \nabla_{\mathbf{x}}\mathbf{s}_{\boldsymbol{\theta}}(\mathbf{x}(t), t)\mathbf{v}$（否则 $\mathbf{v} \in \mathbb{R}^d$ 与 $\mathbf{s}_{\boldsymbol{\theta}} \in \mathbb{R}^d$ 维数不匹配）。利用 $\mathbb{E}_{\mathbf{v}}[\mathbf{v}\mathbf{v}^\top] = \mathbf{I}$ 可证 $\mathbb{E}_{\mathbf{v}}[\mathbf{v}^\top \nabla_{\mathbf{x}}\mathbf{s}_{\boldsymbol{\theta}}(\mathbf{x}(t), t)\mathbf{v}] = \mathrm{tr}(\nabla_{\mathbf{x}}\mathbf{s}_{\boldsymbol{\theta}}(\mathbf{x}(t), t)) = \nabla_{\mathbf{x}}\cdot\mathbf{s}_{\boldsymbol{\theta}}(\mathbf{x}(t), t)$，从而借助分部积分等价于 Hyvärinen 隐式分数匹配，完全绕开解析扰动核依赖。需明确证据边界：Appendix A 提供的矩阵状态相关扩散与切片分数匹配目标均属于理论一般化，本文全部实验仍仅在仿射标量扩散 VE/VP/sub-VP SDE 与 Eq. (7) 上验证。
+其中 $\lambda : [0, T] \to \mathbb{R}^+$，$t \sim \mathcal{U}(0, T)$，$\mathbb{E}[\mathbf{v}] = \mathbf{0}$，$\mathrm{Cov}[\mathbf{v}] = \mathbf{I}$。对照 Song et al. (2019a) 定义，原文 Eq. (19) 第二项存在排印漏印：$\mathbf{v}^\top \mathbf{s}_{\boldsymbol{\theta}}(\mathbf{x}(t), t)\mathbf{v}$ 漏掉了雅可比梯度算子 $\nabla_{\mathbf{x}}$，正确形式应为二次型 $\mathbf{v}^\top \nabla_{\mathbf{x}}\mathbf{s}_{\boldsymbol{\theta}}(\mathbf{x}(t), t)\mathbf{v}$（否则 $\mathbf{v} \in \mathbb{R}^d$ 与 $\mathbf{s}_{\boldsymbol{\theta}} \in \mathbb{R}^d$ 维数不匹配）。利用 $\mathbb{E}_{\mathbf{v}}[\mathbf{v}\mathbf{v}^\top] = \mathbf{I}$ 可证 $\mathbb{E}_{\mathbf{v}}[\mathbf{v}^\top \nabla_{\mathbf{x}}\mathbf{s}_{\boldsymbol{\theta}}(\mathbf{x}(t), t)\mathbf{v}] = \mathrm{tr}(\nabla_{\mathbf{x}}\mathbf{s}_{\boldsymbol{\theta}}(\mathbf{x}(t), t)) = \nabla_{\mathbf{x}}\cdot\mathbf{s}_{\boldsymbol{\theta}}(\mathbf{x}(t), t)$，从而借助分部积分等价于 Hyvärinen 隐式分数匹配，完全绕开解析扰动核依赖。Appendix A 的矩阵状态相关扩散与切片分数匹配目标属于理论推广，正文全部实验均采用仿射标量扩散 VE/VP/sub-VP SDE 与 Eq. (7)。
 【Appendix B：VE、VP 与 sub-VP SDE 完整推导与扰动核（Eqs. (20)–(29)）】
 本节给出 Section 3.4 的严格极限推导与闭式扰动核。对于 SMLD（Eqs. (20)–(21)），令 $\Delta t = \frac{1}{N}$ 并映射 $\mathbf{x}(\frac{i}{N}) = \mathbf{x}_i$、$\sigma(\frac{i}{N}) = \sigma_i$、$\mathbf{z}(\frac{i}{N}) = \mathbf{z}_i$（约定 $\sigma_0 = 0$），离散链 $\mathbf{x}_i = \mathbf{x}_{i-1} + \sqrt{\sigma_i^2 - \sigma_{i-1}^2}\mathbf{z}_{i-1}$ 经一阶展开 $\sigma^2(t+\Delta t)-\sigma^2(t) \approx \frac{\mathrm{d}[\sigma^2(t)]}{\mathrm{d}t}\Delta t$ 令 $\Delta t \to 0$ 收敛至 VE SDE Eq. (21)（与正文 Eqs. (8)–(9) 一致）。对于 DDPM（Eqs. (22)–(25)），在离散链 Eq. (22) $\mathbf{x}_i = \sqrt{1-\beta_i}\mathbf{x}_{i-1} + \sqrt{\beta_i}\mathbf{z}_{i-1}$ 中引入缩放序列 $\{\bar{\beta}_i = N\beta_i\}_{i=1}^N$，重写为 Eq. (23)：
 $$
@@ -452,7 +452,7 @@ $$
 $$
 p_{0t}(\mathbf{x}(t) \mid \mathbf{x}(0)) = \begin{cases} \mathcal{N}\left(\mathbf{x}(t); \mathbf{x}(0), \left[\sigma^2(t) - \sigma^2(0)\right]\mathbf{I}\right), & \text{(VE SDE)} \\ \mathcal{N}\left(\mathbf{x}(t); \mathbf{x}(0)e^{-\frac{1}{2}\int_0^t \beta(s)\mathrm{d}s}, \mathbf{I} - \mathbf{I}e^{-\int_0^t \beta(s)\mathrm{d}s}\right), & \text{(VP SDE)} \\ \mathcal{N}\left(\mathbf{x}(t); \mathbf{x}(0)e^{-\frac{1}{2}\int_0^t \beta(s)\mathrm{d}s}, \left[1 - e^{-\int_0^t \beta(s)\mathrm{d}s}\right]^2\mathbf{I}\right). & \text{(sub-VP SDE)} \end{cases}
 $$
-核对三项结果：VE 漂移为零故均值恒为 $\mathbf{x}(0)$、方差为 $\int_0^t \frac{\mathrm{d}[\sigma^2(s)]}{\mathrm{d}s}\mathrm{d}s\,\mathbf{I} = [\sigma^2(t) - \sigma^2(0)]\mathbf{I}$；分别将 $\boldsymbol{\Sigma}_{\mathrm{VP}}(0) = \mathbf{0}$ 代入 Eq. (26)、将 $\boldsymbol{\Sigma}_{\mathrm{sub\text{-}VP}}(0) = \mathbf{0}$ 代入 Eq. (28) 立得 VP 核方差 $(1 - e^{-\int_0^t \beta(s)\mathrm{d}s})\mathbf{I}$ 与 sub-VP 核方差 $(1 - 2e^{-\int_0^t \beta(s)\mathrm{d}s} + e^{-2\int_0^t \beta(s)\mathrm{d}s})\mathbf{I} = (1 - e^{-\int_0^t \beta(s)\mathrm{d}s})^2\mathbf{I}$。这确保了三类 SDE 均可直接套用 Eq. (7) 高效单步采样训练。
+三项关键结果：VE 漂移为零故均值恒为 $\mathbf{x}(0)$、方差为 $\int_0^t \frac{\mathrm{d}[\sigma^2(s)]}{\mathrm{d}s}\mathrm{d}s\,\mathbf{I} = [\sigma^2(t) - \sigma^2(0)]\mathbf{I}$；分别将 $\boldsymbol{\Sigma}_{\mathrm{VP}}(0) = \mathbf{0}$ 代入 Eq. (26)、将 $\boldsymbol{\Sigma}_{\mathrm{sub\text{-}VP}}(0) = \mathbf{0}$ 代入 Eq. (28) 立得 VP 核方差 $(1 - e^{-\int_0^t \beta(s)\mathrm{d}s})\mathbf{I}$ 与 sub-VP 核方差 $(1 - 2e^{-\int_0^t \beta(s)\mathrm{d}s} + e^{-2\int_0^t \beta(s)\mathrm{d}s})\mathbf{I} = (1 - e^{-\int_0^t \beta(s)\mathrm{d}s})^2\mathbf{I}$。这确保了三类 SDE 均可直接套用 Eq. (7) 高效单步采样训练。
 【Appendix C：实验用具体 SDE 实例化与截断策略（Eqs. (30)–(34)）】
 本节把抽象调度落到具体函数形式并交代实践中的数值陷阱：
 - VE SDE 具体化（Eqs. (30)–(31)）：SMLD 将像素归一化至 $[0, 1]$，采用等比噪声序列 $\sigma(\frac{i}{N}) = \sigma_i = \sigma_{\min}(\frac{\sigma_{\max}}{\sigma_{\min}})^{\frac{i-1}{N-1}}$（$\sigma_{\min} = 0.01$，$\sigma_{\max}$ 按 Song & Ermon (2020) Technique 1 选取，如 CIFAR-10 取 50）。令 $N \to \infty$ 得 $\sigma(t) = \sigma_{\min}(\frac{\sigma_{\max}}{\sigma_{\min}})^t$（$t \in (0, 1]$），对 $\sigma^2(t)$ 求导得 $\frac{\mathrm{d}[\sigma^2(t)]}{\mathrm{d}t} = 2\sigma_{\min}^2(\frac{\sigma_{\max}}{\sigma_{\min}})^{2t}\log\frac{\sigma_{\max}}{\sigma_{\min}}$，代入 Eq. (21) 与 Eq. (29)（取 $\sigma(0)=\sigma_0=0$）即得 Eq. (30) 与 Eq. (31)：
@@ -483,7 +483,7 @@ $$
    - `(c) DDPM (variance)`（`Variance of Perturbation Kernels`）：纵轴为扰动核方差（0.0 至 1.0），即离散 $1-\alpha_i$ 对比连续 $1 - e^{-\frac{1}{2}t^2(\bar{\beta}_{\max}-\bar{\beta}_{\min})-t\bar{\beta}_{\min}}$；两条曲线从 0.0 平滑单调上升并在 $t \ge 0.7$ 饱和逼近 1.0，几乎完全重合。
 4. 趋势与异常：肉眼尺度下三图几乎无偏差，但图幅采用线性纵轴且范围较大（尤其图 (a) 纵轴高达 2500），因此无法直接分辨 $t \to 0$ 极小噪声区间的相对误差——而 Appendix H.2 恰恰披露，连续 VP 模型在 $t \to 0$ 时与原始离散 DDPM 步进的微小方差失配足以显著恶化 FID（迫使连续 VP 改用 Euler-Maruyama 预测器）。
 5. 正文对应：直接检验 Appendix B–C Eqs. (30)–(33) 的连续极限近似精度，并解释为何离散训练的 $N=1000$ 模型可直接套用连续 SDE 求解器与概率流 ODE（Table 1、Table 2）。
-6. 结论与边界：验证了宏观时间区间内离散与连续扰动核的高度一致，但不涵盖 $t \approx 0$ 对数尺度的相对误差检验，也未纳入 sub-VP（因 sub-VP 无既有离散原型）。
+6. 核心结论：验证了宏观时间区间内离散与连续扰动核的高度一致，但不涵盖 $t \approx 0$ 对数尺度的相对误差检验，也未纳入 sub-VP（因 sub-VP 无既有离散原型）。
 ## 8.Appendix D: Probability Flow ODE
 原文 Appendix D 分为五个小节（D.1–D.5），系统补完 Section 4.3 概率流 ODE 的一般化证明、精确对数似然计算、固定离散与黑盒自适应采样实现，以及隐编码唯一可识别性的实证检验（覆盖公式组 Eqs. (35)–(44)、Fig. 6 及 [Fig7 精读](#fig7)、[Fig8 精读](#fig8)）。
 【Appendix D.1：一般矩阵扩散概率流 ODE 推导（Eqs. (35)–(37)）】
@@ -542,7 +542,7 @@ $$
 3. 逐项展开：在全部 100 个维度上，红、蓝两条折线的波峰、波谷、符号正负与幅值高低紧密贴合，绝大多数维度上两点几乎重合；仅在少数极值尖峰维度（如第 33、46、85 维附近）可见约 10–25 个单位的小幅偏差。
 4. 趋势与异常：两条曲线并未出现传统可逆流网络常见的维度置换、符号翻转或正交旋转错位，说明无参数前向 SDE 确实将隐空间坐标系钉死在同一全局规范下；但极少数高幅值维度的偏差也反映出有限容量网络的分数近似误差会在 ODE 积分路径上小幅累积。
 5. 正文对应：直接支撑 Section 4.3 的“Uniquely identifiable encoding”主张与 Appendix D.5 首段说明。
-6. 结论与边界：单张随机图像的前 100 维虽极具视觉说服力，但样本量仅为 1 且未覆盖其余 2972 维；统计显著性需结合下一张覆盖全部维度与 16 张图像的 [Fig8 精读](#fig8) 共同判断。
+6. 核心结论：单张随机图像的前 100 维虽极具视觉说服力，但样本量仅为 1 且未覆盖其余 2972 维；统计显著性需结合下一张覆盖全部维度与 16 张图像的 [Fig8 精读](#fig8) 共同判断。
 <a id="fig8"></a>
 #### Fig8:
 1. 位置与目的：原文 Figure 8，位于 Appendix D.5，以跨图像统计分布定量检验 `Model A` 与 `Model B` 在 16 张 CIFAR-10 图像、全部 3072 个隐编码维度上的数值接近度与线性相关性。
@@ -552,7 +552,7 @@ $$
    - 右面板：直方图高度左偏并剧烈聚集在 $0.90$–$1.00$ 区间（峰值单柱超过 650 个维度，绝大部分维度相关系数高于 $0.75$，低于 $0.50$ 的维度微乎其微）；内嵌的第 1 维散点图 $x_1(T)$ 中 16 个红点紧密排布在直线附近，相关系数高达 $r = 0.96$。
 4. 趋势与异常：尽管绝大多数维度高度相关，左面板仍存在超过 100 的离群维度差值，右面板直方图尾部亦存在少量相关系数落在 $0.60$–$0.80$ 甚至更低的维度，说明两模型的编码并非逐维零误差恒等，而是受限于各自训练收敛精度与网络容量差异。
 5. 正文对应：共同构成 Section 4.3 与 Section 6“唯一可识别编码”主张的唯一实证基础。
-6. 结论与边界：该图证实不同深度的 NCSN++ 模型在 CIFAR-10 上确实能产出高度对齐的隐表示；但检验边界同样明显——仅评估了 16 张图像、同一数据集（CIFAR-10）、同一 SDE（VE）与同族 U-Net 架构（仅改残差块深度 4 vs 8），尚未验证跨异构架构（如 Transformer vs U-Net）或跨不同随机数据集划分时的可识别性强度。
+6. 核心结论：该图证实不同深度的 NCSN++ 模型在 CIFAR-10 上确实能产出高度对齐的隐表示；但检验边界同样明显——仅评估了 16 张图像、同一数据集（CIFAR-10）、同一 SDE（VE）与同族 U-Net 架构（仅改残差块深度 4 vs 8），尚未验证跨异构架构（如 Transformer vs U-Net）或跨不同随机数据集划分时的可识别性强度。
 ## 9.Appendix E-G: Reverse Diffusion, Ancestral Sampling and PC Algorithms
 原文 Appendices E–G 完整构建了 Section 4.1–4.2 的三类核心随机采样机制及全篇全部 5 个算法框：Appendix E 提出通用的逆向扩散采样器（Eqs. (45)–(46)）并证明 DDPM 祖先采样 Eq. (4) 是逆时间 VP SDE 的一阶等价离散化；Appendix F 仿照 Ho et al. (2020) 为 SMLD 补推 DDPM 型变分祖先采样（Eq. (47)）；Appendix G 给出全部 Predictor-Corrector 与朗之万校正算法伪代码（[Algorithm1 精读](#algorithm1) 至 [Algorithm5 精读](#algorithm5)）、Tweedie 终末去噪原理、离散时间步测试期插值策略（对比 Table 1 与 [Table4 精读](#table4)）、网格最优信噪比汇总（[Table5 精读](#table5)）以及 $256 \times 256$ LSUN 上的 PC 算力分配实验（[Fig9 精读](#fig9)）。
 【Appendix E：逆向扩散采样器与 DDPM 祖先采样等价性证明（Eqs. (45)–(46)）】
@@ -611,7 +611,7 @@ $$
    - Line 4–5（`for` $j = 1$ `to` $M$ `do`: $\mathbf{x}_i \leftarrow \mathrm{Corrector}(\mathbf{x}_i)$）：固定当前目标时刻 $i$，连续执行 $M$ 步分数 MCMC 校正（如朗之万动力学或 HMC），将带有数值离散误差的 $\mathbf{x}_i$ 拉回当前时刻的真实边缘分布 $p_{i/N}(\mathbf{x})$；该顺序确保校正器始终作用于预测器刚产生的当前尺度误差上。
    - Line 6（`return` $\mathbf{x}_0$）：外层循环结束后返回 $\mathbf{x}_0$（实际所有实验中紧随其后执行单步 Tweedie 去噪）。
 4. 边界条件与特例退化：当 `Predictor` 为恒等映射且 `Corrector` 为退火朗之万动力学时退化为 SMLD 的 Eq. (2)；当 $M=0$（或 `Corrector` 为恒等映射）且 `Predictor` 为 Eq. (4) 时退化为 DDPM 祖先采样。总分数函数评估次数（NFE）为 $N(1 + M)$（若 Predictor 与 Corrector 每次各评估 1 次分数网络，不含末端去噪步）。
-5. 后续用途与适用边界：构成 Algorithms 2–3 的骨架，并可直接套用于 Section 5 与 Appendix I 的条件逆时间 SDE（只需将无条件分数替换为条件分数）。需注意离散网格固定不变，无法像黑盒 RK45 ODE 那样自适应变步长。
+5. 后续用途与特点：构成 Algorithms 2–3 的骨架，并可直接套用于 Section 5 与 Appendix I 的条件逆时间 SDE（只需将无条件分数替换为条件分数）；其离散网格固定，不支持黑盒 RK45 ODE 式的自适应变步长。
 <a id="algorithm2"></a>
 #### Algorithm2:
 1. 编号、题名、章节与目的：原文 Algorithm 2（*PC sampling (VE SDE)*），位于 Appendix G（由 Appendix E 推导、Section 4.2 引用），是 Algorithm 1 在 VE SDE（SMLD）上的具体实例化，组合“逆向扩散预测器 Eq. (46) + 退火朗之万校正器”。
@@ -623,8 +623,8 @@ $$
    - Line 4–5（$\mathbf{z} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$；$\mathbf{x}_i \leftarrow \mathbf{x}'_i + \sqrt{\sigma_{i+1}^2 - \sigma_i^2}\mathbf{z}$）：注入逆向布朗运动随机扩散项 $\mathbf{G}_{i+1}\mathbf{z}$，完成预测步。
    - Line 6–8（`for` $j = 1$ `to` $M$ `do`: $\mathbf{z} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$；$\mathbf{x}_i \leftarrow \mathbf{x}_i + \epsilon_i \mathbf{s}_{\boldsymbol{\theta}^*}(\mathbf{x}_i, \sigma_i) + \sqrt{2\epsilon_i}\mathbf{z}$）：在目标尺度 $\sigma_i$ 上执行 $M$ 步无调整朗之万 MCMC（ULA），修正预测步留下的边缘密度偏移。
    - Line 9（`return` $\mathbf{x}_0$）：返回终末生成图像（实验中在返回前/末步执行 Tweedie 去噪）。
-4. 边界核对与细节说明：当外层循环走到末步 $i = 0$ 时，按约定 $\sigma_0 = 0$，此时 Line 8 中 $\mathbf{s}_{\boldsymbol{\theta}^*}(\mathbf{x}_0, \sigma_0)$ 在实际连续实现中受 Appendix C 截断保护（对应最小尺度 $\sigma_{\min}$ 或 $t = \epsilon = 10^{-5}$，且末端执行去噪而非继续加噪）；单次循环 NFE 为 $1 + M$，当 $N=1000, M=1$ 时总计 2000 NFE（对应 Table 1 与 Table 4 的 `PC1000`）。
-5. 实证作用与边界：该算法驱动了本文全部 VE 最优生成结果，包括 Table 1 `PC1000 reverse diffusion`（3.60）、Table 3 `NCSN++ cont. (deep, VE)`（FID 2.20、IS 9.89）以及 Appendix H.3 的 $1024 \times 1024$ CelebA-HQ（$N=2000, M=1, r=0.15$）；边界在于超参数 $r$ 与 $M$ 需结合总算力预算调优（见 [Fig9 精读](#fig9)）。
+4. 端点处理与细节说明：当外层循环走到末步 $i = 0$ 时，按约定 $\sigma_0 = 0$，此时 Line 8 中 $\mathbf{s}_{\boldsymbol{\theta}^*}(\mathbf{x}_0, \sigma_0)$ 在实际连续实现中受 Appendix C 截断保护（对应最小尺度 $\sigma_{\min}$ 或 $t = \epsilon = 10^{-5}$，且末端执行去噪而非继续加噪）；单次循环 NFE 为 $1 + M$，当 $N=1000, M=1$ 时总计 2000 NFE（对应 Table 1 与 Table 4 的 `PC1000`）。
+5. 实证意义：该算法驱动了本文全部 VE 最优生成结果，包括 Table 1 `PC1000 reverse diffusion`（3.60）、Table 3 `NCSN++ cont. (deep, VE)`（FID 2.20、IS 9.89）以及 Appendix H.3 的 $1024 \times 1024$ CelebA-HQ（$N=2000, M=1, r=0.15$）；边界在于超参数 $r$ 与 $M$ 需结合总算力预算调优（见 [Fig9 精读](#fig9)）。
 <a id="algorithm3"></a>
 #### Algorithm3:
 1. 编号、题名、章节与目的：原文 Algorithm 3（*PC sampling (VP SDE)*），位于 Appendix G（由 Appendix E 推导、Section 4.2 引用），是 Algorithm 1 在 VP SDE（DDPM）上的具体实例化，组合“VP 逆向扩散预测器 Eq. (46) + 退火朗之万校正器”。
@@ -636,8 +636,8 @@ $$
    - Line 4–5（$\mathbf{z} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$；$\mathbf{x}_i \leftarrow \mathbf{x}'_i + \sqrt{\beta_{i+1}}\mathbf{z}$）：叠加标准差为 $\sqrt{\beta_{i+1}}$ 的逆向扩散噪声。
    - Line 6–8（`for` $j = 1$ `to` $M$ `do`: $\mathbf{z} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$；$\mathbf{x}_i \leftarrow \mathbf{x}_i + \epsilon_i \mathbf{s}_{\boldsymbol{\theta}^*}(\mathbf{x}_i, i) + \sqrt{2\epsilon_i}\mathbf{z}$）：在时间步 $i$ 上执行 $M$ 步朗之万校正。
    - Line 9（`return` $\mathbf{x}_0$）：返回样本 $\mathbf{x}_0$（末端加 Tweedie 去噪）。
-4. 边界核对与重要工程例外：与 Algorithm 2 相比，VP 的预测器对 $t \to 0$ 处方差匹配更敏感——Appendix H.2 明确披露，对于<font color="#ff0000">连续训练的 VP 与 sub-VP 模型</font>（`DDPM++ cont.`），原始 DDPM 离散形式（Algorithm 3 第 3–5 行）在 $t \to 0$ 时与连续过程方差不匹配会显著恶化 FID，因此作者在连续 VP/sub-VP 模型上将 Predictor 替换为了直接离散化连续 SDE 的 Euler-Maruyama 求解器。
-5. 实证作用与边界：在离散 DDPM 上（Table 1 `PC1000 reverse diffusion`）将 FID 从 3.24 改善至 3.18；但因校正器在 VP 上的收益极微（见 [Table4 精读](#table4) 与 [Table5 精读](#table5) 中极小的 $r=0.01$）却使算力翻倍，Appendix H.1 的 VP 架构搜索中作者直接省去了校正步。
+4. 端点处理与重要工程例外：与 Algorithm 2 相比，VP 的预测器对 $t \to 0$ 处方差匹配更敏感——Appendix H.2 指出，对于<font color="#ff0000">连续训练的 VP 与 sub-VP 模型</font>（`DDPM++ cont.`），原始 DDPM 离散形式（Algorithm 3 第 3–5 行）在 $t \to 0$ 时与连续过程方差不匹配会显著恶化 FID，因此作者在连续 VP/sub-VP 模型上将 Predictor 替换为了直接离散化连续 SDE 的 Euler-Maruyama 求解器。
+5. 实证意义：在离散 DDPM 上（Table 1 `PC1000 reverse diffusion`）将 FID 从 3.24 改善至 3.18；但因校正器在 VP 上的收益极微（见 [Table4 精读](#table4) 与 [Table5 精读](#table5) 中极小的 $r=0.01$）却使算力翻倍，Appendix H.1 的 VP 架构搜索中作者直接省去了校正步。
 <a id="algorithm4"></a>
 #### Algorithm4:
 1. 编号、题名、章节与目的：原文 Algorithm 4（*Corrector algorithm (VE SDE).*），位于 Appendix G，将 Song & Ermon (2019) 的退火朗之万动力学重构为以信噪比 $r$ 驱动的自适应步长校正算法，既可独立充当纯校正采样器（C2000），其内层循环（Lines 3–7）也直接作为 Algorithm 2 中 `Corrector` 的步长计算与更新内核。
@@ -652,8 +652,8 @@ $$
    - Line 7（$\mathbf{x}_i^j \leftarrow \mathbf{x}_i^{j-1} + \epsilon \mathbf{g} + \sqrt{2\epsilon}\mathbf{z}$）：执行一步朗之万更新。
    - Line 8（$\mathbf{x}_{i-1}^0 \leftarrow \mathbf{x}_i^M$）：将第 $i$ 尺度末态无缝衔接为第 $i-1$ 尺度初态。
    - 末行（`return` $\mathbf{x}_0^0$，原文末行未编行号）：退火完毕返回 $\mathbf{x}_0^0$。
-4. 边界与数值稳健性：若 $\|\mathbf{g}\|_2$ 接近零则 $\epsilon$ 存在数值发散风险，且单样本 $\|\mathbf{z}\|_2$ 存在随机波动；对此 Appendix G 明确规定大批量下用小批量平均范数代替单样本 $\|\cdot\|_2$、小批量下用 $\sqrt{d}$ 替代 $\|\mathbf{z}\|_2$。同时需注意：当仅将其内层嵌入 Algorithm 2 充当校正器时，并不执行 Line 1 的重新初始化与 Line 8 的纯退火衔接。
-5. 实证作用与边界：使 VE 校正器彻底摆脱了对特定数据集噪声尺度的脆弱手工步长调优，在 CIFAR-10 上只需将 $r$ 设在 $0.16$–$0.17$（LSUN 为 $0.075$、CelebA-HQ $1024 \times 1024$ 为 $0.15$）即可稳定发挥大幅降 FID 作用；然而作为独立采样器（C2000，$r=0.22$）时 FID 仍高达 20.43，印证无预测器时有限步朗之万难以跨尺度快速混合。
+4. 数值稳健性：若 $\|\mathbf{g}\|_2$ 接近零则 $\epsilon$ 存在数值发散风险，且单样本 $\|\mathbf{z}\|_2$ 存在随机波动；对此 Appendix G 明确规定大批量下用小批量平均范数代替单样本 $\|\cdot\|_2$、小批量下用 $\sqrt{d}$ 替代 $\|\mathbf{z}\|_2$。同时需注意：当仅将其内层嵌入 Algorithm 2 充当校正器时，并不执行 Line 1 的重新初始化与 Line 8 的纯退火衔接。
+5. 实证意义：使 VE 校正器彻底摆脱了对特定数据集噪声尺度的脆弱手工步长调优，在 CIFAR-10 上只需将 $r$ 设在 $0.16$–$0.17$（LSUN 为 $0.075$、CelebA-HQ $1024 \times 1024$ 为 $0.15$）即可稳定发挥大幅降 FID 作用；然而作为独立采样器（C2000，$r=0.22$）时 FID 仍高达 20.43，印证无预测器时有限步朗之万难以跨尺度快速混合。
 <a id="algorithm5"></a>
 #### Algorithm5:
 1. 编号、题名、章节与目的：原文 Algorithm 5（*Corrector algorithm (VP SDE).*），位于 Appendix G，为 VP SDE（DDPM）提供带信号保留缩放因子 $\alpha_i$ 的信噪比自适应朗之万校正算法，作为纯校正器（VP C2000）及 Algorithm 3 的校正步内核。
@@ -664,8 +664,8 @@ $$
    - Line 5（$\mathbf{g} \leftarrow \mathbf{s}_{\boldsymbol{\theta}^*}(\mathbf{x}_i^{j-1}, i)$）：以离散时间索引 $i$ 为条件计算当前 VP 分数向量 $\mathbf{g}$。
    - Line 6（$\epsilon \leftarrow 2\alpha_i (r \|\mathbf{z}\|_2 / \|\mathbf{g}\|_2)^2$）：<font color="#ff0000">与 Algorithm 4 的核心差异在于额外乘以因子</font> $\alpha_i \in (0, 1)$。原因在于 VP 过程在较大时间步 $i$ 处将信号幅值衰减了 $\sqrt{\alpha_i}$ 且噪声方差有界趋近 1（而 VE 的状态幅值不衰减），乘以 $\alpha_i$ 等价于把有效信噪比随高噪声步平滑缩放为 $\sqrt{\alpha_i}\,r$，从而在高噪声步（$\alpha_i \ll 1$）自动收紧步长防止过度扰动，在低噪声步（$\alpha_i \to 1$）自然恢复至完整信噪比 $r$。
    - Line 7–8 与末行（$\mathbf{x}_i^j \leftarrow \mathbf{x}_i^{j-1} + \epsilon \mathbf{g} + \sqrt{2\epsilon}\mathbf{z}$；$\mathbf{x}_{i-1}^0 \leftarrow \mathbf{x}_i^M$；`return` $\mathbf{x}_0^0$）：执行朗之万更新、跨尺度衔接并返回 $\mathbf{x}_0^0$。
-4. 边界核对：小批量与大批量范数替代策略同 Algorithm 4；若应用于连续时间 VP 或 sub-VP 模型，对应地可将 $\alpha_i$ 替换为连续均值平方衰减因子 $e^{-\int_0^t \beta(s)\mathrm{d}s}$。
-5. 实证作用与边界：结合 [Table5 精读](#table5) 可见，VP 在 `PC1000` 下的最优 $r$ 仅为 $0.01$（ancestral / reverse diffusion）或 $0.04$（probability flow），比 VE（$0.16$–$0.17$）小一个数量级，说明 VP 预测器本身的离散化已较精确，校正器仅需极微幅修正即可（甚至在舍入插值 [Table4 精读](#table4) 中不敌翻倍预测器 P2000），因此实际工程中对 VP/sub-VP 常优先评估是否需要付出双倍 NFE 启用该校正器。
+4. 实现细节：小批量与大批量范数替代策略同 Algorithm 4；若应用于连续时间 VP 或 sub-VP 模型，对应地可将 $\alpha_i$ 替换为连续均值平方衰减因子 $e^{-\int_0^t \beta(s)\mathrm{d}s}$。
+5. 实证意义：结合 [Table5 精读](#table5) 可见，VP 在 `PC1000` 下的最优 $r$ 仅为 $0.01$（ancestral / reverse diffusion）或 $0.04$（probability flow），比 VE（$0.16$–$0.17$）小一个数量级，说明 VP 预测器本身的离散化已较精确，校正器仅需极微幅修正即可（甚至在舍入插值 [Table4 精读](#table4) 中不敌翻倍预测器 P2000），因此实际工程中对 VP/sub-VP 常优先评估是否需要付出双倍 NFE 启用该校正器。
 <a id="fig9"></a>
 #### Fig9:
 1. 位置与目的：原文 Figure 9（题意 *PC sampling for LSUN bedroom and church*），位于 Appendix G（正文 Section 4.2 引用），用于在更高分辨率（$256 \times 256$）的连续训练 VE 模型（`NCSN++`）上定性检验总 NFE 预算固定时，将算力如何在“预测步”与“校正步”之间切分才能获得最佳图像质量。
@@ -676,7 +676,7 @@ $$
    - 顶部行（`3000` NFE）：$M=1$（1500 P + 1500 C）与 $M=2$（1000 P + 2000 C）画质最为精致自然，即便 $M=3$（750 P + 2250 C）也已能维持清晰建筑与室内结构，说明只有当预测步数本身达到足够门槛（约 $\ge 750$–$1000$ 步）后，增加校正步才能稳定产生正收益。
 4. 趋势与异常：该图暴露了一个正文未细讲的关键失效模式——<font color="#ff0000">当总算力预算紧张（如 1000 NFE）时，强行把预算拆给校正器</font>（$M \ge 1$）<font color="#ff0000">反而会因削减预测器步数而导致画面彻底崩溃</font>（1000 NFE 行最优反而是纯预测 $M=0$）。“预测与校正折中分配最佳”的结论严格以足够高的总预算（如 2000–3000 NFE）为前提。
 5. 正文对应：呼应 Section 4.2 末句与 Appendix G `Training` / `Hyper-parameters` 说明，补充了 Table 1 未涵盖的连续训练模型与高分辨率场景。
-6. 结论与边界：直观说明在高分辨率连续 VE SDE 上维持充足预测步数并搭配 1–2 步朗之万校正可显著提升保真度；局限在于全程仅展示单一随机种子生成的视觉样例，未提供对应的定量 FID 矩阵，且固定 $r=0.075$ 未针对不同 $(N, M)$ 组合重新调优。
+6. 核心结论：直观说明在高分辨率连续 VE SDE 上维持充足预测步数并搭配 1–2 步朗之万校正可显著提升保真度；局限在于全程仅展示单一随机种子生成的视觉样例，未提供对应的定量 FID 矩阵，且固定 $r=0.075$ 未针对不同 $(N, M)$ 组合重新调优。
 <a id="table4"></a>
 #### Table4:
 1. 位置与目的：原文 Table 4（题意 *Comparing different samplers on CIFAR-10, where "P2000" uses the rounding interpolation between noise scales*），位于 Appendix G，作为正文 Table 1 的关键对照敏感性实验，回答“把离散模型扩展到 `P2000` 时的插值方式由线性插值换成舍入插值 $\mathbf{s}'_{\boldsymbol{\theta}}(\mathbf{x}, i) = \mathbf{s}_{\boldsymbol{\theta}}(\mathbf{x}, \lfloor i/2 \rfloor)$ 后，PC1000 相对 P2000 的优势是否仍然成立”。
@@ -686,7 +686,7 @@ $$
    - VP SDE（DDPM）：<font color="#ff0000">舍入插值带来戏剧性反转</font>——`P2000` 在 ancestral sampling 降至粗体 **3.11 ± .03**（反超 `PC1000` 的 `3.21 ± .02` 与 Table 1 线性插值的 `3.24`），在 reverse diffusion 降至粗体 **3.10 ± .03**（反超 `PC1000` 的 `3.18 ± .01` 与 Table 1 线性插值的 `3.19`）；仅在 probability flow 行，`PC1000` 仍以粗体 **3.06 ± .03** 保持全场最低并胜过 `P2000` 的 `3.25 ± .04`。
 4. 趋势与异常：Table 4 与 Table 1 并置揭示了两项极易被只读正文读者忽略的硬事实：（1）正弦时间嵌入对非整数输入 $i/2$ 的外推在不同 SDE 上表现迥异，对离散 DDPM 而言舍入插值（保持在训练见过的整数时间嵌入上）显著优于线性插值；（2）一旦使用舍入插值，在 VP SDE 的两类随机预测器上，单纯把预测步数翻倍（P2000）就能战胜 PC1000，这从实证上进一步印证了 Appendix H.1“对 VP 模型省去校正器”的合理性。
 5. 正文对应：直接检验 Appendix G `Ad-hoc interpolation methods for noise scales` 的论述，并对正文 Section 4.2“PC1000 始终优于 P2000”的总体印象提供关键限定。
-6. 结论与边界：说明 PC 采样器对 VE SDE 与确定性 probability flow 预测器具有压倒性、稳健的提升，但在 VP 随机预测器上其相对加倍预测步数的优势取决于离散插值协议；且该对比仍局限于离散训练的 1000 步模型。
+6. 核心结论：说明 PC 采样器对 VE SDE 与确定性 probability flow 预测器具有压倒性、稳健的提升，但在 VP 随机预测器上其相对加倍预测步数的优势取决于离散插值协议；且该对比仍局限于离散训练的 1000 步模型。
 <a id="table5"></a>
 #### Table5:
 1. 位置与目的：原文 Table 5（题意 *Optimal signal-to-noise ratios of different samplers*），位于 Appendix G，记录 Table 1 与 Table 4 全部带校正器实验在 CIFAR-10 上按 $0.01$ 步长网格搜索得到的最优信噪比超参数 $r$，回答“不同 SDE 与不同预测器各需要多强的校正器步长”。
@@ -696,7 +696,7 @@ $$
    - VP SDE（DDPM）：纯校正器 `C2000` 最优 $r = 0.27$；然而进入 `PC1000` 后，最优 $r$ 骤降一个数量级：ancestral 为 `0.01`、reverse diffusion 为 `0.01`（触及 $0.01$ 网格搜索下界！），probability flow 为 `0.04`。
 4. 趋势与异常：VP SDE 在 `PC1000` 的 ancestral 与 reverse diffusion 上最优 $r$ 恰落在网格搜索最小非零值 `0.01`（而 `probability flow` 需要稍大的 `0.04` 以弥补确定性无噪预测器的局部漂移误差）；这一量级悬殊（`0.01` vs VE 的 `0.16–0.17`）与 Table 1/4 的 FID 差距完全互洽：VE 预测步离散误差大故需要较强 MCMC 校正，而 VP 预测步本身逼近精度高，过大的校正步长反而破坏轨迹精度。
 5. 正文对应：支撑 Appendix G `Hyper-parameters of the samplers`、Algorithms 4–5 的步长公式，并解释为何 Appendix H.1 架构搜索对 VE 固定采用 $r = 0.16$ 而对 VP 直接省略校正器。
-6. 结论与边界：该表提供了极具复现价值的参数基准，同时也暴露出 Section 6 坦承的“采样超参数强依赖 SDE 与预测器、缺乏自动选择规则”这一现实短板（且未报告 $r$ 的敏感度曲线及 $0 < r < 0.01$ 区间表现）。
+6. 核心结论：该表提供了极具复现价值的参数基准，同时也暴露出 Section 6 坦承的“采样超参数强依赖 SDE 与预测器、缺乏自动选择规则”这一现实短板（且未报告 $r$ 的敏感度曲线及 $0 < r < 0.01$ 区间表现）。
 ## 10.Appendix H-I: Architecture Improvements and Controllable Generation
 原文 Appendices H–I 详述 Section 4.4 的现代网络架构消融与 $1024 \times 1024$ 高清生成实验（Appendix H.1–H.3，含 [Fig10 精读](#fig10) 与 Figs. 11–12），以及 Section 5 可控生成与广义贝叶斯逆问题的完整数学推导、正交解耦技巧与扩展定性图集（Appendix I.1–I.4，覆盖 Eqs. (48)–(50)、[Fig13 精读](#fig13) 与 Figs. 14–17）。
 【Appendix H.1：架构探索实验协议与五项候选组件】
@@ -704,7 +704,7 @@ $$
 在 Ho et al. (2020) U-Net 基础上，作者系统测试了五项来自现代 GAN 的组件（VE 消融箱线图见 [Fig10 精读](#fig10)）：（1）基于有限冲激响应（FIR）的抗锯齿上下采样（Zhang, 2019；超参沿用 StyleGAN-2）；（2）全部跳连（skip connections）乘以 $1/\sqrt{2}$ 缩放（ProgressiveGAN / StyleGAN / StyleGAN-2）；（3）用 BigGAN 残差块（Brock et al., 2018）替换 DDPM 原残差块；（4）每分辨率残差块数由 2 增至 4；（5）引入 StyleGAN-2 渐进式增长架构（输入侧测试 `input skip` 与 `residual`，输出侧测试 `output skip` 与 `residual`）。此外，作者还试验了 ProgressiveGAN/StyleGAN 常用的均衡学习率（equalized learning rates），但在早期实验中发现该技巧对分数模型有害，故果断放弃。
 【Appendix H.2：CIFAR-10 架构胜出配置、连续目标迁移与 Fig. 11】
 全部 144 种候选组合的消融结果表明，五项组件在 VE SDE 上均在均值意义下稳定改善 CIFAR-10 与 CelebA 的 FID（[Fig10 精读](#fig10)）：VE 最优模型命名为 **NCSN++**，采用 FIR 上下采样、$1/\sqrt{2}$ 跳连缩放、BigGAN 残差块、每分辨率 4 残差块，以及输入 `residual` + 输出无渐进架构（离散最低检查点 FID 2.45）；VP 最优模型命名为 **DDPM++**，相比 NCSN++ 去掉了 FIR 与渐进式结构（注：NCSN++ 自身在 VP 全部 144 组配置中也高居第 4 名；DDPM++ 离散最低 FID 2.78），并因动力学相似直接迁移至 sub-VP SDE。
-随后，作者将两类最优架构由离散目标迁移至连续目标 Eq. (7) 并加深网络：用随机傅里叶特征嵌入（random Fourier feature embeddings，Tancik et al., 2020，尺度参数固定为 `16`）替换离散正弦位置编码以条件化连续时间，并将训练迭代缩短至 0.95M 以抑制过拟合。由此，`NCSN++ cont. (VE)` 将 CIFAR-10 FID 从 2.45 降至 2.38；进一步将每分辨率残差块加倍至 8 块得到 `NCSN++ cont. (deep, VE)`，创下无条件 FID 2.20、IS 9.89（**Fig. 11** 展示了该模型生成的密集 $32 \times 32$ 无条件 CIFAR-10 随机样本网格，涵盖汽车、马、船、飞机、鸟、青蛙、狗、卡车等全部类别，纹理锐利且色彩与姿态多样性高）。对 `DDPM++ cont.`，VP 与 sub-VP 的 FID 分别改善至 2.55 与 2.61；作者在此披露了一项关键采样修正——<font color="#ff0000">连续训练的 VP/sub-VP 模型必须将预测器从祖先采样/逆向扩散换回 Euler-Maruyama 求解器</font>，因为原 DDPM 离散格式在 $t \to 0$ 时与连续过程方差不匹配，会严重恶化 FID。网络加深后（0.95M 迭代），`DDPM++ cont. (deep)` 的 VP 与 sub-VP 双双达到 FID 2.41，sub-VP 末检查点测试似然创下 2.99 bits/dim。经逐字核对原文还需指出一处正文表格对照笔误：Appendix H.2 在叙述 `DDPM++ cont.` 段落中写道“As shown in Table 2, the likelihood values are 3.21 and 3.05 bits/dim for VP and sub-VP SDEs respectively”，而对照正文 Table 2 可确证 `3.21` 与 `3.05` 实际属于上一行的 `DDPM cont.`，真正的 `DDPM++ cont.` 似然为 `3.16` 与 `3.02` bits/dim。
+随后，作者将两类最优架构由离散目标迁移至连续目标 Eq. (7) 并加深网络：用随机傅里叶特征嵌入（random Fourier feature embeddings，Tancik et al., 2020，尺度参数固定为 `16`）替换离散正弦位置编码以条件化连续时间，并将训练迭代缩短至 0.95M 以抑制过拟合。由此，`NCSN++ cont. (VE)` 将 CIFAR-10 FID 从 2.45 降至 2.38；进一步将每分辨率残差块加倍至 8 块得到 `NCSN++ cont. (deep, VE)`，创下无条件 FID 2.20、IS 9.89（**Fig. 11** 展示了该模型生成的密集 $32 \times 32$ 无条件 CIFAR-10 随机样本网格，涵盖汽车、马、船、飞机、鸟、青蛙、狗、卡车等全部类别，纹理锐利且色彩与姿态多样性高）。对 `DDPM++ cont.`，VP 与 sub-VP 的 FID 分别改善至 2.55 与 2.61；作者在此指出了一项关键采样修正——<font color="#ff0000">连续训练的 VP/sub-VP 模型必须将预测器从祖先采样/逆向扩散换回 Euler-Maruyama 求解器</font>，因为原 DDPM 离散格式在 $t \to 0$ 时与连续过程方差不匹配，会严重恶化 FID。网络加深后（0.95M 迭代），`DDPM++ cont. (deep)` 的 VP 与 sub-VP 双双达到 FID 2.41，sub-VP 末检查点测试似然创下 2.99 bits/dim。另需留意一处原文表格引述笔误：Appendix H.2 在叙述 `DDPM++ cont.` 时写道“As shown in Table 2, the likelihood values are 3.21 and 3.05 bits/dim for VP and sub-VP SDEs respectively”，对照正文 Table 2 可知 `3.21` 与 `3.05` 属于上一行的 `DDPM cont.`，而 `DDPM++ cont.` 的似然实际为 `3.16` 与 `3.02` bits/dim。
 【Appendix H.3：$1024 \times 1024$ CelebA-HQ 高清生成与 Fig. 12】
 为验证高分辨率可扩展性，作者在 $1024 \times 1024$ CelebA-HQ 上使用连续 VE 目标 Eq. (7) 训练修改版 NCSN++（此前仅 GAN 与 VQ-VAE-2 可胜任该分辨率）：批大小 8、EMA 衰减率提高至 `0.9999`、训练约 2.4M 迭代、随机傅里叶特征尺度 `16`，渐进架构调整为输入 `input skip` + 输出 `output skip`（完整网络细节存于开源代码 `https://github.com/yang-song/score_sde`）；推理采用 2000 步 PC 采样（reverse diffusion 预测器 + 每步 1 步朗之万校正，$r = 0.15$）。**Fig. 12** 展示了 2 幅大图与下方 $4 \times 4$ 共 18 张 $1024 \times 1024$ 生成人脸：发丝细节、肤质高光与自然光照极具真实感，但正如作者坦率承认，细看部分人脸仍存在肉眼可见的面部对称性瑕疵（如双眼/眉形微弱不对称与局部背景伪影），且原文未汇报该分辨率下的定量 FID。
 【Appendix I：一般条件逆时间 SDE 与四类可控生成（Eqs. (48)–(50)）】
@@ -758,7 +758,7 @@ $$
    - `Progressive Arch. (input, output)`（下右，9 种输入/输出渐进组合并列，依次为 `none, none`、`input_skip, none`、`residual, none`、`none, output_skip`、`input_skip, output_skip`、`residual, output_skip`、`none, residual`、`input_skip, residual`、`residual, residual`）：无渐进基线 `none, none`（最左深蓝箱）在两数据集上的中位数与上尾均处于偏高位置（CIFAR-10 约 3.35，CelebA 约 3.65）；而带渐进连接的大多数配置均显著下移，其中绿色第 3 组 `residual, none` 在 CIFAR-10 与 CelebA 上均保持极低中位数与紧致箱体（恰为最终 `NCSN++` 选定方案）。
 4. 趋势与异常：虽然 5 项组件在均值上全部有效，但交互复杂度同样可见——例如 `Progressive Arch.` 的 9 个变体在两个数据集上的最优排序并不完全一致（作者坦言难以断言哪一组渐进变体在所有场景一致最优），且 CIFAR-10 上 `num_res_blocks=4` 与部分渐进组合仍出现少量高于 4.0 的离群点，说明单一组件无法保证单次配置不退化，仍需组合协同。
 5. 正文对应：直接支撑 Section 4.4 与 Appendix H.1–H.2 的架构定型逻辑，清晰解释 `NCSN++` 五大组件选择的定量来源。
-6. 结论与边界：该图在 144 组大范围组合搜索上为 VE SDE 架构改进提供了扎实的边际分布证据；边界在于仅展示 VE 消融图（VP 消融因算力限制未测 CelebA 且未绘对应箱线图），也未按参数量或 FLOPs 归一化对比 `num_res_blocks=4` 与 BigGAN 残差块增加的计算成本。
+6. 核心结论：该图在 144 组大范围组合搜索上为 VE SDE 架构改进提供了扎实的边际分布证据；边界在于仅展示 VE 消融图（VP 消融因算力限制未测 CelebA 且未绘对应箱线图），也未按参数量或 FLOPs 归一化对比 `num_res_blocks=4` 与 BigGAN 残差块增加的计算成本。
 <a id="fig13"></a>
 #### Fig13:
 1. 位置与目的：原文 Figure 13（题意 *Class-conditional image generation by solving the conditional reverse-time SDE with PC*），位于 Appendix I.1，作为正文 Fig. 4 左面板（仅含汽车与马 2 类）的全量扩展，完整展示 CIFAR-10 全部 10 个类别的类别条件生成效果，并用分类准确率随噪声尺度变化曲线解释噪声条件分类器在不同扩散阶段的引导有效区间。
@@ -770,7 +770,7 @@ $$
    - 准确率曲线：当 $\sigma \in [10^{-2}, 10^{-1}]$（低噪声区间）时，噪声条件 Wide-ResNet-28-10 保持高于 90% 的高准确率平台；当 $\sigma$ 从 $10^{-1}$ 增至 $10^0$ 时准确率呈陡峭 S 型滑坡，在 $\sigma \approx 10^0$ 附近跌至约 50%；当 $\sigma \ge 10^1$（高噪声区间）时，准确率迅速衰减逼近 10 分类随机猜测基线（约 0.10）。
 4. 趋势与异常：将准确率曲线与生成机制结合可见一条深层机理——在逆向采样早期的极高噪声阶段（$\sigma > 10^1$），图像几乎退化为纯噪声、分类器接近随机输出，因此条件引导力 $\nabla_{\mathbf{x}}\log p_t(\mathbf{y} \mid \mathbf{x})$ 真正起决定性语义分流作用的窗口集中在中等噪声过渡带（$\sigma \in [10^{-1}, 10^1]$）；另外网格中偶见少量语义模糊或边界不清的样本（如 `bird`、`cat`、`deer` 局部块）。
 5. 正文对应：直接补全 Section 5 与 Appendix I.1 的类别条件生成证据，展示 Eq. (14) 与 Eq. (49) 结合无条件分数模型与噪声分类器的实际表现。
-6. 结论与边界：验证了全 10 类无重训条件生成的可行性与噪声分类器的跨尺度响应规律；但依然缺乏条件 FID、IS 或外部预训练分类器测算的生成类别一致率，也未探讨调节分类器梯度引导强度（后续 Dhariwal & Nichol 2021 的 classifier guidance scale）对保真度与多样性的权衡。
+6. 核心结论：验证了全 10 类无重训条件生成的可行性与噪声分类器的跨尺度响应规律；但依然缺乏条件 FID、IS 或外部预训练分类器测算的生成类别一致率，也未探讨调节分类器梯度引导强度（后续 Dhariwal & Nichol 2021 的 classifier guidance scale）对保真度与多样性的权衡。
 # Overall Review
 
 - <font color="#ff0000">主要贡献</font>：本文提出了一套以连续时间随机微分方程（SDE）为核心的分数生成建模统一框架，核心新增体现在两方面：（1）在理论层面将此前割裂的离散多尺度分数模型（SMLD，Section 2.1）与去噪扩散概率模型（DDPM，Section 2.2）统一归约为两类前向 Itô SDE（VE SDE Eq. (9) 与 VP SDE Eq. (11)）的离散化，借 Anderson (1982) 逆时间 SDE Eq. (6) 把生成建模完全归约为连续时间加权去噪分数匹配 Eq. (7)，并由此原创提出方差严格受限于 VP 的 sub-VP SDE Eq. (12) 及与随机 SDE 共享相同单时刻边缘分布的确定性概率流 ODE Eq. (13)；（2）在算法与工程层面，构建了融合数值 SDE 预测器（含新提出的对称逆向扩散采样器 Eq. (46)）与信噪比自适应分数 MCMC 校正器（Algorithms 1–5）的 Predictor-Corrector 采样框架，打通了无需重训生成主干的条件逆时间 SDE 逆问题求解接口（Eq. (14) 与 Appendix I），并结合源自现代 GAN 的网络改进（NCSN++/DDPM++，Section 4.4 & Appendix H）在 CIFAR-10 无条件生成刷新纪录（FID 2.20、IS 9.89）、在均匀去量化 CIFAR-10 创下精确似然纪录（2.99 bits/dim），且首次以分数模型产出 $1024 \times 1024$ 高分辨率人脸样本（Fig. 12）。需要明确区分其中继承的既有组件：逆时间扩散公式源自 Anderson (1982)，去噪与切片分数匹配源自 Vincent (2011) 与 Song et al. (2019a)，神经 ODE 瞬时变量替换与迹估计沿用 Chen et al. (2018) 与 Grathwohl et al. (2018)，底层 U-Net 与架构组件借鉴 Ho et al. (2020)、BigGAN 与 StyleGAN-2，本文的本质突破在于以连续 SDE 将这些分散组件严密缝合为统一、可扩展的理论与采样体系。

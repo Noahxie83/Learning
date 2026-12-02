@@ -25,11 +25,11 @@ tags:
 # First Time
 
 ## 1.Title & Authors
-原题名为 *Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow*，自然译法为《直而快地流动：利用矫正流学习数据生成与域迁移》。题名直接点明本文提出的<font color="#ff0000">核心方法与双重主张</font>：通过名为 **Rectified Flow**（矫正流）的常微分方程（ODE）模型，使概率传输轨迹尽可能保持直线（Straight），从而在推理阶段只需极少甚至单步数值积分即可快速求解（Fast），并以同一算法统一解决数据生成（Generate，从简单噪声到数据分布）与域迁移（Transfer，两个经验数据分布之间的传输）两类分布传输任务。题名属于<font color="#ff0000">提出新方法并概括核心特性与适用任务</font>的类型；其中“直而快”落地到具体设计上，对应“用线性插值最小二乘训练 ODE + 迭代重流（Reflow）拉直轨迹 + 最终蒸馏（Distill）做单步推理”，其严格数学适用边界限于连续空间 $\mathbb{R}^d$ 上满足可矫正性（速度场局部有界且积分方程解唯一）的两个分布 $\pi_0$ 与 $\pi_1$。
+原题名为 *Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow*，自然译法为《直而快地流动：利用矫正流学习数据生成与域迁移》。题名直接点明本文提出的<font color="#ff0000">核心方法与目标</font>：通过名为 **Rectified Flow**（矫正流）的常微分方程（ODE）模型，使概率传输轨迹尽可能保持直线（Straight），从而在推理阶段只需极少甚至单步数值积分即可快速求解（Fast），并以同一算法统一解决数据生成（Generate，从简单噪声到数据分布）与域迁移（Transfer，两个经验数据分布之间的传输）两类任务。具体实现对应“线性插值最小二乘训练 ODE + 迭代重流（Reflow）拉直轨迹 + 最终蒸馏（Distill）单步推理”，面向连续空间 $\mathbb{R}^d$ 上速度场局部有界、ODE 解唯一的两个分布 $\pi_0$ 与 $\pi_1$。
 论文作者依次为 **Xingchao Liu\***、**Chengyue Gong\*** 与 **Qiang Liu**，全部隶属于 University of Texas at Austin（德克萨斯大学奥斯汀分校），首页脚注明确说明 `*XL and CG contributed equally to this work.`，即 Xingchao Liu 与 Chengyue Gong 为共同第一作者，Qiang Liu 为资深通讯/指导作者。依据论文参考文献可核实的同组一手前置与同期工作，该团队此前研究过基于扩散桥的生成模型（Liu et al., *Let Us Build Bridges*, 2022 [44]）、面向分子生成的先验桥模型（Wu et al., 2022 [90]）以及无训练文生图优化方法 FuseDream（Liu et al., 2021 [43]）；Qiang Liu 另在同期预印本 *On Rectified Flow and Optimal Coupling*（2022 [42]）中专门推进矫正流与 $c$-最优耦合的理论联系。本文正是该团队将扩散桥与分布传输思想去噪化、纯 ODE 化的代表性工作（锁定版本为 `arXiv:2209.03003v1`，2022 年 9 月 7 日发布）。
 
 ## 2.Abstract
-本节按原文顺序逐句精读摘要，标明各句论证职责并核对主张与范围：
+本节按原文顺序逐句精读摘要，拆解各句论证职责：
 - **第 1 句（方法定位与任务范围）**：“We present rectified flow, a surprisingly simple approach to learning (neural) ordinary differential equation (ODE) models to transport between two empirically observed distributions $\pi_0$ and $\pi_1$, hence providing a unified solution to generative modeling and domain transfer, among various other tasks involving distribution transport.” 本句确立核心工具与统一视角：作者提出用（神经）ODE 模型在任意两个仅通过经验样本观测的分布 $\pi_0$ 与 $\pi_1$ 之间构造传输映射。当 $\pi_0$ 取标准高斯分布、$\pi_1$ 取目标数据分布时即为生成建模；当 $\pi_0$ 与 $\pi_1$ 均为实际数据分布（如不同风格的图像或不同域的特征）时即为域迁移，无需为两类任务分别设计算法框架。
 - **第 2 句（核心机制直觉）**：“The idea of rectified flow is to learn the ODE to follow the straight paths connecting the points drawn from $\pi_0$ and $\pi_1$ as much as possible.” 承接第 1 句的任务定义，点出 Rectified Flow 与一般神经 ODE 或概率流 ODE 的根本区别：不经由随机微分方程（SDE）反演，也不隐式通过最大似然搜索路径，而是直接让 ODE 速度场尽可能贴合连接 $\pi_0$ 与 $\pi_1$ 采样点的直线路径。
 - **第 3 句（训练算法与可扩展性）**：“This is achieved by solving a straightforward nonlinear least squares optimization problem, which can be easily scaled to large models without introducing extra parameters beyond standard supervised learning.” 解释第 2 句如何落地为训练算法：目标函数是一个标准的无约束非线性最小二乘回归问题（见 Section 2.1 Eq. (1)），与常规监督学习一样可直接用随机梯度下降类优化器扩展到大规模神经网络，不引入对抗判别器（对比 GAN）或可逆架构与雅可比行列式约束（对比标准化流）。
@@ -50,9 +50,9 @@ tags:
 **结构适配说明**：锁定版本 `arXiv:2209.03003v1` 在 Section 5.4（Domain Adaptation）结束后直接进入 References 与 Appendix A，<font color="#ff0000">正文未设置独立的 Conclusion 章节</font>。依据结构适配规则，本节采用承担总结与收束功能的 **Section 4（Related Works and Discussion）中的两段核心讨论**（*Re-thinking the role of diffusion noise* 与 *Optimal vs. straight transport*）作为替代结论，并核对整合 Section 1（*Contribution*）、Section 2.3.1 末尾总结段与 Section 5 实验收束论述，确保每一项主张均严格归属原章节；Section 4 的文献综述细节将在 Second Time 的对应章节完整展开。
 - **核心总结一：重新审视扩散噪声的角色，主张纯 ODE 在分布传输任务中总体优于 SDE**（源自 Section 4 *Re-thinking the role of diffusion noise* 与 Section 2.3.1 总结段）。作者基于本文纯 ODE 框架能够达到与完整模拟 SDE 相当甚至在少数步远超 PF-ODE 的实验事实（如 CIFAR-10 上 1-Rectified Flow 经 RK45 仅用 127 NFE 达到 FID 2.58、Recall 0.57，接近 2000 步 VP SDE 的 FID 2.55、Recall 0.58），提出一个超越摘要的核心观点：去噪扩散模型的成功主要源于稳定、可扩展的无约束优化目标，而非扩散噪声本身。作者从六个维度系统对比 ODE 与 SDE：（1）概念更简明、数值求解更快；（2）时间完全可逆，前向与反向求解同等容易，而 SDE 时间反演理论复杂且可能难算；（3）确定性且低传输成本的耦合 $(Z_0, Z_1)$ 提供语义平滑、可编辑的潜空间，而 DDPM/SDE 的随机耦合使端到端对应丧失潜空间操作价值；（4）训练难度不高于同边缘分布 SDE（在 Song et al. [73] 设定下，Eq. (15) 与 Eq. (18) 仅差线性重参数化）；（5）表达能力方面，任意 SDE 都存在同边缘分布的等效 ODE，足以覆盖分布传输任务，仅当需要刻画更丰富的时间相关性结构时才更适合用 SDE；（6）流形数据方面，神经 ODE 天然输出平滑低维流形，而 SDE 需精细退火噪声才能得到平滑图像，因此 SDE 更适合金融经济等高噪声数据或分子模拟等本身含物理扩散的过程。上述六点中，前四点有本文方法、Eq. (15)/(18) 证明与 CIFAR-10/AFHQ 编辑实验直接支撑，后两点中关于物理扩散与金融数据的适用性属于作者基于文献与机制的合理界定。
 - **核心总结二：区分“直耦合”与“最优传输耦合”，确立快速推理导向的实用定位**（源自 Section 4 *Optimal vs. straight transport* 与 Section 3.4）。作者明确指出，在多维空间 $\mathbb{R}^d$（$d \ge 2$）中，递归重流收敛到的直耦合（straight coupling）虽然是每一步都对所有凸代价做 Pareto 下降的固定点，但<font color="#ff0000">并不保证对某个特定凸代价函数</font> $c$ <font color="#ff0000">达到全局最优</font>（仅在一维 $d=1$ 时与唯一单调最优耦合重合）。然而作者论证这反而是优势：高维连续最优传输极难求解，且已有研究（Korotin et al. [34]）显示精确最小化传输代价并不严格等同于下游学习指标最优；而从单步快速推理的角度看，所有直耦合都等价地支持单步精确欧拉模拟，寻找直耦合比寻找 $c$-最优耦合更容易且更直接服务于采样加速。
-- **摘要与替代结论的核对（新增与限定主张）**：相较于摘要，正文的讨论与总结新增了三项重要界定与扩充：（1）明确把“去扩散化、纯 ODE 优先”上升为方法论判断，并在 Section 2.3.1 将 PF-ODE/DDIM 纳入非线性矫正流特例，指出其指数型 $\alpha_t$ 与非直 $\beta_t$ 导致弯曲轨迹与非均匀更新速度；（2）坦诚给出<font color="#ff0000">多轮重流的误差累积限制</font>（Section 2.2 与 Section 5.2）：不建议执行过多轮重流，因为每轮拟合速度场 $v^X$ 的估计误差会逐轮累积，导致大步数精确求解时指标退化（如 Table 1(a) 中 RK45 求解的 CIFAR-10 FID 从 1-RF 的 2.58 升至 2-RF 的 3.36、3-RF 的 3.96）；（3）明确点明最终单步最优指标依赖<font color="#ff0000">蒸馏</font>（Distill）且在 CIFAR-10 单步蒸馏中将 $L_2$ 损失替换为 LPIPS 感知损失（Appendix A），而原摘要仅笼统称“单步欧拉离散即有高质量结果”。
-- **原文承认的限制与未来方向**：第一，重流步数受速度场估计误差累积限制（Section 2.2、Section 5.2）；第二，高维情形下普通矫正流无法保证得到特定 $c$-最优耦合，需如作者同期工作 [42] 将 $v(x, t)$ 限制为梯度场 $\nabla f(x, t)$ 以消除旋转分量（Section 3.4）；第三，本文默认推荐欧氏直线插值，而面向非欧几何结构或带约束轨迹的非线性插值 $X_t$ 留待未来研究（Section 2.3.1 结尾）；第四，本文未在图像生成中引入 ADA 等高级数据增强或与 GAN/截断扩散结合，作者指出这些正交技术有望进一步提升矫正流（Section 5.2）；第五，若条件分布 $X_0 \mid X_1$ 无密度函数，速度场可能无定义或不连续，需对 $X_0$ 加高斯噪声平滑（Section 2.2）。此外，讲解者补充观察到两点原文未显式归类为“局限”的边界：无配对图像翻译（Section 5.3）在 $512\times 512$ 上仅展示定性视觉样例而缺少 FID/KID/LPIPS 等定量对比；并且 `arXiv:2209.03003v1` 正文未包含独立总结章，部分实现细节（如 400 万重流样本对生成成本与 LPIPS 替换）散落在 Appendix A。
-- **生活比喻（城市路口立交改线与直通快道）**：可以把 $\pi_0$ 与 $\pi_1$ 想象成河流两岸的出发点集群与目的地集群。最朴素的想法是让每辆车从随机配对的起点直奔终点（线性插值 $X_t$），但因为缺乏统筹，道路在河中央剧烈交叉（对应路径相交、非因果：车辆在路口必须提前知道最终目的地才能选对方向）。**单次矫正**相当于在每个时空交叉点只保留经过该处车辆的“平均行进方向”作为唯一路标（速度场 $v^X(x, t) = \mathbb{E}[X_1 - X_0 \mid X_t = x]$）：由于 ODE 解唯一性不允许两条轨迹在同一点分叉相交，车辆到达路口时自动“改线换乘”（rewiring），原路口原本要交叉驶向对面的两辆车各自拐向就近一侧，既保证了河两岸吞吐总量与沿途车流密度丝毫不差（边缘分布保持），又把总行驶路程变短（凸传输代价下降）。但因为刚改线时车辆在路口拐了弯（轨迹呈折线或曲线），开车仍需频繁打方向盘（数值求解需多步）。**重流（Reflow）**则是记下这批已就近匹配好的新起点与新终点 $(Z_0, Z_1)$，把旧弯路铲平直接修成直通快道：由于配对已经基本不交叉，新路几乎笔直，一脚油门直达终点（单步欧拉求解即可精确抵达）。<font color="#ff0000">类比适用边界</font>：现实车流中离散车辆数量有限且无须可微密度假设，而 Rectified Flow 的严格边缘保持与非交叉性依赖连续空间 $\mathbb{R}^d$ 中速度场 $v^{\boldsymbol{X}}$ 局部有界、ODE 积分方程解唯一的数学前提；且现实修路没有“神经网络拟合误差随修路轮次累积”的问题，而在算法中过多轮 Reflow 会因估计误差累积导致高步数生成质量下降。
+- **摘要与总结对比**：相较于摘要，正文的讨论与总结新增了三项重要界定与扩充：（1）明确把“去扩散化、纯 ODE 优先”上升为方法论判断，并在 Section 2.3.1 将 PF-ODE/DDIM 纳入非线性矫正流特例，指出其指数型 $\alpha_t$ 与非直 $\beta_t$ 导致弯曲轨迹与非均匀更新速度；（2）坦诚给出<font color="#ff0000">多轮重流的误差累积限制</font>（Section 2.2 与 Section 5.2）：不建议执行过多轮重流，因为每轮拟合速度场 $v^X$ 的估计误差会逐轮累积，导致大步数精确求解时指标退化（如 Table 1(a) 中 RK45 求解的 CIFAR-10 FID 从 1-RF 的 2.58 升至 2-RF 的 3.36、3-RF 的 3.96）；（3）明确点明最终单步最优指标依赖<font color="#ff0000">蒸馏</font>（Distill）且在 CIFAR-10 单步蒸馏中将 $L_2$ 损失替换为 LPIPS 感知损失（Appendix A），而原摘要仅笼统称“单步欧拉离散即有高质量结果”。
+- **方法限制与未来方向**：第一，重流步数受速度场估计误差累积限制（Section 2.2、Section 5.2）；第二，高维情形下普通矫正流无法保证得到特定 $c$-最优耦合，需如作者同期工作 [42] 将 $v(x, t)$ 限制为梯度场 $\nabla f(x, t)$ 以消除旋转分量（Section 3.4）；第三，本文默认推荐欧氏直线插值，而面向非欧几何结构或带约束轨迹的非线性插值 $X_t$ 留待未来研究（Section 2.3.1 结尾）；第四，本文未在图像生成中引入 ADA 等高级数据增强或与 GAN/截断扩散结合，作者指出这些正交技术有望进一步提升矫正流（Section 5.2）；第五，若条件分布 $X_0 \mid X_1$ 无密度函数，速度场可能无定义或不连续，需对 $X_0$ 加高斯噪声平滑（Section 2.2）。此外还存在两点额外限制：无配对图像翻译（Section 5.3）在 $512\times 512$ 上仅展示定性视觉样例而缺少 FID/KID/LPIPS 等定量对比；并且 `arXiv:2209.03003v1` 正文未包含独立总结章，部分实现细节（如 400 万重流样本对生成成本与 LPIPS 替换）散落在 Appendix A。
+- **直觉类比（城市路口立交改线与直通快道）**：可以把 $\pi_0$ 与 $\pi_1$ 想象成河流两岸的出发点集群与目的地集群。最朴素的想法是让每辆车从随机配对的起点直奔终点（线性插值 $X_t$），但因为缺乏统筹，道路在河中央剧烈交叉（对应路径相交、非因果：车辆在路口必须提前知道最终目的地才能选对方向）。**单次矫正**相当于在每个时空交叉点只保留经过该处车辆的“平均行进方向”作为唯一路标（速度场 $v^X(x, t) = \mathbb{E}[X_1 - X_0 \mid X_t = x]$）：由于 ODE 解唯一性不允许两条轨迹在同一点分叉相交，车辆到达路口时自动“改线换乘”（rewiring），原路口原本要交叉驶向对面的两辆车各自拐向就近一侧，既保证了河两岸吞吐总量与沿途车流密度丝毫不差（边缘分布保持），又把总行驶路程变短（凸传输代价下降）。但因为刚改线时车辆在路口拐了弯（轨迹呈折线或曲线），开车仍需频繁打方向盘（数值求解需多步）。**重流（Reflow）**则是记下这批已就近匹配好的新起点与新终点 $(Z_0, Z_1)$，把旧弯路铲平直接修成直通快道：由于配对已经基本不交叉，新路几乎笔直，一脚油门直达终点（单步欧拉求解即可精确抵达）。实际算法中，过多轮 Reflow 会累积神经网络拟合误差，导致高步数下的生成质量下降。
 
 # Second Time
 
@@ -63,7 +63,7 @@ tags:
 - **传统单步神经网络模型**：GAN 采用极小极大对抗训练，易受数值不稳定与模式坍塌困扰，且依赖难以跨架构与数据集迁移的工程调参；基于最大似然估计（MLE）的 VAE、标准化流与自回归模型，则必须引入变分/蒙特卡洛近似或可逆结构约束，在模型表达能力与计算代价间面临严峻权衡。
 - **连续时间隐式过程模型**：神经 ODE [6, 56] 与基于 SDE 的去噪扩散模型（分数生成模型 [71–73] 与 DDPM [23]）用神经网络参数化漂移力，在推理时用数值求解器积分，从而避免极小极大博弈与近似似然，并在图像质量与多样性上超越 GAN [12, 53, 61, 64]；且可通过概率流 ODE（PF-ODE [73]）与 DDIM [70] 转为确定性 ODE 加速。但它们仍存在两大痛点：其一，推理需反复调用昂贵的神经网络漂移函数，计算开销远高于 GAN/VAE；其二，去噪扩散的设计空间高度复杂、依赖大量超参搜索，理论与实证机制均未完全明晰 [29]。
 - **生成与域迁移割裂及最优传输（OT）瓶颈**：传统方法将生成与域迁移分开处理（如在生成框架外额外定制 CycleGAN [100] 或扩散图像翻译 [75, 97]）。虽然最优传输（OT，最小化 $\mathbb{E}[c(Z_1 - Z_0)]$）[85, 2, 15, 59] 天然统一两者，但现有 OT 算法在高维大样本问题上极慢 [59]，且传输代价与实际学习指标并不严格对齐，精确求得最优传输映射未必换来更优学习效果 [34]。
-**本文贡献与实证边界**：作者据此提出纯 ODE 的 Rectified Flow，通过无约束最小二乘回归令 ODE 尽可能沿直线路径传输 $\pi_0 \to \pi_1$，兼具三大优势：（1）直线既是最短路径，又无需时间离散即可单步精确模拟，从而架起单步模型与连续时间模型之间的桥梁；（2）单次矫正使所有凸传输代价 $c$ 同时非增，迭代重流（Reflow）使轨迹持续变直、显著降低数值离散误差；（3）算法概念与推理效率均优于 SDE 方法 [23, 73, 70]，且同一套算法直接覆盖图像生成、无配对图像翻译与域自适应（视觉样例见 [Fig1 精读](#fig1)）。作者在引文中声称 CIFAR-10 上在单步快速扩散/流模型 [5, 48, 91, 99, 47] 中取得 SOTA 的 FID 4.85 与 Recall 0.51；核对 Section 5.2 与 Table 1(a) 可知，FID 4.85 来自 `2-Rectified Flow (+Distill)`，Recall 0.51 来自 `3-Rectified Flow (+Distill)`，均包含最终蒸馏阶段且在 Appendix A 中对单步蒸馏使用了 LPIPS 损失。本章逻辑自然过渡至 Section 2，开始正式给出 Rectified Flow 的数学定义、核心性质与非线性推广。
+**本文贡献与适用范围**：作者据此提出纯 ODE 的 Rectified Flow，通过无约束最小二乘回归令 ODE 尽可能沿直线路径传输 $\pi_0 \to \pi_1$，兼具三大优势：（1）直线既是最短路径，又无需时间离散即可单步精确模拟，从而架起单步模型与连续时间模型之间的桥梁；（2）单次矫正使所有凸传输代价 $c$ 同时非增，迭代重流（Reflow）使轨迹持续变直、显著降低数值离散误差；（3）算法概念与推理效率均优于 SDE 方法 [23, 73, 70]，且同一套算法直接覆盖图像生成、无配对图像翻译与域自适应（视觉样例见 [Fig1 精读](#fig1)）。作者在引文中声称 CIFAR-10 上在单步快速扩散/流模型 [5, 48, 91, 99, 47] 中取得 SOTA 的 FID 4.85 与 Recall 0.51；核对 Section 5.2 与 Table 1(a) 可知，FID 4.85 来自 `2-Rectified Flow (+Distill)`，Recall 0.51 来自 `3-Rectified Flow (+Distill)`，均包含最终蒸馏阶段且在 Appendix A 中对单步蒸馏使用了 LPIPS 损失。本章逻辑自然过渡至 Section 2，开始正式给出 Rectified Flow 的数学定义、核心性质与非线性推广。
 
 ## <font color="#ff0000">2.Method</font>
 本节对应原文 Section 2（2.1 Overview、2.2 Main Results and Properties、2.3 A Nonlinear Extension 与 2.3.1 Probability Flow ODEs and DDIM），完整建立 Rectified Flow 的训练目标、因果化改线机制、核心理论性质直觉、闭式速度场与核估计器，以及通过非线性推广统一解析 PF-ODE/DDIM 的框架。
@@ -77,7 +77,7 @@ $$
 3. *反向采样推导与原文笔误核对*：原文指出反向传输 $\pi_1 \to \pi_0$ 只需求解 $\mathrm{d}\tilde{X}_t = -v(\tilde{X}_t, t)\mathrm{d}t$（初值 $\tilde{X}_0 \sim \pi_1$）并令 $X_t = \tilde{X}_{1-t}$。按微积分链式法则严格核对：若 $\tilde{X}_t := X_{1-t}$ 且原前向方程为 $\mathrm{d}X_s = v(X_s, s)\mathrm{d}s$，则对 $t$ 求导得 $\frac{\mathrm{d}}{\mathrm{d}t}\tilde{X}_t = \frac{\mathrm{d}}{\mathrm{d}t}X_{1-t} = -v(X_{1-t}, 1-t) = -v(\tilde{X}_t, 1-t)$。因此严格时间反演的时间自变量应为 $1-t$，原文此处写作 $-v(\tilde{X}_t, t)\mathrm{d}t$ 属于时间参数反演的轻微笔误（仅当速度场不依赖时间或显式定义反演场时二者一致）；作者随后指出 Eq. (1) 具有时间对称性：互换 $(X_0, X_1)$ 并将时间 $t$ 置换为 $1-t$、同时翻转 $v$ 的符号，优化目标完全等价，因此前向与反向采样受到训练目标的同等支持。
 4. *条件核对*：ODE 轨迹良定义需 $v(z, t)$ 满足局部有界与解的存在唯一性（例如在任意 $[0, a]$（$a < 1$）上关于 $z$ 一致 Lipschitz 连续）。
 5. *训练/推理角色*：训练阶段不模拟该 ODE（无须反向传播穿越时间），仅在推理或 Reflow 采样新数据对时调用数值求解器模拟该 ODE（见 [Algorithm1 精读](#algorithm1)）。
-6. *结论与边界*：该 ODE 形式使 Rectified Flow 天然可逆，但若 $v$ 在 $t \to 1$ 处出现奇异或不满足唯一性，数值求解可能失稳。
+6. *核心结论*：该 ODE 形式使 Rectified Flow 天然可逆，但若 $v$ 在 $t \to 1$ 处出现奇异或不满足唯一性，数值求解可能失稳。
 **线性插值最小二乘目标 Eq. (1)**：为让 ODE 尽可能跟随连接经验采样 $(X_0, X_1)$ 的直线方向 $X_1 - X_0$，作者提出无约束非线性最小二乘回归：
 $$
 \min_{v} \int_0^1 \mathbb{E}\left[\left\|(X_1 - X_0) - v(X_t, t)\right\|^2\right]\mathrm{d}t, \qquad \text{with} \qquad X_t = t X_1 + (1 - t) X_0.
@@ -87,7 +87,7 @@ $$
 3. *构造依据*：线性插值自身满足微分方程 $\mathrm{d}X_t = (X_1 - X_0)\mathrm{d}t$，但它是<font color="#ff0000">非因果</font>（non-causal / anticipating）的，因为在时刻 $t$ 推进状态需要预知终点 $X_1$。通过仅以当前位置与时间 $(X_t, t)$ 作为输入去回归未来方向 $X_1 - X_0$，优化问题把非因果插值<font color="#ff0000">因果化</font>（causalize）为仅依赖当前状态的马尔可夫确定性流。
 4. *条件与边界*：需 $\mathbb{E}[\|X_1 - X_0\|^2] < +\infty$ 以保证目标有限；输入对 $(X_0, X_1)$ 无需配对，也不要求 $\pi_0$ 为高斯分布或具有解析密度。
 5. *训练与推理用途*：实践中用神经网络 $v_\theta$ 参数化 $v$，以随机小批量采样 $(X_0, X_1)$ 与 $t \sim \mathrm{Uniform}([0, 1])$ 直接用 SGD/Adam 最小化经验损失（无需似然计算、对抗训练或训练期 ODE 模拟）。
-6. *结论与边界*：当函数族具有足够表达力且精确求解 Eq. (1) 时，可导出边缘分布保持与凸传输代价非增保证；实际神经网络仅得到近似解，其逼近误差会在后续多轮重流中累积。
+6. *核心结论*：当函数族具有足够表达力且精确求解 Eq. (1) 时，可导出边缘分布保持与凸传输代价非增保证；实际神经网络仅得到近似解，其逼近误差会在后续多轮重流中累积。
 **非交叉改线与递归重流机制**：理解 Rectified Flow 为何自动降低传输代价的核心是 ODE 的<font color="#ff0000">非交叉性质</font>（non-crossing property）：若 ODE $\mathrm{d}Z_t = v(Z_t, t)\mathrm{d}t$ 的解存在唯一，则不存在任何位置 $z \in \mathbb{R}^d$ 与时刻 $t \in [0, 1)$ 使两条轨迹沿不同方向同时穿过 $(z, t)$（否则违背解唯一性）。然而随机配对的线性插值路径 $X_t$ 彼此剧烈交叉（见 [Fig2 精读](#fig2) 中 (a)）。最小化 Eq. (1) 使矫正流在交叉点处对轨迹进行<font color="#ff0000">改线重组</font>（rewiring），避开交叉的同时保持与 $X_t$ 完全一致的边缘密度流（见 [Fig2 精读](#fig2) 中 (b)）。<font color="#ff0000">全篇核心图选定说明</font>：在正文全部 17 项图表中，本文选定 **Fig2** 为唯一标红核心图，因为它用四联子图与中间改线示意图直接串起了全篇“交叉线性插值 $\to$ 非交叉改线降代价 $\to$ 端对重连 $\to$ Reflow 拉直成单步精确直线”的全部几何直觉与 Section 3 核心定理脉络；后续理解凸代价下降与拉直效应时应优先回看 [Fig2 精读](#fig2) 中 (b) 与 (d) 的对照。作者将 $(Z_0, Z_1) = \texttt{Rectify}((X_0, X_1))$ 记为单次矫正诱导的确定性耦合，将整条流记为 $\boldsymbol{Z} = \texttt{RectFlow}((X_0, X_1))$。递归施加该算子即得 **Reflow（重流）** 序列：$\boldsymbol{Z}^{k+1} = \texttt{RectFlow}((Z_0^k, Z_1^k))$，初值 $(Z_0^0, Z_1^0) = (X_0, X_1)$，其中 $\boldsymbol{Z}^k$ 称为 $k$-rectified flow。由于每轮改线都在减少路径交叉并拉直轨迹，重流最终产生近似直线的流，大幅压缩推理所需的时间离散步数（完整流程见 [Algorithm1 精读](#algorithm1)）。
 **Section 2.2 Main Results and Properties（精确速度场、三大性质、蒸馏与核估计）**：
 **精确最优速度场 Eq. (2)**：对于给定的输入耦合 $(X_0, X_1)$，Eq. (1) 在无约束函数空间中的精确极小值点为条件期望：
@@ -105,7 +105,7 @@ $$
 5. *理论作用与两大性质直觉*：
    - **边缘保持（Theorem 3.3 预告）**：因 $v^X$ 等于穿过任意无穷小微元的平均速度，在每一时空点流入与流出的期望概率质量与 $X_t$ 完全一致，从而 $\mathrm{Law}(Z_t) = \mathrm{Law}(X_t), \forall t \in [0, 1]$。但两者全轨迹联合分布不同：$Z_t$ 将非因果、非马尔可夫、随机耦合的 $X_t$ 转化为因果、马尔可夫且确定性的耦合（causalizes, Markovianizes, derandomizes）。
    - **凸传输代价下降（Theorem 3.5 预告）**：$\mathbb{E}[c(Z_1 - Z_0)] \le \mathbb{E}[c(X_1 - X_0)]$ 对所有凸函数 $c : \mathbb{R}^d \to \mathbb{R}$ 同步成立（对全部凸代价做 Pareto 下降，不绑定具体 $c$）。原文以 $c(\cdot) = \|\cdot\|$ 给出图形化证明：$(Z_0, Z_1)$ 间直线段期望长度 $\mathbb{E}[\|Z_0 - Z_1\|]$ 由三角不等式（$(*)$）不超过改线折线 $Z_t$ 的总路径长度，而改线仅在交叉点重接片段而不改变总段长和（$(**)$），故等于原交叉直线总长 $\mathbb{E}[\|X_0 - X_1\|]$。
-6. *结论与边界*：上述精确性质依赖无约束全局最优解 $v^X$ 及 ODE 解唯一性假设；有限容量神经网络的拟合误差会导致实际边缘分布与代价下降存在近似偏差。
+6. *核心结论*：上述精确性质依赖无约束全局最优解 $v^X$ 及 ODE 解唯一性假设；有限容量神经网络的拟合误差会导致实际边缘分布与代价下降存在近似偏差。
 **匀速直线条件与无粘 Burgers 方程（Section 2.2 无编号公式第 1 项）**：作者定义流 $\mathrm{d}Z_t = v(Z_t, t)\mathrm{d}t$ 为<font color="#ff0000">直的</font>（straight，准确指匀速直线），当且仅当几乎必然有 $Z_t = t Z_1 + (1-t) Z_0$（$\forall t \in [0, 1]$），等价于沿每条路径速度恒定 $v(Z_t, t) = Z_1 - Z_0 = \mathrm{const}$。此时单步欧拉更新 $Z_1 = Z_0 + v(Z_0, 0)$ 即给出精确终点。对沿轨迹的速度场求全时间导数：
 $$
 \frac{\mathrm{d}}{\mathrm{d}t} v(Z_t, t) = \partial_z v(Z_t, t)\dot{Z}_t + \partial_t v(Z_t, t) = \partial_z v(Z_t, t) v(Z_t, t) + \partial_t v(Z_t, t) = 0.
@@ -115,7 +115,7 @@ $$
 3. *推导依据*：由多元复合函数链式法则对 $t \mapsto v(Z_t, t)$ 求导得第一等号；代入 ODE 动力学 $\dot{Z}_t = v(Z_t, t)$ 得第二等号；由沿路径匀速直线条件 $v(Z_t, t) = \mathrm{const}$ 得总导数恒为零，即无粘 Burgers 方程 $\partial_t v + (\partial_z v) v = 0$。
 4. *条件与边界*：要求 $v(z, t)$ 关于 $(z, t)$ 可微；该式成立区域为轨迹支集。无粘 Burgers 方程在特征线相交处会形成激波（不连续），这也从偏微分方程视角呼应了直线耦合必无路径交叉的几何本质。
 5. *在整体论证中的作用*：解释为何不能靠单次朴素拟合一步得到全局直线流，从而引出量化直线度 $S(\boldsymbol{Z})$ 与迭代重流 Reflow 的必要性（直观展示见 [Fig3 精读](#fig3)）。
-6. *结论与边界*：说明了精确直线流与无粘 Burgers 方程的等价性，Reflow 本质上是用纯采样-回归迭代在无需直接求解非线性 PDE 的情况下逼近其解。
+6. *核心结论*：说明了精确直线流与无粘 Burgers 方程的等价性，Reflow 本质上是用纯采样-回归迭代在无需直接求解非线性 PDE 的情况下逼近其解。
 **直线度度量 Eq. (3) 与蒸馏目标**：为度量任意连续可微过程 $\boldsymbol{Z} = \{Z_t\}$ 与匀速直线的偏离程度，作者定义直线度（Straightness）：
 $$
 S(\boldsymbol{Z}) = \int_0^1 \mathbb{E}\left[\left\|(Z_1 - Z_0) - \dot{Z}_t\right\|^2\right]\mathrm{d}t.
@@ -133,7 +133,7 @@ $$
 恰好是 Eq. (1) 固定 $t = 0$ 时的特例。
 4. *条件与边界*：作者着重警示两项边界：（1）不建议施加过多轮 Reflow，因为 $v^X$ 的函数逼近误差会跨轮累积；（2）<font color="#ff0000">蒸馏与矫正有本质区别</font>——蒸馏力图忠实复刻当前耦合 $(Z_0^k, Z_1^k)$，不改变配对也不降低传输代价；矫正（Reflow）则通过全时间区间 $[0, 1]$ 回归生成更直、代价更低的新耦合 $(Z_0^{k+1}, Z_1^{k+1})$。因此蒸馏只应在最终阶段用于微调单步推理。
 5. *实验用途*：在 CIFAR-10 中，1 轮重流即可将 1 步欧拉 FID 从 378 骤降至 12.21，再施加蒸馏（配合 Appendix A 的 LPIPS 损失）进一步降至 4.85。
-6. *结论与边界*：$S(\boldsymbol{Z})$ 同时惩罚路径弯曲和沿直线变速两种偏离，直接刻画单步欧拉积分的均方误差上界（因单步欧拉位移 $v(Z_0, 0)$ 与真实位移 $Z_1 - Z_0$ 的偏差在路径趋直时趋零）。
+6. *核心结论*：$S(\boldsymbol{Z})$ 同时惩罚路径弯曲和沿直线变速两种偏离，直接刻画单步欧拉积分的均方误差上界（因单步欧拉位移 $v(Z_0, 0)$ 与真实位移 $Z_1 - Z_0$ 的偏差在路径趋直时趋零）。
 **最优速度场的条件密度解析式 Eq. (4) 与空间梯度**：假设在给定 $X_1 = x_1$ 时，$X_0$ 具有条件概率密度函数 $\rho(x_0 \mid x_1)$，则最优速度场 $v^X(z, t) = \mathbb{E}[X_1 - X_0 \mid X_t = z]$ 可写为：
 $$
 v^X(z, t) = \mathbb{E}\left[\frac{X_1 - z}{1 - t}\eta_t(X_1, z)\right], \qquad \eta_t(X_1, z) = \rho\left(\frac{z - t X_1}{1 - t} \;\middle|\; X_1\right) \Bigg/ \mathbb{E}\left[\rho\left(\frac{z - t X_1}{1 - t} \;\middle|\; X_1\right)\right],
@@ -155,7 +155,7 @@ $$
    （注：按向量微积分维度核对，原文将恒等矩阵 $I_d$ 简记为标量 $1$，且 $(X_1 - z)\nabla_z \log \eta_t(X_1, z)$ 应理解为外积 $(X_1 - z)(\nabla_z \log \eta_t)^\top \in \mathbb{R}^{d \times d}$；此处完整保留原文写法并注明矩阵维度含义。）
 4. *边界条件与奇异性处理*：若 $\rho$ 处处正且连续，则 $v^X$ 在 $\mathbb{R}^d \times [0, 1)$ 上良定义且连续；若在任意 $[0, a]$（$a < 1$）上 $v^X$ 一致 Lipschitz 连续，则 ODE 解唯一。注意在 $t \to 1^-$ 时分母 $1 - t \to 0$，但若 $X_1$ 支集离散或条件分布 $X_0 \mid X_1$ 不存在密度（例如无配对图像翻译中 $\pi_0$ 集中在低维流形或有限点集上），$v^X$ 可能无定义或不连续。作者给出简单修复方案：给 $X_0$ 叠加独立高斯噪声 $\xi \sim \mathcal{N}(0, \sigma^2 I)$ 得到平滑变量 $\tilde{X}_0 = X_0 + \xi$，再对 $(\tilde{X}_0, X_1)$ 做矫正流，等价于构造随机化映射 $T(X_0 + \xi)$。
 5. *对泛化的关键启发*：若 $\rho(\cdot \mid x_1)$ 已知且 $\pi_1$ 为有限经验点集，直接按 Eq. (4) 精确计算 $v^X$ 运行 ODE 会 100% 精准复现训练集样本点，产生完全过拟合、无法生成新样本。因此用神经网络或核平滑器近似 $v^X$ 不仅是高维计算的工程必须，更是获得平滑泛化分布、生成新颖样本的理论必要条件。
-6. *结论与边界*：Eq. (4) 揭示了矫正流在有限经验数据下“精确解记忆、近似解泛化”的本质，并直接启发了下一式非参数核估计器的构造。
+6. *核心结论*：Eq. (4) 揭示了矫正流在有限经验数据下“精确解记忆、近似解泛化”的本质，并直接启发了下一式非参数核估计器的构造。
 **Nadaraya–Watson 非参数核估计器 Eq. (5)**：在低维问题中，无需知晓条件密度 $\rho$，可将 Eq. (4) 中的密度权重替换为核相似度权重：
 $$
 v^{X,h}(z, t) = \mathbb{E}\left[\frac{X_1 - z}{1 - t}\omega_h(X_t, z)\right], \qquad \omega_h(X_t, z) = \frac{\kappa_h(X_t, z)}{\mathbb{E}[\kappa_h(X_t, z)]},
@@ -165,14 +165,14 @@ $$
 2. *直觉与变量界定*：$\omega_h(X_t, z)$ 度量插值样本 $X_t$ 与查询点 $z$ 的邻近度并做期望归一化；这里期望对联合样本 $(X_0, X_1)$（从而确定 $X_t$）取均值，实践中用经验平均（及 Section 5.1 中的 top-$m$ 最近邻截断）替代。
 3. *推导依据与渐近行为*：当 $h \to 0^+$ 时，归一化高斯核 $\omega_h(X_t, z)$ 坍缩为集中在 $X_t = z$ 处的条件概率测度，因此对任意 $X_t$ 可达的点 $z$（即条件期望存在处），$v^{X,h}(z, t) \to \mathbb{E}\left[\frac{X_1 - z}{1 - t} \mid X_t = z\right] = v^X(z, t)$。对于 $X_t$ 支集之外的点 $z$，该式自动寻找最近的 $X_t$ 进行外推。
 4. *几何稳定性与条件*：因分子 $\frac{X_1 - z}{1 - t}$ 是指向 $\pi_1$ 支集内点 $X_1$ 的线性向量场，且 $\omega_h \ge 0$、期望和为 1，故 $v^{X,h}(z, t)$ 是指向 $\mathrm{supp}(\pi_1)$ 的线性速度场的凸组合，实践中表现出极佳的外推稳定性。
-5. *适用边界*：受维度灾难制约，核估计器仅适用于低维玩具验证（如二维分布），高维图像任务必须改用深度神经网络（如 U-Net）拟合 Eq. (1)。
-6. *结论与边界*：Eq. (5) 为验证 Rectified Flow、VP ODE、sub-VP ODE 的纯几何差异提供了无训练误差干扰的理想工具。
+5. *适用范围*：受维度灾难制约，核估计器仅适用于低维验证（如二维分布），高维图像任务需改用深度神经网络（如 U-Net）拟合 Eq. (1)。
+6. *核心结论*：Eq. (5) 为验证 Rectified Flow、VP ODE、sub-VP ODE 的纯几何差异提供了无训练误差干扰的理想工具。
 **Section 2.3 A Nonlinear Extension（非线性插值推广与 Eq. (6)）**：
 作者将线性插值推广为连接 $X_0$ 与 $X_1$ 的任意路径连续可微随机过程 $\boldsymbol{X} = \{X_t : t \in [0, 1]\}$（时间导数为 $\dot{X}_t$），定义广义（非线性）矫正流：
 $$
 \mathrm{d}Z_t = v^{\boldsymbol{X}}(Z_t, t)\mathrm{d}t, \qquad \text{with} \qquad Z_0 = X_0, \qquad \text{and} \qquad v^{\boldsymbol{X}}(z, t) = \mathbb{E}\left[\dot{X}_t \mid X_t = z\right],
 $$
-（核对原文提示：原文 Section 2.3 该行印作 $v^{\boldsymbol{X}}(z, t) = \mathbb{E}[\dot{X}_t \mid X_t = t]$，将条件变量 $z$ 误排为 $t$，后文 Section 3.1 Def. 3.1 中为正确写法 $v^{\boldsymbol{X}}(x, t) = \mathbb{E}[\dot{X}_t \mid X_t = x]$。）对应的加权最小二乘目标为 **Eq. (6)**：
+（注：原文 Section 2.3 该行印作 $v^{\boldsymbol{X}}(z, t) = \mathbb{E}[\dot{X}_t \mid X_t = t]$，将条件变量 $z$ 误排为 $t$，后文 Section 3.1 Def. 3.1 中为正确写法 $v^{\boldsymbol{X}}(x, t) = \mathbb{E}[\dot{X}_t \mid X_t = x]$。）对应的加权最小二乘目标为 **Eq. (6)**：
 $$
 \min_{v} \int_0^1 \mathbb{E}\left[w_t \left\|v(X_t, t) - \dot{X}_t\right\|^2\right]\mathrm{d}t.
 $$
@@ -183,7 +183,7 @@ $$
    - 若 $\beta_t \neq 1 - \alpha_t$，则路径一般弯曲（除退化情形 $\dot{\alpha}_t X_1 = 0$、$\dot{\beta}_t X_0 = 0$ 或共线 $X_1 = a X_0$；原文此处将 $X_1 = a X_0$ 误印作 `X_1 = a X_1`）。
 4. *条件与边界*：正权重 $w_t > 0$ 不改变无约束最优解 $v^{\boldsymbol{X}}$，但在有限容量神经网络训练中会影响不同时刻的误差分配。
 5. *在全文中的作用*：为 Section 2.3.1 与 Section 3.5 建立扩散模型 PF-ODE 与矫正流的精确代数对应搭建统一语言。
-6. *结论与边界*：说明“任意可微插值都能保持边缘”，但唯有欧氏直线插值赋予模型凸代价下降与重流拉直两大核心优势。
+6. *核心结论*：说明“任意可微插值都能保持边缘”，但唯有欧氏直线插值赋予模型凸代价下降与重流拉直两大核心优势。
 **Section 2.3.1 Probability Flow ODEs and DDIM（Eq. (7)–(8) 与扩散 ODE 缺陷诊断）**：
 Song et al. [73] 从 VE、VP、sub-VP 三类 SDE 导出了三类确定性 PF-ODE（其中 VP ODE 对应 DDIM [70] 的连续时间极限）。作者预告 Proposition 3.11：所有 PF-ODE 变体均可等价视为 Eq. (6) 采用插值 $X_t = \alpha_t X_1 + \beta_t \xi$（$\alpha_1 = 1, \beta_1 = 0, \xi \sim \mathcal{N}(0, I)$）的特例。之所以引入 $\xi$ 而非直接写 $X_0$，是因为扩散模型中 $\alpha_0 \neq 0$、$\beta_0 \neq 1$，其真实初值 $X_0 = \alpha_0 X_1 + \beta_0 \xi$ 只能靠 $\alpha_0 X_1 \ll \beta_0 \xi$ 近似为 $\beta_0 \xi \sim \mathcal{N}(0, \beta_0^2 I)$；而在矫正流框架下完全可以直接设 $\alpha_0 = 0, \beta_0 = 1$ 并采用任意 $\pi_0$，彻底消除该近似误差。
 **（sub-）VP ODE 系数 Eq. (7) 与 Eq. (8)**：
@@ -251,7 +251,7 @@ $$
 &= \mathbb{E}[c(X_1 - X_0)].
 \end{aligned}
 $$
-  （核对原文排版注释：原文第 6 行右侧绿色注释误把 $c$ 略去写作 `E[E[(X_1-X_0)|X_t]] = E[(X_1-X_0)]`，实际应用的是对 $c(X_1 - X_0)$ 的重期望。）
+  （排版注：原文第 6 行右侧绿色注释误把 $c$ 略去写作 `E[E[(X_1-X_0)|X_t]] = E[(X_1-X_0)]`，实际应用的是对 $c(X_1 - X_0)$ 的重期望。）
   4. *非匀速直线插值的补充推导*：原文紧接指出，若 $X_t = \alpha_t X_1 + (1 - \alpha_t) X_0$ 且 $\dot{\alpha}_t \ge 0$（$\alpha_0 = 0, \alpha_1 = 1$），只要 $c$ 凸且 $m$-齐次（即 $c(ax) = |a|^m c(x), m \in (0, 1]$），不等式仍成立。可严谨补推如下：因 $\int_0^1 \dot{\alpha}_t \mathrm{d}t = 1$ 且 $\dot{\alpha}_t \ge 0$，可写 $Z_1 - Z_0 = \int_0^1 \frac{v^{\boldsymbol{X}}(Z_t, t)}{\dot{\alpha}_t} \dot{\alpha}_t \mathrm{d}t$，按概率测度 $\dot{\alpha}_t \mathrm{d}t$ 用 Jensen 不等式并代入 $v^{\boldsymbol{X}}(X_t, t) = \dot{\alpha}_t \mathbb{E}[X_1 - X_0 \mid X_t]$ 得 $\mathbb{E}[c(Z_1 - Z_0)] \le \int_0^1 \mathbb{E}[c(\mathbb{E}[X_1 - X_0 \mid X_t])] \dot{\alpha}_t \mathrm{d}t \le \mathbb{E}[c(X_1 - X_0)]$（更一般地，若按时间均匀测度 $\mathrm{d}t$ 直接用 Jensen，则需 $\int_0^1 \dot{\alpha}_t^m \mathrm{d}t \le (\int_0^1 \dot{\alpha}_t \mathrm{d}t)^m = 1$，这恰由凹函数 $u \mapsto u^m$（$m \in (0, 1]$）的 Jensen 不等式保证！这精准解释了为何原文限定 $m \in (0, 1]$）。
   5. *理论作用*：不依赖具体代价 $c$ 的设定，一次矫正即对所有凸代价同时执行非增改善，并且为下节 Theorem 3.6/3.7 的等号成立条件与二次代价精确下降量提供直接入口。
   6. *边界*：隐含可积性假设（保证 Fubini 交换积分次序及期望有限）；一旦插值曲线非直线（如 VP/sub-VP ODE），上述链条在 $\dot{X}_t \neq \dot{\alpha}_t (X_1 - X_0)$ 处断裂。
@@ -278,7 +278,7 @@ $$
 $$
 \mathbb{E}\left[\|X_1 - X_0\|^2\right] - \mathbb{E}\left[\|Z_1 - Z_0\|^2\right] = S(\boldsymbol{Z}) + V((X_0, X_1)).
 $$
-  1. *定位与原文笔误核对*：位于 Section 3.3 Theorem 3.7 及其证明 Eq. (13)。<font color="#ff0000">精确核对原文排版</font>：原文 Eq. (13) 印作 $\mathbb{E}[\|X_1 - X_0\|] - \mathbb{E}[\|Z_1 - Z_0\|] = S(\boldsymbol{Z}) + V((X_0, X_1))$，遗漏了左侧两个范数的平方 `^2`；而前一句明确声明取 $c(x) = \|x\|^2$，后一行施加到第 $k$ 步也准确写作 $\mathbb{E}[\|Z_1^k - Z_0^k\|^2] - \mathbb{E}[\|Z_1^{k+1} - Z_0^{k+1}\|^2] = S(\boldsymbol{Z}^{k+1}) + V((Z_0^k, Z_1^k))$，确凿证实 Eq. (13) 漏印平方。同时注意正文推论句将下标简写为 $\min_{k \le K}(S(\boldsymbol{Z}^k) + V((Z_0^k, Z_1^k)))$，与求和项 $S(\boldsymbol{Z}^{k+1}) + V((Z_0^k, Z_1^k))$ 存在 $k \mapsto k+1$ 的轻微指标偏移，但不影响 $O(1/K)$ 阶结论。
+  1. *定位与原文笔误核对*：位于 Section 3.3 Theorem 3.7 及其证明 Eq. (13)。<font color="#ff0000">对照原文排版</font>：原文 Eq. (13) 印作 $\mathbb{E}[\|X_1 - X_0\|] - \mathbb{E}[\|Z_1 - Z_0\|] = S(\boldsymbol{Z}) + V((X_0, X_1))$，遗漏了左侧两个范数的平方 `^2`；而前一句明确声明取 $c(x) = \|x\|^2$，后一行施加到第 $k$ 步也准确写作 $\mathbb{E}[\|Z_1^k - Z_0^k\|^2] - \mathbb{E}[\|Z_1^{k+1} - Z_0^{k+1}\|^2] = S(\boldsymbol{Z}^{k+1}) + V((Z_0^k, Z_1^k))$，确凿证实 Eq. (13) 漏印平方。同时注意正文推论句将下标简写为 $\min_{k \le K}(S(\boldsymbol{Z}^k) + V((Z_0^k, Z_1^k)))$，与求和项 $S(\boldsymbol{Z}^{k+1}) + V((Z_0^k, Z_1^k))$ 存在 $k \mapsto k+1$ 的轻微指标偏移，但不影响 $O(1/K)$ 阶结论。
   2. *直觉与变量界定*：单步二次传输代价的减少量，恰好一丝不差地分解为两项非负能量之和：输入插值的相交方差 $V((X_0, X_1))$ 与输出矫正流的弯曲度 $S(\boldsymbol{Z})$！
   3. *严谨补推（两次二次 Jensen 缺口精确计算）*：原文省略了 Eq. (13) 的展开步骤，按希尔伯特空间方差恒等式 $\mathbb{E}[\|U\|^2] - \|\mathbb{E}[U]\|^2 = \mathbb{E}[\|U - \mathbb{E}[U]\|^2]$ 可一步步严谨补全：
      - 第一次 Jensen 缺口（时间均值 $Z_1 - Z_0 = \int_0^1 \dot{Z}_t \mathrm{d}t$）：对每条轨迹关于 $t \sim \mathrm{Uniform}([0, 1])$ 展开平方差并取期望，因 $\int_0^1 (\dot{Z}_t - (Z_1 - Z_0))\mathrm{d}t = 0$，交叉项消失：
@@ -292,7 +292,7 @@ $$
 $$
      - 两式相加即精确消去中间项 $\int_0^1 \mathbb{E}[\|\dot{Z}_t\|^2]\mathrm{d}t$，严格证得 $\mathbb{E}[\|X_1 - X_0\|^2] - \mathbb{E}[\|Z_1 - Z_0\|^2] = S(\boldsymbol{Z}) + V((X_0, X_1))$！
      - 裂项求和：令 $k = 0, \dots, K$ 累加，因末项 $\mathbb{E}[\|Z_1^{K+1} - Z_0^{K+1}\|^2] \ge 0$，故 $\sum_{k=0}^K (S(\boldsymbol{Z}^{k+1}) + V((Z_0^k, Z_1^k))) = \mathbb{E}[\|X_1 - X_0\|^2] - \mathbb{E}[\|Z_1^{K+1} - Z_0^{K+1}\|^2] \le \mathbb{E}[\|X_1 - X_0\|^2]$。取 $(K+1)$ 项最小即得 $\min_{0 \le k \le K}(S(\boldsymbol{Z}^{k+1}) + V((Z_0^k, Z_1^k))) \le \frac{\mathbb{E}[\|X_1 - X_0\|^2]}{K+1} = O(1/K)$。
-  4. *条件与边界*：要求所有中间耦合 $(Z_0^k, Z_1^k)$ 均可矫正且初值二阶矩有限；注意定理保证的是前 $K$ 步的<font color="#ff0000">最小值</font>按 $O(1/K)$ 衰减，并未声称 $S(\boldsymbol{Z}^k)$ 关于 $k$ 严格单调递减（尽管实验中通常单调下降）。
+  4. *成立条件*：要求所有中间耦合 $(Z_0^k, Z_1^k)$ 均可矫正且初值二阶矩有限；定理保证的是前 $K$ 步直度误差的<font color="#ff0000">最小值</font>按 $O(1/K)$ 衰减，而非每一步严格单调递减（尽管实验中通常单调下降）。
   5. *算法指导意义*：为 Reflow 的有效性提供非渐近收敛率保障，说明仅需极少步数即可显著降低弯曲度。
   6. *边界*：这是理想无估计误差情形下的理论保证；实际神经近似下 $K$ 过大反而引入跨轮偏差累积。
 **Section 3.4 Straight vs. Optimal Couplings（Theorem 3.8、Lemma 3.9、Theorem 3.10）**：
@@ -313,7 +313,7 @@ $$
 $$
 \min_{v} \int_0^1 \mathbb{E}\left[w_t \left\|v(V_t, t) - Y_t\right\|_2^2\right]\mathrm{d}t, \qquad V_t = \alpha_t X_1 + \beta_t \xi_t, \qquad Y_t = -\eta_t V_t - \frac{\sigma_t^2}{\beta_t}\xi_t,
 $$
-（核对原文细节：正文说明 Eq. (15) 用于训练漂移网络 $b$，式中将优化变量记作 $v$；$\xi_t \sim \mathcal{N}(0, I)$ 为高斯噪声过程。）其中系数 $\alpha_t, \beta_t$ 由算法超参序列 $\eta_t, \sigma_t$ 按 **Eq. (16)** 确定：
+（细节注：正文说明 Eq. (15) 用于训练漂移网络 $b$，式中将优化变量记作 $v$；$\xi_t \sim \mathcal{N}(0, I)$ 为高斯噪声过程。）其中系数 $\alpha_t, \beta_t$ 由算法超参序列 $\eta_t, \sigma_t$ 按 **Eq. (16)** 确定：
 $$
 \alpha_t = \exp\left(\int_t^1 \eta_s \mathrm{d}s\right), \qquad \beta_t^2 = \int_t^1 \exp\left(2\int_t^s \eta_r \mathrm{d}r\right)\sigma_s^2 \mathrm{d}s.
 $$
@@ -350,9 +350,9 @@ $$
 \end{aligned}
 $$
   因为 $-\eta_t \alpha_t = \dot{\alpha}_t$，且 $-\eta_t \beta_t - \frac{\sigma_t^2}{2\beta_t} = \frac{\dot{\alpha}_t}{\alpha_t}\beta_t - \beta_t\left(\frac{\dot{\alpha}_t}{\alpha_t} - \frac{\dot{\beta}_t}{\beta_t}\right) = \dot{\beta}_t$。
-  <font color="#ff0000">原文排版笔误核查</font>：原文 Proposition 3.11 证明的第 1 行、条件式 $(*)$ 与最终结果均完全正确，但在第 2–3 行出现两处印刷笔误——将 $-\eta_t$ 误印作 $-\dot{\eta}_t$（及 $-\dot{\eta}$），并将由 $(\alpha_t X_1 - X_t) = -\beta_t \xi$ 化简得到的负号项 $-\frac{\sigma_t^2}{2\beta_t}\xi$ 误印作正号项 $+\frac{\sigma_t^2}{2\beta_t}\xi$。上述严谨重推证实最终定理完全成立且与 Eq. (16)/(18) 严格自洽。
+  <font color="#ff0000">原文排印勘误</font>：原文 Proposition 3.11 证明的第 1 行、条件式 $(*)$ 与最终结果均完全正确，但在第 2–3 行出现两处印刷笔误——将 $-\eta_t$ 误印作 $-\dot{\eta}_t$（及 $-\dot{\eta}$），并将由 $(\alpha_t X_1 - X_t) = -\beta_t \xi$ 化简得到的负号项 $-\frac{\sigma_t^2}{2\beta_t}\xi$ 误印作正号项 $+\frac{\sigma_t^2}{2\beta_t}\xi$。上述严谨重推证实最终定理完全成立且与 Eq. (16)/(18) 严格自洽。
   5. *理论意义*：彻底揭开 PF-ODE 与 DDIM 的随机微积分神秘面纱——它们本质上只是用了特定非线性曲线 $X_t = \alpha_t X_1 + \beta_t \xi$ 的最小二乘速度拟合，但受限于 SDE 推导的历史包袱而失去了直线路径、匀速调度与任意初值分布 $\pi_0$ 三大自由度。
-  6. *适用边界*：该等价严格成立要求 Eq. (14) 与 Eq. (17) 均采用精确初值 $Z_0 = U_0 = \alpha_0 X_1 + \beta_0 \xi_0$；实际采样用 $\mathcal{N}(0, \beta_0^2 I)$ 替代 $U_0$ 会引入截断初值近似误差，而标准线性矫正流从构造上即精确满足 $\alpha_0 = 0, \beta_0 = 1$，无此误差。
+  6. *成立条件*：该等价严格成立要求 Eq. (14) 与 Eq. (17) 均采用精确初值 $Z_0 = U_0 = \alpha_0 X_1 + \beta_0 \xi_0$；实际采样用 $\mathcal{N}(0, \beta_0^2 I)$ 替代 $U_0$ 会引入截断初值近似误差，而标准线性矫正流从构造上即精确满足 $\alpha_0 = 0, \beta_0 = 1$，无此误差。
 
 ## 4.Related Works and Discussion
 本节对应原文 Section 4（Related Works and Discussion），系统梳理 Rectified Flow 在五大文献脉络中的学术坐标，并对 First Time 第 3 节已摘要的核心讨论做深化回指与补充。
@@ -393,7 +393,7 @@ $$
 3. *构造依据与等价简化*：kNN 核估计器源于将 Eq. (5) 的全样本期望截断至局部 $m$ 近邻并重新归一化分母（因高斯 RBF 核 $\kappa_h(x_t^{(i)}, z)$ 随距离平方指数衰减，远点权重可忽略，截断后单步复杂度降至近邻搜索开销）；注意原 Eq. (5) 中 $\omega_h$ 本身自带常数分母 $\mathbb{E}[\kappa_h]$，在分子分母同除以 $\sum_{i \in \mathrm{knn}} \omega_h$ 时该全局常数精确约去，等价于直接用 $\kappa_h(x_t^{(i)}, z)$ 做局部 softmax 归一化。相对 $L_2$ 传输成本以离散精确最优分配成本 $\frac{1}{n}\sum_i \|z_1^{(i^*)} - z_0^{(i)}\|^2$ 为下界归零基准，故非负且取零当且仅当经验样本耦合达到离散 $L_2$ 最优。
 4. *条件与高维失效边界*：原文明确警示<font color="#ff0000">相对传输成本指标仅在低维空间有效</font>——在高维空间中，即便速度场 $v^X$ 取一个完全随机的神经网络，经验点云间的上述相对 $L_2$ 成本也几乎恒趋近于零！作者指出，正是这一高维测度集中假象误导 Khrulkov & Oseledets [30] 提出了“DDIM 诱导 $L_2$ 最优传输”的错误猜想。
 5. *实验验证角色（Section 5.1 Toy Examples）*：利用该 kNN 核估计器（默认 $N=100$ 步欧拉模拟），作者验证了 [Fig2 精读](#fig2)、[Fig3 精读](#fig3)、[Fig4 精读](#fig4) 与 [Fig5 精读](#fig5) 的全部核心性质，并在 [Fig7 精读](#fig7) 中对比了 2 隐藏层（每层 64 神经元）全连接神经网络（SGD/Adam 训练，L2 正则系数 0 与 0.01）与核估计器（$h = 0.01$ 与 $h = 1$）：核估计器对带宽 $h$ 和近邻数 $m$ 均不敏感，而神经网络因平滑函数逼近难以完美拟合分段线性真解，增大权重 L2 正则以增强网络平滑性可在矫正之外进一步助推路径变直。
-6. *结论与边界*：低维玩具实验无训练误差地证实了线性矫正流拉直收敛、VP/sub-VP ODE 弯曲且非匀速以及网络平滑正则的辅助拉直作用，但 kNN 估计器无法扩展到高维图像，因此下节转入深度 U-Net 实证。
+6. *核心结论*：低维玩具实验无训练误差地证实了线性矫正流拉直收敛、VP/sub-VP ODE 弯曲且非匀速以及网络平滑正则的辅助拉直作用，但 kNN 估计器无法扩展到高维图像，因此下节转入深度 U-Net 实证。
 **Section 5.2 Unconditioned Image Generation（无条件图像生成：CIFAR-10 与** $256 \times 256$ **高清生成及编辑）**：
 - **任务、架构与评测协议**：令 $\pi_0 = \mathcal{N}(0, I)$、$\pi_1$ 为目标图像分布，在 Song et al. [73] 开源代码基础上使用相同的 **DDPM++ U-Net** 架构参数化 $v^X$（确保与同架构 VP ODE、sub-VP ODE、VP SDE、sub-VP SDE 公平对照，详见 [Table1 精读](#table1) (a) 与 [Fig8 精读](#fig8)；不同架构的文献基线单列于 [Table1 精读](#table1) (b) 供参考）。生成质量由 FID（$\downarrow$）与 IS（$\uparrow$）度量，生成多样性由改进版 Recall（$\uparrow$）[38] 度量。
 - **核心定量结果（CIFAR-10）**：
@@ -412,7 +412,7 @@ $$
   3. *数学原理与性质推导*：若轨迹严格匀速直线，则 $z_t = z_0 + t(z_1 - z_0)$ 且 $v(z_t, t) \equiv z_1 - z_0$，代入得 $\hat{z}_1^t = z_0 + t(z_1 - z_0) + (1-t)(z_1 - z_0) = z_1$，即<font color="#ff0000">外推图关于时间</font> $t$ <font color="#ff0000">严格恒定</font>；反之路径弯曲则 $\hat{z}_1^t$ 随 $t$ 剧烈变动。潜码编辑方面，对标准高斯密度 $\log p(z_0) = -\frac{1}{2}\|z_0\|^2 + \text{const}$，确定性缩放 $z_0' = \alpha z_0$ 直接减小 $\|z_0'\|^2 = \alpha^2 \|z_0\|^2$ 以单调提高对数密度（但会把样本推向分布中心原点、减小范数而导致生成图像过度平滑）；随机编辑式 $z_0' = \alpha z_0 + \sqrt{1-\alpha^2}\xi$ 则是标准高斯不变的 Ornstein–Uhlenbeck / Langevin 转移核：若 $z_0$ 已在典型球壳上则保持二阶矩 $\mathbb{E}[\|z_0'\|^2] = \alpha^2 \|z_0\|^2 + (1-\alpha^2)d$，在向高概率典型集回归的同时维持正常高频纹理方差。
   4. *条件与边界*：$\hat{z}_1^t$ 视觉定性判断需与定量直线度 $S(\boldsymbol{Z})$（见 [Fig9 精读](#fig9)）配合；潜码编辑依赖 ODE 的可逆性与潜空间语义平滑性，若反向求解步数不足导致嵌入失真（见 [Fig20 精读](#fig20)）或 $\alpha$ 过小，会破坏原图身份保持。
   5. *高分辨率与编辑实证*：[Fig9 精读](#fig9) 在 CIFAR-10 上证实每轮 Reflow 均持续降低直线度 $S(\boldsymbol{Z})$ 并拉直随机像素轨迹；[Fig10 精读](#fig10) 在 AFHQ Cat 上显示 2-RF 的 $\hat{z}_1^t$ 从 $t=0$ 起即与最终图几乎完全一致，1-RF 亦在 $t \approx 0.1$ 呈现清晰猫脸，而 sub-VP ODE 需等到 $t \approx 0.6$ 才出现清晰轮廓；[Fig11 精读](#fig11) 与 [Fig1 精读](#fig1) 展示 1-RF/2-RF 在 LSUN Bedroom、LSUN Church、CelebA-HQ、AFHQ Cat 四组 $256 \times 256$ 数据集上的高清生成效果；[Fig12 精读](#fig12) 验证反向嵌入加两类潜码修饰可将黑白猫拼接图自然融合。
-  6. *证据边界*：四组 $256 \times 256$ 高清生成仅提供定性视觉样例（[Fig1 精读](#fig1)、[Fig10 精读](#fig10)–[Fig12 精读](#fig12)），正文及附录均未报告 $256 \times 256$ 分辨率下的 FID/IS/Recall 定量指标。
+  6. *评测范围*：四组 $256 \times 256$ 高清生成仅提供定性视觉样例（[Fig1 精读](#fig1)、[Fig10 精读](#fig10)–[Fig12 精读](#fig12)），正文及附录未报告该分辨率下的 FID/IS/Recall 指标。
 **Section 5.3 Image-to-Image Translation（无配对图像到图像翻译与特征加权损失 Eq. (20)）**：
 - **核心痛点与设计动机**：在无配对图像翻译（$\pi_0, \pi_1$ 分别为两种风格域）中，经典 CycleGAN [100, 25] 需同时维护两个对抗网络并加循环一致性损失 $F(G(x)) \approx x$。Rectified Flow 因 ODE 天然时间可逆而免费满足循环一致性且无需对抗训练。但作者指出一个关键任务差异：图像翻译追求的并非将源域图像 $X_0$ 严格映射为完全脱离原图身份的 $\pi_1$ 样本，而是<font color="#ff0000">迁移风格属性的同时保留原图主体身份</font>（例如将人脸变为仍“神似原人脸”的人猫混合脸）。为此作者提出特征加权矫正流损失 **Eq. (20)**：
 $$
@@ -422,18 +422,18 @@ $$
   1. *定位与目的*：原文 Section 5.3 Eq. (20)，通过引入风格特征映射 $h(x)$ 的梯度显著性加权，使速度场学习聚焦于驱动域风格变化的关键像素坐标。
   2. *直觉与变量界定*：$h(x)$ 为提取待迁移风格的特征映射（实践中取在 ImageNet 预训练的 EfficientNet [77] 上微调得到的 $\pi_0$ vs $\pi_1$ 二分类器的潜层表示），$\nabla h(x)$（正文文字亦记作 $\nabla_x h(x)$）为其关于输入图像 $x$ 的雅可比/梯度；$H_t := h(X_t)$ 为线性插值在特征空间中的轨迹，$H'_t := h(Z_t)$ 为 ODE 轨迹在特征空间中的演化。
   3. *链式法则推导*：对 $H_t = h(X_t)$（其中 $X_t = t X_1 + (1-t) X_0$）关于 $t$ 求时间导数，得特征空间线性插值动力学 $\mathrm{d}H_t = \nabla h(X_t)^\top (X_1 - X_0)\mathrm{d}t$；对 $H'_t = h(Z_t)$（其中 $\mathrm{d}Z_t = v(Z_t, t)\mathrm{d}t$）关于 $t$ 求时间导数，得 ODE 特征动力学 $\mathrm{d}H'_t = \nabla h(Z_t)^\top v(Z_t, t)\mathrm{d}t$。令两者在同一插值点 $X_t$ 处的特征时间导数平方差最小，即直接导出 Eq. (20)：$\min_v \int_0^1 \mathbb{E}[\|\nabla h(X_t)^\top (X_1 - X_0) - \nabla h(X_t)^\top v(X_t, t)\|_2^2]\mathrm{d}t$。
-  4. *条件与边界核对*：该式要求 $h(x)$ 关于输入像素 $x$ 几乎处处可微，且需预先训练一个区分 $\pi_0$ 与 $\pi_1$ 的外部领域分类器（引入了额外预训练骨干与微调开销）。更重要的是，当 $\nabla h(X_t)$ 秩亏（即特征维数远小于图像像素维数 $d$）时，Eq. (20) 的解不再唯一——在 $\nabla h(X_t)^\top$ 的零空间方向上，损失不约束 $v(X_t, t)$（恰恰允许保留与域分类无关的姿态/轮廓身份，或依赖网络隐式正则化）。正因如此，Eq. (20) 改变了标准 Eq. (1) 的精确最优解 $v^X$，Theorem 3.3 的严格像素级边缘匹配不再自动保证，而是转向特征空间中的风格迁移匹配。
+  4. *成立条件与性质*：该式要求 $h(x)$ 关于输入像素 $x$ 几乎处处可微，且需预先训练一个区分 $\pi_0$ 与 $\pi_1$ 的外部领域分类器（引入额外预训练与微调开销）。当 $\nabla h(X_t)$ 秩亏（特征维数远小于像素维数 $d$）时，Eq. (20) 的解不再唯一——在 $\nabla h(X_t)^\top$ 的零空间方向上，损失不约束 $v(X_t, t)$（允许保留与域分类无关的姿态/轮廓身份，或依赖网络隐式正则化）。因此 Eq. (20) 改变了标准 Eq. (1) 的精确最优解 $v^X$，从 Theorem 3.3 的像素级边缘匹配转向特征空间中的风格迁移匹配。
   5. *实验设置与结果*：在 AFHQ（Cat、Wild Animals）、MetFace 与 CelebA-HQ 三个数据集上按 80%/20% 随机划分训练/测试集、缩放至 $512 \times 512$，架构与训练基本沿用 Section 5.2（超参详见 Appendix A）。[Fig1 精读](#fig1)、[Fig13 精读](#fig13)、[Fig14 精读](#fig14)、[Fig15 精读](#fig15) 展示了测试集上的双向翻译：1-RF 在 $N=100$ 下可生成多样高质量目标域图像（如猫到狐狸/狮子/老虎/猎豹），而经 1 轮重流的 2-RF 在仅 $N=1$ 步欧拉离散下即可产出清晰、保留原图构图与关键装饰细节的翻译结果。
-  6. *证据边界*：本节（及 Appendix A 的 [Fig21 精读](#fig21)）全部为定性视觉展示，未提供与 CycleGAN、SDEdit、DDIB、EGSDE 等基线的 FID/KID/LPIPS 定量对比，也未给出 Eq. (20) 对比原始 Eq. (1) 的定量或视觉消融。
+  6. *评测范围*：本节（及 Appendix A 的 [Fig21 精读](#fig21)）全部为定性视觉展示，未提供与 CycleGAN、SDEdit、DDIB、EGSDE 等基线的定量对比，也未给出 Eq. (20) 与原始 Eq. (1) 的消融对比。
 **Section 5.4 Domain Adaptation（潜空间域自适应）**：
 - **任务与设置**：面对训练域（$\pi_1$）与未知测试域（$\pi_0$）间的域偏移问题，作者用 Rectified Flow 直接将测试域样本输送至训练域以减轻分类精度退化。基准采用 DomainBed [20] 中的 **DomainNet** [58]（6 个域，每域 345 类）与 **Office-Home** [83]（4 个域，每域 65 类）。具体流程：先用预训练分类模型将训练与测试样本全部映射到其最后一个隐藏层的潜表示空间，再在该潜表示空间上用 DDPM++ 架构训练 1-rectified flow（超参见 Appendix A）；推理时用 $N=100$ 均匀欧拉步将测试集潜特征迁移回训练域，并直接送入在训练域上训练好的分类头计算分类准确率（$\uparrow$）。
-- **核心结果与边界**：由 [Table2 精读](#table2) 可见，1-rectified flow 在 OfficeHome 上达到 $69.2 \pm 0.5$（领先所有基线，超越次优 Deep CORAL [76] 的 $68.7 \pm 0.3$ 与 ERM 的 $66.5 \pm 0.3$），在 DomainNet 上达到 $41.4 \pm 0.1$（与 Deep CORAL 的 $41.5 \pm 0.2$ 在误差范围内持平，显著优于 ERM 40.9、Mixup 39.2、ARM 35.5、IRM 33.9）。注意两点实验边界：（1）该任务仅报告了 1-rectified flow（$N=100$）的结果，未测试 Reflow 加速步数的影响；（2）作者在正文中未说明将一维潜向量送入原用于二维图像的 DDPM++ U-Net 时的具体张量变形/适配方式，也未显式指出该设定是否假设测试时可访问无标签目标测试域特征批次（即经典无监督域自适应 UDA vs 域泛化 DG 的协议差异——Table 2 中 ERM/IRM/Mixup/MLDG/CORAL 多出自 DomainBed 域泛化基准，而构造 $\pi_0 \to \pi_1$ 矫正流需要目标域 $\pi_0$ 的无标签样本，协议存在额外信息利用，解读对比时须留意此边界）。
+- **核心结果**：由 [Table2 精读](#table2) 可见，1-rectified flow 在 OfficeHome 上达到 $69.2 \pm 0.5$（领先所有基线，超越次优 Deep CORAL [76] 的 $68.7 \pm 0.3$ 与 ERM 的 $66.5 \pm 0.3$），在 DomainNet 上达到 $41.4 \pm 0.1$（与 Deep CORAL 的 $41.5 \pm 0.2$ 在误差范围内持平，显著优于 ERM 40.9、Mixup 39.2、ARM 35.5、IRM 33.9）。注意两点实验边界：（1）该任务仅报告了 1-rectified flow（$N=100$）的结果，未测试 Reflow 加速步数的影响；（2）作者在正文中未说明将一维潜向量送入原用于二维图像的 DDPM++ U-Net 时的具体张量变形/适配方式，也未显式指出该设定是否假设测试时可访问无标签目标测试域特征批次（即经典无监督域自适应 UDA vs 域泛化 DG 的协议差异——Table 2 中 ERM/IRM/Mixup/MLDG/CORAL 多出自 DomainBed 域泛化基准，而构造 $\pi_0 \to \pi_1$ 矫正流需要目标域 $\pi_0$ 的无标签样本，协议存在额外信息利用，解读对比时须留意此边界）。
 
 ## 6.Additional Experiment Details
 本节对应原文 Appendix A（Additional Experiment Details），完整覆盖附录中给出的三段 PyTorch 实现伪代码、三类实验的详细训练超参数与数据集规格，以及六组补充视觉与潜空间分析实验。
 **PyTorch 伪代码实现（Algorithms 2–4）**：附录开篇紧接 References 给出 Rectified Flow 的极简可运行 PyTorch 风格伪代码，直观证明算法无需复杂工程框架：核心训练函数（见 [Algorithm2 精读](#algorithm2)）仅用 8 行代码实现 Eq. (1) 的小批量均方误差反传；采样函数（见 [Algorithm3 精读](#algorithm3)）通过调用 `ODE_solver` 将源分布批次转为确定性耦合对 $(Z_0, Z_1)$；重流主控函数（见 [Algorithm4 精读](#algorithm4)）循环 $K$ 轮交替调用训练与采样，且每轮采样均从原始 `Data` 重新抽取源样本 $x_0 \sim \pi_0$，避免对有限噪声样本过拟合。
-**三类实验的完整超参数与关键实现边界**：
-- **CIFAR-10 无条件生成配置**：图像分辨率 $32 \times 32$，网络采用 Song et al. [73] 的 DDPM++ 架构；训练采用 EMA 平滑（衰减系数极高，达 **0.999999**），Adam [31] 优化器，学习率 $2 \times 10^{-4}$，dropout 率 $0.15$。**Reflow 关键成本细节**：每轮重流前需先用 $i$-rectified flow 生成 **400 万对** $(z_0, z_1)$ 组成新数据集 $D$，再在 $D$ 上对 $i$-rectified flow 微调 **300,000 步** 得到 $(i+1)$-rectified flow（这意味着多轮重流虽加速推理，但离线采样生成 400 万对图像与长步微调带来不可忽视的额外训练预算）。**Distillation 关键机制与边界**：为把 $i$-rectified flow 蒸馏为 $k$ 步生成器，微调时不再从连续区间 $[0, 1]$ 采样时间，而是仅从离散时间网格 $t \in \{0, 1/k, \dots, (k-1)/k\}$ 随机采样；特别地，当目标步数 $k = 1$<font color="#ff0000">（单步蒸馏）时，作者将</font> $L_2$ <font color="#ff0000">损失替换为 LPIPS 感知相似性损失 [96]</font>，理由是经验上表现更佳。这一细节直接解释了 Table 1(a) 中 `(+Distill)` 单步 FID 跃升（如 2-RF 从 12.21 降至 4.85）不仅来自路径直度，也部分得益于感知损失对单步模糊的抑制。
+**三类实验的超参数与实现细节**：
+- **CIFAR-10 无条件生成配置**：图像分辨率 $32 \times 32$，网络采用 Song et al. [73] 的 DDPM++ 架构；训练采用 EMA 平滑（衰减系数极高，达 **0.999999**），Adam [31] 优化器，学习率 $2 \times 10^{-4}$，dropout 率 $0.15$。**Reflow 关键成本细节**：每轮重流前需先用 $i$-rectified flow 生成 **400 万对** $(z_0, z_1)$ 组成新数据集 $D$，再在 $D$ 上对 $i$-rectified flow 微调 **300,000 步** 得到 $(i+1)$-rectified flow（这意味着多轮重流虽加速推理，但离线采样生成 400 万对图像与长步微调带来不可忽视的额外训练预算）。**Distillation 关键机制与限制**：为把 $i$-rectified flow 蒸馏为 $k$ 步生成器，微调时不再从连续区间 $[0, 1]$ 采样时间，而是仅从离散时间网格 $t \in \{0, 1/k, \dots, (k-1)/k\}$ 随机采样；特别地，当目标步数 $k = 1$<font color="#ff0000">（单步蒸馏）时，作者将</font> $L_2$ <font color="#ff0000">损失替换为 LPIPS 感知相似性损失 [96]</font>，理由是经验上表现更佳。这一细节直接解释了 Table 1(a) 中 `(+Distill)` 单步 FID 跃升（如 2-RF 从 12.21 降至 4.85）不仅来自路径直度，也部分得益于感知损失对单步模糊的抑制。
 - **图像到图像翻译配置（原文小节标题存在拼写笔误 `Expreiment`）**：同样采用 DDPM++ U-Net 表示 $v^X$ 并沿用 [Algorithm1 精读](#algorithm1)（$\pi_0, \pi_1$ 分别为两个图像域）。优化器为 AdamW [45]（$\beta = (0.9, 0.999)$、weight decay $0.1$、dropout $0.1$），batch size 仅为 $4$，训练 $1{,}000$ epochs，EMA 衰减系数 $0.9999$；学习率在 $\{5\times 10^{-4}, 2\times 10^{-4}, 5\times 10^{-5}, 2\times 10^{-5}, 5\times 10^{-6}\}$ 网格搜索并选取最低训练损失模型（未注明独立验证集早停）。三组数据集规格：AFHQ [9] 含 15,000 张 $512 \times 512$ 图像（cat、dog、wild 三域各 5,000 张）；MetFace [28] 含 1,336 张 $1024 \times 1024$ 艺术人像 PNG；CelebA-HQ [27] 含 30,000 张 $1024 \times 1024$ 人脸图。统一 80%/20% 随机切分训练/测试集并缩放到 $512 \times 512$。注意附录此处未补充 Section 5.3 Eq. (20) 风格分类器 $h(x)$ 的训练超参及单轮 Reflow 生成的数据对规模。
 - **域自适应配置**：采用 AdamW [45]，batch size $16$，总迭代 $50\text{k}$ 步，学习率 $10^{-4}$，weight decay $0.1$，配合 OneCycle [69] 学习率调度器。
 **六组补充视觉与潜空间分析实验（Fig16–Fig21）**：
@@ -477,7 +477,7 @@ $$
    - 第 5 行 `Loss = ( Model(t*x1+(1-t)*x0, t) - (x1-x0) ).pow(2).mean()`（原文蓝字高亮核心行）：在线构造线性插值点 $X_t = t X_1 + (1 - t) X_0$，前向计算网络预测速度 $v_\theta(X_t, t)$，再与目标直线方向 $X_1 - X_0$ 求逐元素平方差并取批次均值，直接实现 Eq. (1) 的经验最小二乘损失。
    - 第 6–7 行 `Loss.backward()` 与 `Optimizer.step()`：自动微分反向传播梯度，并由优化器更新 `Model` 参数。
    - 第 8 行 `return Model`：遍历结束后返回训练好的速度场模型。
-4. **边界条件、实现省略与细节核对**：作为教学级伪代码，此处省略了四项真实实验配置（见 Appendix A 正文）：（1）外层多 epoch / 多迭代步循环（如 CIFAR-10 微调 300,000 步、图像翻译训练 1,000 epochs）；（2）对高维图像张量（形状 `(batchsize, C, H, W)`），一维向量 `t = torch.rand(batchsize)` 在计算 `t*x1+(1-t)*x0` 前需显式广播变形为 `(batchsize, 1, 1, 1)`；（3）未画出 EMA 权重滑动平均（CIFAR-10 衰减率 0.999999，图像翻译 0.9999）与 dropout/weight decay/学习率调度；（4）在图像翻译任务中，该行平方损失需替换为 Section 5.3 的特征梯度加权损失 Eq. (20)，在 CIFAR-10 单步蒸馏时需固定 $t = 0$ 并替换为 LPIPS 损失。
+4. **边界条件与实现细节**：作为教学级伪代码，此处省略了四项真实实验配置（见 Appendix A 正文）：（1）外层多 epoch / 多迭代步循环（如 CIFAR-10 微调 300,000 步、图像翻译训练 1,000 epochs）；（2）对高维图像张量（形状 `(batchsize, C, H, W)`），一维向量 `t = torch.rand(batchsize)` 在计算 `t*x1+(1-t)*x0` 前需显式广播变形为 `(batchsize, 1, 1, 1)`；（3）未画出 EMA 权重滑动平均（CIFAR-10 衰减率 0.999999，图像翻译 0.9999）与 dropout/weight decay/学习率调度；（4）在图像翻译任务中，该行平方损失需替换为 Section 5.3 的特征梯度加权损失 Eq. (20)，在 CIFAR-10 单步蒸馏时需固定 $t = 0$ 并替换为 LPIPS 损失。
 5. **输出用途与复杂度**：返回的 `Model` 直接传给 Algorithm 3 的 `Sample` 生成下一轮矫正耦合，或直接作为最终推理速度场。单步小批量时间与显存复杂度仅等价于一次标准图像回归网络前向+反向传播，无需额外判别器显存或 ODE 伴随状态存储。
 <a id="algorithm3"></a>
 #### Algorithm3:
@@ -507,7 +507,7 @@ $$
    - 第 3 行 `Model = Train(Coupling)`：调用 Algorithm 2，在当前阶耦合 `Coupling` 上通过 Eq. (1) 最小二乘回归拟合第 $k$ 阶速度场模型 `Model`。
    - 第 4 行 `Coupling = sample(Model, Data)`：调用 Algorithm 3，使用新学得的 `Model` 从原始 `Data` 的源分布 $\pi_0$ 重新抽样并积分生成第 $k$ 阶确定性端对耦合，覆盖更新 `Coupling` 供下一轮训练使用。*原文记号核对*：此处函数名写作小写 `sample`，而 Algorithm 3 题名为首字母大写的 `Sample`，实为同一函数。
    - 第 5 行 `return Coupling`：完成 $K$ 轮迭代后返回最终拉直耦合 `Coupling`。
-4. **关键循环依赖与实现细节核对**：第 4 行传入的是原始 `Data` 而非上一轮的 `Coupling`，这一设计至关重要——它在每轮都从 $\pi_0$ 重新抽取起点 $x_0$（而非反复锁死在同一组有限噪声点上），有效降低对固定噪声集合的过拟合风险。此外核对 Appendix A 正文可见两处实际实验细节与简写伪代码的差异：（1）伪代码 `Train` 内部写的是 `initialize Model`（每轮从零初始化），而 CIFAR-10 实际实现是<font color="#ff0000">热启动微调</font>（从第 $i$ 阶模型权重继续微调 300,000 步得到第 $i+1$ 阶模型），大幅节省训练时间；（2）伪代码末尾仅 `return Coupling`，实际部署与蒸馏需同时保留第 $K$ 轮的 `Model` 权重。
+4. **循环依赖与实现细节**：第 4 行传入的是原始 `Data` 而非上一轮的 `Coupling`，这一设计至关重要——它在每轮都从 $\pi_0$ 重新抽取起点 $x_0$（而非反复锁死在同一组有限噪声点上），有效降低对固定噪声集合的过拟合风险。此外核对 Appendix A 正文可见两处实际实验细节与简写伪代码的差异：（1）伪代码 `Train` 内部写的是 `initialize Model`（每轮从零初始化），而 CIFAR-10 实际实现是<font color="#ff0000">热启动微调</font>（从第 $i$ 阶模型权重继续微调 300,000 步得到第 $i+1$ 阶模型），大幅节省训练时间；（2）伪代码末尾仅 `return Coupling`，实际部署与蒸馏需同时保留第 $K$ 轮的 `Model` 权重。
 5. **输出用途、正确性与复杂度**：理论上 Theorem 3.7 保证随着 $K$ 增大直线度以 $O(1/K)$ 趋零；实际受每轮 `Train` 近似误差与 `Sample` 离散误差累积制约，正文实验取 $K = 2$ 或 $3$ 即达到少步生成质量与大步数上限之间的最佳平衡。总计算开销近似为 $K$ 倍单轮训练成本加上 $K$ 次大规模离线 ODE 采样成本。
 ## 8.Figures & Tables
 本节按原文版面出现顺序对正文全部 17 项图表（Fig1–Fig15、Table1–Table2）及附录全部 6 项图（Fig16–Fig21），共计 23 项条目执行六步精读，完整覆盖所有子图面板、坐标尺度、表头协议与视觉核对细节；其中标红的 **Fig2** 为全篇核心机制图。
@@ -522,7 +522,7 @@ $$
    - *第 4 行（`row4-trans-2rf`：人脸 → 猫脸迁移，2-Rectified Flow）*：同一人像输入下，仅 $N=1$ 单步即生成清晰、胡须与眼神分明且保留原图光照与衣领构图的橘白猫，其外观在 $N=1 \to 1000$ 及 `Distilled (N=1)` 各列中高度稳定一致。
 4. **趋势与关键细节**：对比 1-RF 与 2-RF 的核心差异不仅在于 $N=1$ 清晰度天壤之别，更在于<font color="#ff0000">跨步数身份一致性</font>——1-RF 轨迹弯曲导致粗步长欧拉严重偏离终端耦合点，而 2-RF 轨迹笔直使 $N=1$ 与 $N=1000$ 落点几乎重合；另需观察到 2-RF（$N=1000$）与 1-RF（$N=1000$）生成的猫在细微毛色与脸型上仍极为接近，说明重流在保持语义耦合的同时主要消除路径弯曲。
 5. **正文对应**：对应 Section 1 *Contribution*、Section 2.2 *Reflow*、Section 5.2 及 Section 5.3 的核心实证引述，视觉呼应 Table 1(a) 中 CIFAR-10 上 1-RF（$N=1$ FID 378）到 2-RF（$N=1$ FID 12.21）再到蒸馏（FID 4.85）的跃迁。
-6. **结论与边界**：该图强有力地展示了单算法统一生成与域迁移及重流对少步/单步视觉质量的巨大增益；但其属于精选单一样例定性展示，不能替代高分辨率数据集上的 FID/Recall 统计评估，且“Distilled ($N=1$)”列在 CIFAR-10 实验中额外引入了 LPIPS 感知损失（Appendix A），需区分纯 2-RF 欧拉单步与蒸馏单步的各自贡献。
+6. **核心结论**：该图强有力地展示了单算法统一生成与域迁移及重流对少步/单步视觉质量的巨大增益；但其属于精选单一样例定性展示，不能替代高分辨率数据集上的 FID/Recall 统计评估，且“Distilled ($N=1$)”列在 CIFAR-10 实验中额外引入了 LPIPS 感知损失（Appendix A），需区分纯 2-RF 欧拉单步与蒸馏单步的各自贡献。
 <a id="fig2"></a>
 #### <font color="#ff0000">Fig2:</font>
 1. **位置与目的（全篇核心图）**：位于 Section 2.1（Overview）开篇，英文原题为 *(a) Linear interpolation of data input ... (b) The rectified flow ... (c) The linear interpolation of the end points ... (d) The rectified flow induced from ...*。本图是**全篇最具统摄力的核心机制图**，用极简二维双簇传输问题完整演示了 Rectified Flow 的四大核心思想：非因果交叉插值 $\to$ 非交叉改线（rewiring）降代价 $\to$ 端对重构 $\to$ 递归重流（Reflow）拉直为单步精确直线。
@@ -532,9 +532,9 @@ $$
    - **`(b)` Rectified flow** $Z_t$ **induced by** $(X_0, X_1)$（含右侧局部改线插图）：在 `(a)` 的基础上求解 Eq. (1) 得到的 1-rectified flow 轨迹为实线。在原“X”交叉区，ODE 解唯一性禁止轨迹相交，原本企图斜向交叉的蓝线与绿线在中央相遇后发生“V”字形折转改线（见紧邻右侧的小放大图：来自上方 $X_0(Z_0)$ 沿斜下虚线指向下方 $X_1$ 的粒子，在交叉点折向上方改驶至上方 $Z_1$），使上方紫簇全部流向上方红簇、下方紫簇全部流向下方红簇。边缘密度随时间演化与 `(a)` 丝毫不差，但端对 $(Z_0, Z_1)$ 的欧氏位移显著缩短。
    - **`(c)` Linear interpolation** $Z_t = t Z_1 + (1 - t) Z_0$：丢弃 `(b)` 中的弯曲折线过程，直接用直线虚线连接 `(b)` 产出的新端对 $(Z_0, Z_1)$。此时上下两组平行水平带完全不相交（$V((Z_0, Z_1)) = 0$）。*原文小注*：子图 `(c)` 底部标签复用符号 $Z_t = t Z_1 + (1 - t) Z_0$ 指代端对的线性插值（与 `(b)` 中的 ODE 过程 $Z_t$ 同形，阅读时按语境区分）。
    - **`(d)` Rectified flow** $Z'_t$ **induced by** $(Z_0, Z_1)$：在 `(c)` 的无交叉端对上执行一轮重流（Reflow）所得的 2-rectified flow 实线轨迹与 `(c)` 的水平直线完全重合，轨迹笔直且匀速，单步欧拉即可精确抵达终点。
-4. **机制对应与异常核查**：`(a) -> (b)` 演示“改线但不改边缘密度、同时降低凸传输代价”（Theorem 3.3 与 Theorem 3.5）；`(b) -> (c)` 演示“三角不等式拉紧折线缩短长度”（Section 2.2 图形化证明）；`(c) -> (d)` 演示“无交叉插值即直耦合固定点”（Theorem 3.6）。图中 `(b)` 折线在中央拐角曲率极大，直观说明为何 1-RF 在大步长欧拉下误差依然很大，必须依赖 1 轮重流进入 `(d)`。
+4. **机制对应与异常**：`(a) -> (b)` 演示“改线但不改边缘密度、同时降低凸传输代价”（Theorem 3.3 与 Theorem 3.5）；`(b) -> (c)` 演示“三角不等式拉紧折线缩短长度”（Section 2.2 图形化证明）；`(c) -> (d)` 演示“无交叉插值即直耦合固定点”（Theorem 3.6）。图中 `(b)` 折线在中央拐角曲率极大，直观说明为何 1-RF 在大步长欧拉下误差依然很大，必须依赖 1 轮重流进入 `(d)`。
 5. **正文对应与回看重点**：直接服务于 Section 2.1（*Flows avoid crossing*）、Section 2.2（三大性质直觉）、Section 3.1–3.3（Theorem 3.3、3.5、3.6、3.7）及 Section 5.1（核估计器实现）。读者复盘全篇理论证明时，回看 `(b)` 与 `(d)` 的对比即可立刻抓住“单次矫正改线降代价但不一定直，重流拉直但不必绑定单一最优传输代价”的核心脉络。
-6. **结论与边界**：该对称双簇玩具中 1 轮重流即完全达到精确直线且恰与 $L_2$ 最优传输重合；在更复杂的高维多模态分布中，1 轮重流通常只能得到“近直线”而非严格零曲率，且如 Section 3.4 与 [Fig3 精读](#fig3) (d) 所示，高维直耦合并不保证对特定凸代价全局最优。
+6. **核心结论**：该对称双簇玩具中 1 轮重流即完全达到精确直线且恰与 $L_2$ 最优传输重合；在更复杂的高维多模态分布中，1 轮重流通常只能得到“近直线”而非严格零曲率，且如 Section 3.4 与 [Fig3 精读](#fig3) (d) 所示，高维直耦合并不保证对特定凸代价全局最优。
 <a id="fig3"></a>
 #### Fig3:
 1. **位置与目的**：位于 Section 2.2（*Reflow, straightening, fast simulation*），英文原题为 *(a)-(c) Samples of trajectories drawn from the reflows on a toy example ... (d) The straightness and the relative L2 transport cost v.s. the reflow steps*。旨在多模态二维星形/环状分布上展示多轮递归重流（$\boldsymbol{Z}^1 \to \boldsymbol{Z}^2 \to \boldsymbol{Z}^3$）逐步解开轨迹缠绕、拉直路径，并定量追踪直线度与相对 $L_2$ 传输成本随重流步数的收敛曲线。
@@ -546,7 +546,7 @@ $$
    - **`(d)` Transport cost, Straightness**：`Straightness`（蓝线）在第 1 步重流即从 $1.0$ 断崖式跌至接近 $0$，并在后续 $k = 2 \dots 20$ 始终贴近 $0$；`Transport Cost`（绿线）同样在第 1 步从 $1.0$ 骤降至约 $0.35$，随后在 $k = 2 \dots 20$ 缓慢单调下降并平台化于约 $0.25$ 附近，并未归零。
 4. **趋势与关键异常解读**：`(d)` 中最富理论深意的现象是<font color="#ff0000">直线度几乎归零而相对</font> $L_2$ <font color="#ff0000">传输成本停留在非零正值（约 0.25）</font>——这并非实验故障，而是 Section 3.4 理论的生动实证：在二维空间（$d = 2$）中，Reflow 迅速收敛到一个直耦合固定点（$S(\boldsymbol{Z}) \approx 0$），但直耦合只是 $L_2$-最优的必要非充分条件，因速度场可能残余旋转分量而停留在高于全局 $L_2$ 最优成本的直耦合上。
 5. **正文对应**：对应 Section 2.2 Eq. (3) 直线度定义、Section 3.3 Theorem 3.7 的 $O(1/K)$ 收敛率、Section 3.4 多维直耦合与 $c$-最优耦合分离，以及 Section 5.1 关于相对 $L_2$ 传输成本公式及其仅在低维有效的警示。
-6. **结论与边界**：证实仅 1–2 轮重流即可将复杂多模态二维流拉至近乎直线；但本图使用无参数训练误差的核估计器（$h=0.1$）且为二维低维设定，未反映高维神经网络重流时的误差累积问题（后者见 [Fig8 精读](#fig8) 与 [Table1 精读](#table1)）。
+6. **核心结论**：证实仅 1–2 轮重流即可将复杂多模态二维流拉至近乎直线；但本图使用无参数训练误差的核估计器（$h=0.1$）且为二维低维设定，未反映高维神经网络重流时的误差累积问题（后者见 [Fig8 精读](#fig8) 与 [Table1 精读](#table1)）。
 <a id="fig4"></a>
 #### Fig4:
 1. **位置与目的**：位于 Section 2.3.1（Probability Flow ODEs and DDIM），英文原题为 Comparing rectified flow with VP ODE and sub-VP ODE when $\pi_0 = \mathcal{N}(0, I)$ ...。用于实证检验 Section 2.3 的核心理论断语：在生成建模设定（中心标准高斯到外圈六模态低方差混合高斯）下，线性 Rectified Flow 经 1 轮重流即显著变直，而采用非线性系数 $\beta_t \neq 1 - \alpha_t$ 的 VP ODE 与 sub-VP ODE 不仅原始轨迹弯曲，而且<font color="#ff0000">即便施加 Reflow 也无法拉直</font>。
@@ -557,7 +557,7 @@ $$
    - **右列** `sub-VP-ODE`（$\alpha_t$ 由 Eq. (7) 给出，$\beta_t = 1 - \alpha_t^2$）：与 VP ODE 高度类似，1-RF 与 2-RF 均呈严重弯曲弧线，重流无法消除由 $\beta_t \neq 1 - \alpha_t$ 内生决定的路径曲率。
 4. **趋势与对比**：三列对比精确剥离了“算法框架”与“插值曲线选择”两个因素——在完全相同的最小二乘回归与重流框架下，唯有直线测地线插值（$\beta_t = 1 - \alpha_t$）赋予模型可拉直性。
 5. **正文对应**：直接支撑 Section 2.3（非线性推广丧失拉直性质）与 Section 2.3.1（*Non-straight paths* 论点），也解释了为何 Table 1(a) 中 VP/sub-VP ODE 无法像 2-RF/3-RF 那样靠重流实现高质量少步欧拉采样。正文亦注明 VE ODE 因依赖高方差先验 $\mathcal{N}(0, \sigma_{\max}^2 I)$ 无法应用于此处 $\pi_0 = \mathcal{N}(0, I)$ 对比而未绘制。
-6. **结论与边界**：直观证伪了非线性扩散插值可经重流变直的可能；边界在于此处仅测试二维核估计器下的连续时间轨迹（$N=100$），未呈现离散步数 $N$ 变化对采样落点的影响（由紧随的 [Fig5 精读](#fig5) 补齐）。
+6. **核心结论**：直观证伪了非线性扩散插值可经重流变直的可能；边界在于此处仅测试二维核估计器下的连续时间轨迹（$N=100$），未呈现离散步数 $N$ 变化对采样落点的影响（由紧随的 [Fig5 精读](#fig5) 补齐）。
 <a id="fig5"></a>
 #### Fig5:
 1. **位置与目的**：位于 Section 2.3.1，英文原题为 Trajectories of different methods when varying the number of discretization steps $N$。用于把扩散 PF-ODE 的两大先天缺陷——**路径弯曲**（$\beta_t \neq 1 - \alpha_t$）与**时间速度极度不均**（指数型 $\alpha_t$）——在极简的双球面高斯传输任务中彻底解耦，并观察二者在粗时间步数 $N = 1, 2, 5, 100$ 欧拉离散下的具体失效模式。
@@ -569,7 +569,7 @@ $$
    - *第 4 行 `N=100`*：步数充足时四种方法均精确到达红簇，但轨迹几何一目了然——`Rectified Flow` 是水平直管，后三种 VP/sub-VP 变体均走出明显的上拱圆弧路径（其中 `VP ODE` 与 `VP ODE (const speed)` 连续轨迹几何完全相同，仅时间参数化不同）。
 4. **趋势与核心诊断**：该消融矩阵清晰拆解了两种误差来源：（1）仅把 $\alpha_t$ 改为线性（最右列）能消除“前期原地踏步、后期暴冲”的非均匀步长浪费，但因曲线切线方向不断偏转，在 $N=1, 2$ 时反而导致严重过冲；（2）唯有同时满足直线路径（$\beta_t = 1 - \alpha_t$）与匀速推进（$\alpha_t = t$），才在少步欧拉下无过冲且快速收敛。
 5. **正文对应**：直接支撑 Section 2.3.1 *Non-uniform speed* 讨论，并与紧邻的 [Fig6 精读](#fig6) 形成机理闭环。
-6. **结论与边界**：即便在最简单的单峰球面高斯传输中，扩散 PF-ODE 的粗步长欧拉误差也远大于 Rectified Flow；需注意 `N=1` 下即使是 1-RF 也仅输出 $\pi_1$ 的条件均值（收敛于一点），覆盖完整方差仍需 $N \ge 2$ 或先经 Reflow/耦合匹配，这与高维图像上 1-RF 在 $N=1$ 变模糊的机理一致。
+6. **核心结论**：即便在最简单的单峰球面高斯传输中，扩散 PF-ODE 的粗步长欧拉误差也远大于 Rectified Flow；需注意 `N=1` 下即使是 1-RF 也仅输出 $\pi_1$ 的条件均值（收敛于一点），覆盖完整方差仍需 $N \ge 2$ 或先经 Reflow/耦合匹配，这与高维图像上 1-RF 在 $N=1$ 变模糊的机理一致。
 <a id="fig6"></a>
 #### Fig6:
 1. **位置与目的**：位于 Section 2.3.1 文本右侧环绕图，英文原题为 $t$ vs. $\alpha_t, \beta_t$ of different methods。用于以函数曲线直接可视化 Eq. (7)–(8) 的时间调度形状，直观解释 [Fig5 精读](#fig5) 中 VP/sub-VP ODE 在 $t \lessapprox 0.5$ 几乎停滞的数学根源。
@@ -580,11 +580,11 @@ $$
    - *`sub-VP ODE`（绿线）*：共享完全相同的 $\alpha_t$（与蓝色实线重合）；$\beta_t = 1 - \alpha_t^2$ 同样在 $t \lessapprox 0.4$ 停留在 $1.0$ 附近，但中后期下降略早且斜率较 VP ODE 稍缓，反映其在 $t \to 1$ 时方差收缩略温和。
 4. **趋势与异常**：在 $t \in [0, 0.5]$ 整个前半时间区间内，VP/sub-VP ODE 的 $(\alpha_t, \beta_t)$ 变化幅度微乎其微，绝大多数分布演化全部挤压在后半段 $t \in [0.5, 1.0]$；同时在任一中间时刻（如 $t = 0.7$），$\alpha_t + \beta_t > 1$，偏离直线组合条件。
 5. **正文对应**：与 Section 2.3.1 Eq. (7)–(8) 严格一致，直接解释了 [Fig5 精读](#fig5) 中橙点堆积左侧、以及 [Fig10 精读](#fig10) 和 [Fig19 精读](#fig19) 中 sub-VP ODE 直到 $t \approx 0.5\text{–}0.6$ 才浮现清晰图像的共同根源。
-6. **结论与边界**：图形化坐实了默认 DDPM/VP 连续时间调度在均匀时间欧拉求解下的低效性；需说明若改用非均匀时间网格或高阶指数积分求解器（如 DPM-Solver [46]、EDM [29]），可部分缓解非均匀速度问题，但仍无法消除由 $\beta_t \neq 1 - \alpha_t$ 引起的路径固有曲率。
+6. **核心结论**：图形化坐实了默认 DDPM/VP 连续时间调度在均匀时间欧拉求解下的低效性；需说明若改用非均匀时间网格或高阶指数积分求解器（如 DPM-Solver [46]、EDM [29]），可部分缓解非均匀速度问题，但仍无法消除由 $\beta_t \neq 1 - \alpha_t$ 引起的路径固有曲率。
 <a id="fig7"></a>
 #### Fig7:
 1. **位置与目的**：位于 Section 5.1（Toy Examples），英文原题为 Rectified flows fitted with neural networks trained with different L2 penalty (left), and kernel estimator with different bandwidth $h$ (right)。用于回答两个实证问题：（1）当把无参数核估计器替换为带训练噪声的全连接神经网络时，矫正与重流是否依然有效；（2）模型平滑度正则（神经网络 L2 权重衰减 vs 核带宽 $h$）如何影响轨迹直度。
-2. **读法与颜色注意**：全图共 2 行 $\times$ 6 列。左侧 3 列为 2 隐藏层（每层 64 神经元）全连接神经网络拟合的 `1-Rectified Flow`、`2-Rectified Flow`、`3-Rectified Flow`（上行 `L2 Penalty=0`，下行 `L2 Penalty=0.01`）；右侧 3 列为 Eq. (5) 非参数核估计器拟合的 `1/2/3-Rectified Flow`（上行 $h = 0.01$，下行 $h = 1$）。<font color="#ff0000">图例颜色核对提醒</font>：本图题注中 $\pi_0$ 为红色点（内圈）、$\pi_1$ 为紫色点（外圈），与 [Fig3 精读](#fig3) 颜色对应互换，阅读时应以本图题注为准。
+2. **读法与颜色注意**：全图共 2 行 $\times$ 6 列。左侧 3 列为 2 隐藏层（每层 64 神经元）全连接神经网络拟合的 `1-Rectified Flow`、`2-Rectified Flow`、`3-Rectified Flow`（上行 `L2 Penalty=0`，下行 `L2 Penalty=0.01`）；右侧 3 列为 Eq. (5) 非参数核估计器拟合的 `1/2/3-Rectified Flow`（上行 $h = 0.01$，下行 $h = 1$）。<font color="#ff0000">图例颜色说明</font>：本图题注中 $\pi_0$ 为红色点（内圈）、$\pi_1$ 为紫色点（外圈），与 [Fig3 精读](#fig3) 颜色对应互换，阅读时应以本图题注为准。
 3. **逐项子组（全部四个配置子组）展开**：
    - *左上 `NN-L2=0`（无权重衰减神经网络）*：1-RF 轨迹呈粗糙波浪状且在模态间存在较多杂乱分叉；经 2-RF 与 3-RF 后主体迅速理顺为 6 条外放射线束，但因神经网络对理想分段线性真解存在拟合波动，各束轨迹仍可见轻微弯折与少量毛刺。
    - *左下 `NN-L2=0.01`（增强 L2 正则神经网络）*：即便在 1-RF 阶段，轨迹已显著比 `L2=0` 更光滑整齐；到 2-RF 与 3-RF 时路径笔直度与纯净度明显优于无正则模型，说明增强函数逼近器的平滑性可在重流之外提供额外的“隐式拉直助力”。
@@ -592,7 +592,7 @@ $$
    - *右下 `Kernel-h=1`（宽带宽核估计器）*：1-RF、2-RF、3-RF 的整体轨迹几何与拉直进程和 $h = 0.01$ 几乎完全一致，证实带宽跨越两个数量级（$100\times$）对结果极不敏感。
 4. **趋势与对比**：神经网络即使有拟合误差，2–3 轮重流仍稳健产生高度笔直的流；而相比核估计器对带宽的鲁棒性，神经网络的轨迹光滑度对权重衰减（平滑正则）较为敏感。
 5. **正文对应**：直接验证 Section 5.1 中“核估计器对 $m, h$ 不敏感（故默认取 $h=1, m=100$）”以及“增强神经网络 L2 平滑正则可额外辅助拉直”的实证发现。
-6. **结论与边界**：该发现对高维神经网络训练具有实用启发（如图像翻译中采用 weight decay 0.1）；但在高维图像上过强 L2 正则可能导致欠拟合、损害生成细节，本图仅在 2 层 64 宽 MLP 的二维玩具问题中观察到该趋势，高维权衡未在正文做专门消融。
+6. **核心结论**：该发现对高维神经网络训练具有实用启发（如图像翻译中采用 weight decay 0.1）；但在高维图像上过强 L2 正则可能导致欠拟合、损害生成细节，本图仅在 2 层 64 宽 MLP 的二维玩具问题中观察到该趋势，高维权衡未在正文做专门消融。
 <a id="table1"></a>
 #### Table1:
 1. **位置与目的**：位于 Section 5.2（Unconditioned Image Generation），英文原题为 *Results on CIFAR10 unconditioned image generation*。是全篇最核心的定量基准评测表，系统回答两方面问题：（a）在严格同架构（DDPM++ U-Net）控制变量下，Rectified Flow 与 VP/sub-VP ODE/SDE 在单步生成与完整求解下的全面优劣；（b）跨架构横向对照下，本文单步与全步生成在既有 GAN、U-Net GAN、蒸馏 ODE 与扩散 SDE 文献中的真实水平。
@@ -608,8 +608,8 @@ $$
      - **ODE One-Step**（$N=1$）：DDIM Distillation（FID 9.36, Recall 0.51）FID 接近本文两倍；NCSN++ (VE ODE) 即使蒸馏后仍彻底崩溃（FID 254, Recall 0.0）。
      - *ODE/SDE Full Simulation*：NCSN++ VE ODE（176 NFE, FID 5.38, Recall 0.56）弱于 1-RF；DDPM（1000 NFE, FID 3.21, Recall 0.57）弱于 1-RF；NCSN++ VE SDE（2000 NFE, FID 2.38, Recall 0.59）为全表扩散上限，但耗时约 $16\times$。
 4. **趋势、权衡与不利证据**：表格清晰暴露两条核心权衡：（1）**少步提速 vs 满步精度退化**——Reflow 次数从 1 增至 3 时，$N=1$ 未蒸馏 FID 从 378 狂降至 8.15，RK45 所需 NFE 从 127 降至 104，但 RK45 最终 FID 却从 2.58 恶化至 3.96、Recall 从 0.57 降至 0.53，证实速度场逼近误差随重流轮次累积；（2）**蒸馏组合的收益分化**——2-RF (+Distill) 达到最佳 FID（4.85），而 3-RF (+Distill) 的 FID 反升至 5.21（仅 Recall 略升 0.01），说明过多重流后的误差累积会限制蒸馏上限。
-5. **正文对应与口径核查**：完全支撑 Section 1、Section 5.2 主结论；核查 Appendix A 需特别补充一项影响公平比较的隐藏协议——CIFAR-10 单步蒸馏（`+Distill`）将 $L_2$ 损失替换为了 **LPIPS 感知损失**，且每轮重流额外生成了 400 万对样本微调 300k 步。同时表题注明本文未采用 ADA 数据增强，对比 StyleGAN2+ADA 时架构与数据增强协议均不同。
-6. **结论与边界**：确凿证明 Rectified Flow 在同架构下无论是满步求解（127 NFE 追平 2000 NFE SDE）还是单步生成（4.85 FID / 0.51 Recall 领先既有单步扩散/流及 U-Net GAN）均具突出优势；但该定量证据仅在 CIFAR-10（$32\times 32$ 无条件生成）上建立，且单步最优 FID 依赖 LPIPS 蒸馏而非纯最小二乘单步欧拉。
+5. **正文对应与口径**：完全支撑 Section 1、Section 5.2 主结论；核查 Appendix A 需特别补充一项影响公平比较的隐藏协议——CIFAR-10 单步蒸馏（`+Distill`）将 $L_2$ 损失替换为了 **LPIPS 感知损失**，且每轮重流额外生成了 400 万对样本微调 300k 步。同时表题注明本文未采用 ADA 数据增强，对比 StyleGAN2+ADA 时架构与数据增强协议均不同。
+6. **核心结论**：确凿证明 Rectified Flow 在同架构下无论是满步求解（127 NFE 追平 2000 NFE SDE）还是单步生成（4.85 FID / 0.51 Recall 领先既有单步扩散/流及 U-Net GAN）均具突出优势；但该定量证据仅在 CIFAR-10（$32\times 32$ 无条件生成）上建立，且单步最优 FID 依赖 LPIPS 蒸馏而非纯最小二乘单步欧拉。
 <a id="fig8"></a>
 #### Fig8:
 1. **位置与目的**：位于 Section 5.2，英文原题为 (a) Results of rectified flows and (sub-)VP ODE on CIFAR10 with different number $N$ of Euler discretization steps. (b) The FID and recall during different reflow and training steps。以连续曲线补全 [Table1 精读](#table1) 仅展示 $N=1$ 与 RK45 两端点的不足，完整刻画质量与多样性随步数 $N$ 及重流训练迭代步的动态演化。
@@ -619,21 +619,21 @@ $$
 3. **逐子图展开**：
    - *`(a)` 步数-指标权衡曲线*：在极少步区（$N = 1\text{–}10$），仅 2-RF 与 3-RF 落入可用区间（$N=1$ FID 分别为 12.21 与 8.15，$N=5\text{–}10$ 即降至约 $4\text{–}5$），而 1-RF 要到 $N \approx 10\text{–}20$ 才跌破 FID 10，sub-VP ODE 需 $N \approx 40$、VP ODE 需 $N \approx 100$、VE ODE 需 $N \approx 500$、VP/sub-VP SDE 需 $N \ge 200\text{–}500$ 才进入图内窗口。单步处三颗星（`2-Distilled` 红星 FID 4.85 最低、`3-Distilled` 紫星 Recall 0.51 最高）大幅突破纯欧拉单步曲线。关键交叉点位于 $N \approx 50\text{–}80$：超过此步数后，`1-Rectified Flow`（绿线）反超 2-RF 与 3-RF，在 $N=1000$ 达最低 ODE FID（约 2.6）与最高 ODE Recall（约 0.57），而 2-RF 与 3-RF 在 $N \ge 20$ 后即早早趋平（受跨轮误差下限锁死）。
    - *`(b)` 重流训练动态曲线*：在 $0$ 步触发第一次 `Reflow`（进入 2-RF 训练）瞬间，$N=1, 2, 3$ 三条曲线的 FID 全部剧烈跳水、Recall 剧烈攀升，并在前 $10\times 10^4$ 步内完成绝大部分收益（随后 $10\text{–}30\times 10^4$ 步缓慢平台化）；在 $30\times 10^4$ 步触发第二次 `Reflow`（进入 3-RF 训练）瞬间，$N=1$ 曲线再次出现显著台阶式跃升（FID 从约 12 降至 8，Recall 从 0.34 跃升至 0.41），而 $N=2, 3$ 的边际改进幅度已明显收窄，展示重流收益随轮次递减。
-4. **趋势与异常核查**：`(a)` 存在显著的 `1-RF` vs `2/3-RF` 性能交叉（$N \lessapprox 80$ 重流占优，$N \gtrapprox 80$ 1-RF 占优），提醒部署时须依推理预算选择流阶数；`(b)` 曲线在 $30\times 10^4$ 步后的平台化现象说明单轮重流无需无限训练，但离线生成 400 万对数据并微调 300k 步仍是显著成本。另需留意 `(a)` 纵轴采用对数尺度与截断范围，放大了低 FID 区（3–6）视觉间距。
+4. **趋势与异常**：`(a)` 存在显著的 `1-RF` vs `2/3-RF` 性能交叉（$N \lessapprox 80$ 重流占优，$N \gtrapprox 80$ 1-RF 占优），提醒部署时须依推理预算选择流阶数；`(b)` 曲线在 $30\times 10^4$ 步后的平台化现象说明单轮重流无需无限训练，但离线生成 400 万对数据并微调 300k 步仍是显著成本。另需留意 `(a)` 纵轴采用对数尺度与截断范围，放大了低 FID 区（3–6）视觉间距。
 5. **正文对应**：精确对应 Section 5.2 *Results on few and single step generation* 关于 $N \lessapprox 80$ 改善、大步数因估计误差累积退化及每轮重流带来台阶式改善的论述，并与 [Table1 精读](#table1) (a) 数据逐点一致。
-6. **结论与边界**：提供全篇最有说服力的效率-精度帕累托前沿证据；但仅针对最朴素的均匀步长一阶欧拉求解器（未与结合 DPM-Solver/Heun 等高阶求解器的 VP/EDM 对比，也未给出多次随机种子误差条）。
+6. **核心结论**：提供全篇最有说服力的效率-精度帕累托前沿证据；但仅针对最朴素的均匀步长一阶欧拉求解器（未与结合 DPM-Solver/Heun 等高阶求解器的 VP/EDM 对比，也未给出多次随机种子误差条）。
 <a id="fig9"></a>
 #### Fig9:
 1. **位置与目的**：位于 Section 5.2 右侧环绕图，英文原题为 *The straightening effect on CIFAR10. Left: the straightness measure on different reflow steps and training iterations. Right: trajectories of randomly sampled pixels following 1- and 2-rectified flow*。用于将二维玩具的拉直验证（[Fig3 精读](#fig3)）推广至真实高维图像分布（CIFAR-10，$d = 3072$），同时从定量指标与像素级轨迹双视角验证 Reflow 的拉直效应。
-2. **读法与坐标核查**：
-   - *`Left`（直线度演化曲线）*：横轴为 `Number of Training Iterations`（$\times 10^4$，$0$ 至 $60$），两条红色竖虚线在 $0$ 与 $30$ 处标 `Reflow`；纵轴为 `Straightness`（Eq. (3) 的经验估计值，或按维度平均后的尺度），<font color="#ff0000">轴截断核查</font>：纵轴并非从 $0$ 起步，而是高度截断在约 `0.0565` 至 `0.0615` 区间！绿色单点位于 $0$ 处代表 `1-Rectified Flow`（约 `0.0612`），橙线为 `2-Rectified Flow`（$0\text{–}30\times 10^4$），紫蓝线为 `3-Rectified Flow`（$30\text{–}60\times 10^4$）。
+2. **读法与坐标**：
+   - *`Left`（直线度演化曲线）*：横轴为 `Number of Training Iterations`（$\times 10^4$，$0$ 至 $60$），两条红色竖虚线在 $0$ 与 $30$ 处标 `Reflow`；纵轴为 `Straightness`（Eq. (3) 的经验估计值，或按维度平均后的尺度），<font color="#ff0000">坐标轴截断说明</font>：纵轴并非从 $0$ 起步，而是高度截断在约 `0.0565` 至 `0.0615` 区间！绿色单点位于 $0$ 处代表 `1-Rectified Flow`（约 `0.0612`），橙线为 `2-Rectified Flow`（$0\text{–}30\times 10^4$），紫蓝线为 `3-Rectified Flow`（$30\text{–}60\times 10^4$）。
    - *`Right`（随机像素值轨迹对比）*：并排两小图分别为 `1-Rectified Flow`（左）与 `2-Rectified Flow`（右），横轴为时间 $t \in [0, 1]$，纵轴为 `Pixel Value`（未标具体数值刻度），多条彩色折线追踪同一批随机抽取像素随时间演化的值轨迹。
 3. **逐子图展开**：
    - *`Left`*：进入 2-RF 训练后，直线度从 `0.0612` 持续单调下降至 300k 步时的约 `0.0581`；进入 3-RF 训练后进一步跌至 350k–400k 步时的约 `0.0569`，在 500k 步出现轻微反弹（约 `0.0575`）后于 600k 步回落至约 `0.0568`。
    - *`Right`*：`1-Rectified Flow` 下多条像素轨迹在 $t \in [0, 1]$ 间呈现明显弯折与曲率起伏；经过 1 轮重流进入 `2-Rectified Flow` 后，几乎所有彩色像素轨迹均化为近似直线的单调斜线段。
-4. **趋势与审慎异常观察**：本图有两个关键阅读细节：（1）`Left` 图纵轴严重截断（仅展示 `0.057` 到 `0.061`），表面上看下降幅度极陡，实则数值相对降幅约为 $7\%$（从 `0.0612` 至 `0.0568`），且绝对值并未像二维玩具 [Fig3 精读](#fig3) (d) 那样趋近 $0$——这既可能源于高维空间速度场估计噪声残留，也说明原文未注明该值是否做过逐像素维度归一化或具体统计口径；（2）即便数值降幅看似温和，结合 `Right` 图与 [Fig8 精读](#fig8) (a) 可知，它已足以将 $N=1$ FID 从 378 骤降至 12.21，反映高维像素空间的轻微弯曲就能导致单步欧拉严重失真。
+4. **趋势与异常**：本图有两个关键阅读细节：（1）`Left` 图纵轴严重截断（仅展示 `0.057` 到 `0.061`），表面上看下降幅度极陡，实则数值相对降幅约为 $7\%$（从 `0.0612` 至 `0.0568`），且绝对值并未像二维玩具 [Fig3 精读](#fig3) (d) 那样趋近 $0$——这既可能源于高维空间速度场估计噪声残留，也说明原文未注明该值是否做过逐像素维度归一化或具体统计口径；（2）即便数值降幅看似温和，结合 `Right` 图与 [Fig8 精读](#fig8) (a) 可知，它已足以将 $N=1$ FID 从 378 骤降至 12.21，反映高维像素空间的轻微弯曲就能导致单步欧拉严重失真。
 5. **正文对应**：对应 Section 5.2 *Reflow straightens the flow*（注：原文该句遗留编辑笔误写作 `decreases improves the straightness`），衔接 [Fig10 精读](#fig10) 的视觉外推验证。
-6. **结论与边界**：定性与定量共同证实 Reflow 在 CIFAR-10 上有效拉直高维轨迹，但纵轴截断与缺少归一化口径说明限制了跨论文绝对数值可比性，且 3-RF 训练中段的轻微反弹提示有限样本与 SGD 随机性会带来非单调波动。
+6. **核心结论**：定性与定量共同证实 Reflow 在 CIFAR-10 上有效拉直高维轨迹，但纵轴截断与缺少归一化口径说明限制了跨论文绝对数值可比性，且 3-RF 训练中段的轻微反弹提示有限样本与 SGD 随机性会带来非单调波动。
 <a id="fig10"></a>
 #### Fig10:
 1. **位置与目的**：位于 Section 5.2，英文原题为 Sample trajectories $z_t$ of different flows on the AFHQ Cat dataset, and the extrapolation $\hat{z}_1^t = z_t + (1 - t)v(z_t, t)$ from different $z_t$。旨在 $256 \times 256$ 高清图像生成任务中，通过对比真实中间态 $z_t$ 与单步切线终端外推图 $\hat{z}_1^t$ 随时间 $t$ 的稳定性，直观可视化 1-RF、2-RF 与 sub-VP ODE 的路径直度差距。
@@ -645,7 +645,7 @@ $$
    - **右下 `2-Rectified Flow`**（时间刻度 $t = 0, 0.01, 0.025, 0.1, 0.5, 1$）：上行 $z_t$ 与 1-RF 一样沿线性插值边缘规律逐步去噪；而下行 $\hat{z}_1^t$ 从最起点 $t = 0$ 开始就已经是清晰完整、毛色与眼神细节齐全的最终灰猫，历经 $t = 0.01, 0.025, 0.1, 0.5, 1$ 六个时刻几乎肉眼难辨变化，直观证明 $\hat{z}_1^t$ 近乎与时间 $t$ 无关、整条高维生成轨迹近乎完美直线。
 4. **趋势与对比**：三组对比层层递进：`sub-VP ODE` 须等到 $t \approx 0.6$ 才看清终点，`1-RF` 提前到 $t \approx 0.1$，`2-RF` 则在起点 $t = 0$ 一步到位。注意 $z_t$ 行在 1-RF 与 2-RF 中均在 $t \le 0.1$ 充满噪声，说明“轨迹变直”改变的是速度方向的一致性而非破坏每时刻的边缘含噪分布 $\mathrm{Law}(Z_t) = \mathrm{Law}(X_t)$！
 5. **正文对应**：直接支撑 Section 5.2 *Reflow straightens the flow* 与终端外推公式 $\hat{z}_1^t = z_t + (1-t)v(z_t, t)$，并与附录 CIFAR-10 同类对照 [Fig19 精读](#fig19) 相互印证。
-6. **结论与边界**：以极其直观的视觉证据展示 2-RF 在 $256 \times 256$ 高清图像上的近似直线特性；局限在于仅展示单一种子案例，且未在 $256 \times 256$ 分辨率上附带定量直线度 $S(\boldsymbol{Z})$ 或 FID 数值。
+6. **核心结论**：以极其直观的视觉证据展示 2-RF 在 $256 \times 256$ 高清图像上的近似直线特性；局限在于仅展示单一种子案例，且未在 $256 \times 256$ 分辨率上附带定量直线度 $S(\boldsymbol{Z})$ 或 FID 数值。
 <a id="fig11"></a>
 #### Fig11:
 1. **位置与目的**：位于 Section 5.2（*High-resolution image generation*），英文原题为 Examples of $256 \times 256$ images generated by 1-rectified flow。用于展示纯 ODE 最小二乘训练的 Rectified Flow 能否直接扩展至多种不同场景类型的 $256 \times 256$ 高分辨率无条件图像生成。
@@ -655,9 +655,9 @@ $$
    - **`(B)` CelebA HQ**：生成 4 张不同性别、肤色、发型与表情的近景人像，面部五官对称自然、光影过渡协调。
    - **`(C)` LSUN Bedroom**：生成 4 间不同视角与装潢风格的卧室室内图，床具、窗帘、台灯与墙面透视关系连贯。
    - **`(D)` AFHQ Cat**：生成 4 只毛色与品种各异的猫脸特写（橘猫、长毛波斯猫、黑白猫、虎斑猫），眼神灵动、胡须与毛发纹理细腻。
-4. **视觉质量与局限核查**：16 张样例整体清晰度与多样性高，未见明显模式坍塌；细部观察可见 `(B)` CelebA HQ 背景与衣领处有轻微柔和化，属高分辨无条件扩散/流生成常见现象。
+4. **视觉观察与局限**：16 张样例整体清晰度与多样性高，未见明显模式坍塌；细部观察可见 `(B)` CelebA HQ 背景与衣领处有轻微柔和化，属高分辨无条件扩散/流生成常见现象。
 5. **正文对应**：直接支撑 Section 5.2 *High-resolution image generation* 关于跨四个高分辨数据集均能生成高质量图像的论述，并与附录潜空间插值 [Fig17 精读](#fig17) 共用同四套高分辨模型。
-6. **结论与边界**：提供多领域 $256 \times 256$ 可扩展性的定性直观证据；<font color="#ff0000">关键证据边界</font>是正文与附录均未报告这四个 $256 \times 256$ 数据集上的 FID、IS、Recall 定量分数、具体采样 NFE 或采样是否经过筛选（cherry-picking），因此无法定量比较其与同分辨率扩散/GAN 基线的差距。
+6. **核心结论**：展示了多领域 $256 \times 256$ 生成的定性扩展能力；正文与附录未报告这四个 $256 \times 256$ 数据集上的 FID、IS、Recall 定量指标或采样 NFE。
 <a id="fig12"></a>
 #### Fig12:
 1. **位置与目的**：位于 Section 5.2，英文原题概述为 *An example of image editing using 1-rectified flow*。用于验证 Section 4 中提出的 ODE 核心优势之一——<font color="#ff0000">时间可逆性与语义平滑的高斯潜空间</font>：将人工拼接的非自然图像反演至潜空间、提高先验似然后正向还原，实现无需额外编辑训练的图像融合修复。
@@ -668,7 +668,7 @@ $$
    - **右下 `Stochastic-Langevin-row`**（$z'_0 = \alpha z_0 + \sqrt{1 - \alpha^2}\xi$）：因引入高斯不变核噪声保持典型球壳范数，拼接缝在 $\alpha = 0.8\text{–}0.7$ 顺滑消失的同时，直至 $\alpha = 0.5$ 依然保持极其锐利真实的毛发纹理与鼻眼质感；代价是随着 $\alpha$ 减小，随机成分 $\sqrt{1 - \alpha^2}\xi$ 增强，与原始拼接图的精确五官对齐度有所放松。
 4. **趋势与机制对比**：上下两行清晰呈现高维高斯潜空间编辑的经典权衡——纯确定性收缩 $z'_0 = \alpha z_0$ 忠实贴近原结构却引入高频过度平滑；保方差随机扰动 $z'_0 = \alpha z_0 + \sqrt{1 - \alpha^2}\xi$ 维持真实纹理细节却随 $\alpha$ 降低逐渐引入随机变化。
 5. **正文对应**：直接支撑 Section 5.2 末段与潜码编辑公式推导，并呼应 Section 4 关于纯 ODE 可逆潜空间优于随机 SDE 耦合的论述。
-6. **结论与边界**：演示了 1-RF 零额外训练执行图像修复/融合的能力；局限为仅给出单组猫脸拼接样例，未说明此处反演与前向积分所用的求解器步数（RK45 或欧拉 $N$），也未与 SDEdit [50] 等扩散编辑基线定量或定性对照。
+6. **核心结论**：演示了 1-RF 零额外训练执行图像修复/融合的能力；局限为仅给出单组猫脸拼接样例，未说明此处反演与前向积分所用的求解器步数（RK45 或欧拉 $N$），也未与 SDEdit [50] 等扩散编辑基线定量或定性对照。
 <a id="fig13"></a>
 #### Fig13:
 1. **位置与目的**：位于 Section 5.3（Image-to-Image Translation），英文原题为 Samples of 1-rectified flow simulated with $N = 100$ Euler steps between different domains。用于展示基于特征加权损失 Eq. (20) 训练的 1-rectified flow 在无配对条件下双向跨图像域迁移的视觉效果与风格多样性。
@@ -678,9 +678,9 @@ $$
    - **`(B)` Wild Animals** $\to$ **Cat**：左列雪豹迁移为神态相似的银灰虎斑家猫；右列红狐迁移为同姿态的棕白三花家猫，成功实现逆向风格转换。
    - **`(C)` MetFace** $\to$ **CelebA Face**：左列古典油画女性肖像迁移为现代彩色摄影微笑女性，保留脸型、发际与光影；右列灰白大理石雕像半身像迁移为写实彩色金发男性照片，成功将材质从石雕转换为真实皮肤与毛发。
    - **`(D)` CelebA Face** $\to$ **MetFace**：左列现代男性照片迁移为暖调古典油画人像，保留五官与视线方向；右列微笑女性照片迁移为泛白复古肖像画/素描风格，但细看面部质感略显粗糙粉化、边缘略硬，呈现一定的风格伪影。
-4. **趋势与边界观察**：同一套无对抗网络算法能够同时处理动物跨物种与写实-艺术人脸的双向迁移，输出在姿态与构图上保持良好身份对应；但 `(D)` 右列表明在跨模态差异大（高对比度摄影 $\to$ 仅含 1,336 张样本的 MetFace 艺术画集）时，视觉保真度相对不稳定。
+4. **趋势与观察**：同一套无对抗网络算法能够同时处理动物跨物种与写实-艺术人脸的双向迁移，输出在姿态与构图上保持良好身份对应；但 `(D)` 右列表明在跨模态差异大（高对比度摄影 $\to$ 仅含 1,336 张样本的 MetFace 艺术画集）时，视觉保真度相对不稳定。
 5. **正文对应**：支撑 Section 5.3 *Results* 及 Eq. (20) 风格特征加权损失的实际效果，超参细节见 Appendix A（batch size 4、1,000 epochs、AdamW）。
-6. **结论与边界**：展示 1-RF 在 $512 \times 512$ 无配对域迁移上的可行性；但仅提供 8 对定性样例，缺乏 FID/KID/身份保持 LPIPS 定量评价，也缺乏去除 Eq. (20) 特征加权（退回 Eq. (1)）的消融对比。
+6. **核心结论**：展示 1-RF 在 $512 \times 512$ 无配对域迁移上的可行性；但仅提供 8 对定性样例，缺乏 FID/KID/身份保持 LPIPS 定量评价，也缺乏去除 Eq. (20) 特征加权（退回 Eq. (1)）的消融对比。
 <a id="fig14"></a>
 #### Fig14:
 1. **位置与目的**：位于 Section 5.3，英文原题为 Samples of results of 1- and 2-rectified flow simulated with $N = 1$ and $N = 100$ Euler steps。用于直接对比 1 轮重流（Reflow）在无配对 $512 \times 512$ 图像翻译（MetFace $\to$ AFHQ Cat）中对单步欧拉推理（$N = 1$）质量的决定性提升。
@@ -688,9 +688,9 @@ $$
 3. **逐行（全部两行）展开**：
    - **`row1`（卷发红晕男童油画 → 猫）**：在 $N=100$ 下，1-RF 与 2-RF 均生成清晰锐利的橘白小猫，且高度保留原画姿态、深色背景甚至连脸颊左侧一抹红晕都被自然映射为猫脸上的小色斑。切至单步 $N=1$ 后，`1-Rectified Flow` 严重模糊失真，呈现五官重叠的人猫模糊影；而 `2-Rectified Flow` 在仅 $N=1$ 步下依然产出眼睛清亮、胡须与耳朵轮廓分明、构图与 $N=100$ 高度一致的橘白猫（仅毛发锐度略柔和于 $N=100$）。
    - **`row2`（佩戴蓝色缎带发饰的女子油画 → 猫）**：在 $N=100$ 下，1-RF 与 2-RF 均成功将人脸转换为佩戴完全相同蓝色缎带发饰的白橘花猫。切至 $N=1$ 后，`1-Rectified Flow` 退化为边缘虚化的半人半猫重影；`2-Rectified Flow` 在 $N=1$ 下完整保留了清晰蓝色头饰、猫眼与胡须，视觉质量大幅超越 1-RF。
-4. **趋势与细节核查**：对比第 2 列与第 3 列（同为 $N=100$），1-RF 与 2-RF 产出的猫高度一致，说明重流保持了语义对应关系；对比第 4 列与第 5 列（同为 $N=1$），1-RF 失败而 2-RF 清晰可用，直接将拉直效应从高斯生成延伸至跨图像域迁移。同时肉眼对比第 3 列（2-RF, $N=100$）与第 5 列（2-RF, $N=1$），可见 $N=1$ 仍有轻微对比度偏淡与细微毛发柔化，表明单轮重流后轨迹“近直”而非绝对零误差。
+4. **趋势与细节**：对比第 2 列与第 3 列（同为 $N=100$），1-RF 与 2-RF 产出的猫高度一致，说明重流保持了语义对应关系；对比第 4 列与第 5 列（同为 $N=1$），1-RF 失败而 2-RF 清晰可用，直接将拉直效应从高斯生成延伸至跨图像域迁移。同时肉眼对比第 3 列（2-RF, $N=100$）与第 5 列（2-RF, $N=1$），可见 $N=1$ 仍有轻微对比度偏淡与细微毛发柔化，表明单轮重流后轨迹“近直”而非绝对零误差。
 5. **正文对应**：直接支撑 Section 5.3 关于“1 轮重流使 2-RF 在图像翻译上仅需单步欧拉即可返回良好结果”的主张，并与 [Fig1 精读](#fig1) 下两行形成呼应。
-6. **结论与边界**：有力展示了重流加速在跨图像域迁移上的定性优势；但仅展示了 2 个 MetFace $\to$ Cat 样例，未呈现单步蒸馏结果及定量指标，也未说明 $512 \times 512$ 图像翻译中 1 轮重流生成了多少离线样本对。
+6. **核心结论**：有力展示了重流加速在跨图像域迁移上的定性优势；但仅展示了 2 个 MetFace $\to$ Cat 样例，未呈现单步蒸馏结果及定量指标，也未说明 $512 \times 512$ 图像翻译中 1 轮重流生成了多少离线样本对。
 <a id="fig15"></a>
 #### Fig15:
 1. **位置与目的**：位于 Section 5.3，英文原题作 (a) Samples of trajectories $z_t$ of 1- and 2-rectified flow for transferring between different domains（注：原题注文字前漏写对 `(b)` 的说明，实际图下包含 `(a)` 与 `(b)` 两个并列子标题）。旨在可视化图像域迁移沿时间 $t \in [0, 1]$ 的连续演化轨迹，检验渐进平滑性与 1-RF、2-RF 路径差异。
@@ -700,17 +700,17 @@ $$
    - **`(b)` 1- and 2-rectified flow for MetFace** $\to$ **Cat**（右半部 4 行，分成上下两组 `1-Rectified Flow` vs `2-Rectified Flow` 对照）：上组对年轻男性卷发油画分别展示 1-RF（第 1 行）与 2-RF（第 2 行）的 6 帧演化；下组对灰发古典女性肖像分别展示 1-RF（第 3 行）与 2-RF（第 4 行）的 6 帧演化。两组对照显示 1-RF 与 2-RF 最终落点猫脸高度一致，而 2-RF 从第 2–3 帧起即以更均匀、线性的像素/结构混合速度向目标猫脸过渡。
 4. **趋势与异常观察**：所有轨迹中间帧均无突兀跳变或崩坏，印证了线性插值边缘保持特性；但在 `(a)` 第 4 行（戴眼镜男 $\to$ MetFace）的最终帧可见眼眶与眼镜框处略显粗糙变形，说明复杂局部配饰（眼镜）在小样本艺术画域中仍具迁移挑战。
 5. **正文对应**：呼应 Section 5.3 *Results*，并与附录 [Fig21 精读](#fig21) 的大规模轨迹图集形成从精选到扩展的衔接。
-6. **结论与边界**：直观呈现了域迁移的连续平滑演化；但仅用 6 帧视觉序列定性展示，未提供像素级直线度曲线或中间帧伪影统计。
+6. **核心结论**：直观呈现了域迁移的连续平滑演化；但仅用 6 帧视觉序列定性展示，未提供像素级直线度曲线或中间帧伪影统计。
 <a id="table2"></a>
 #### Table2:
 1. **位置与目的**：位于 Section 5.4（Domain Adaptation），英文原题为 *The accuracy of the transferred testing data using different methods, on the OfficeHome and DomainNet dataset. Higher accuracy means the better performance*。旨在将 Rectified Flow 的验证从像素生成/翻译进一步拓展到潜特征空间的判别式分类迁移，检验其在标准域偏移基准上的分类准确率（$\uparrow$）。
-2. **读法、行列与协议核查**：表共 8 列：首列 `Method` 为数据集名称，随后 6 列为六种主流基线算法（`ERM`、`IRM`、`ARM`、`Mixup`、`MLDG`、`CORAL` [Deep CORAL]），末列以竖线分隔给出 `Ours`（在预训练分类器最后一层潜特征空间上用 DDPM++ 训练、$N = 100$ 均匀欧拉步推理的 1-rectified flow）。两行分别报告 `OfficeHome`（4 域、65 类）与 `DomainNet`（6 域、345 类）的测试准确率均值与标准误（$\pm$ 数值），粗体标出每行最优（或误差范围内并列最优）。
+2. **读法与协议**：表共 8 列：首列 `Method` 为数据集名称，随后 6 列为六种主流基线算法（`ERM`、`IRM`、`ARM`、`Mixup`、`MLDG`、`CORAL` [Deep CORAL]），末列以竖线分隔给出 `Ours`（在预训练分类器最后一层潜特征空间上用 DDPM++ 训练、$N = 100$ 均匀欧拉步推理的 1-rectified flow）。两行分别报告 `OfficeHome`（4 域、65 类）与 `DomainNet`（6 域、345 类）的测试准确率均值与标准误（$\pm$ 数值），粗体标出每行最优（或误差范围内并列最优）。
 3. **逐行数据展开与分组比较**：
    - **`OfficeHome` 行**：基线中 `IRM`（$64.3 \pm 2.2$）与 `ARM`（$64.8 \pm 0.3$）低于朴素 `ERM`（$66.5 \pm 0.3$），`MLDG`（$66.8 \pm 0.6$）略高于 `ERM`，`Mixup`（$68.1 \pm 0.3$）与 `CORAL`（$68.7 \pm 0.3$）表现最强；`Ours` 取得全行最高 $69.2 \pm 0.5$（相对 `ERM` 提升 $+2.7$ 个百分点，超越次优 `CORAL` $+0.5$ 个百分点）。
    - **`DomainNet` 行**：`IRM`（$33.9 \pm 2.8$）、`ARM`（$35.5 \pm 0.2$）与 `Mixup`（$39.2 \pm 0.1$）均低于 `ERM`（$40.9 \pm 0.1$），`MLDG`（$41.2 \pm 0.1$）与 `CORAL`（$41.5 \pm 0.2$）领先；`Ours` 取得 $41.4 \pm 0.1$，与 `CORAL` 的 $41.5 \pm 0.2$ 在误差区间内持平，两者在原表中均被加粗标记。
-4. **趋势与重要协议审视**：本表存在两处必须明确界定的<font color="#ff0000">比较协议边界</font>：（1）`ERM`、`IRM`、`Mixup`、`MLDG`、`CORAL` 在 DomainBed [20] 中通常作为**域泛化**（Domain Generalization, DG）方法评测（训练时不接触目标测试域样本），而本文 Rectified Flow 是直接学习“未知测试域 $\pi_0 \to$ 训练域 $\pi_1$”的分布传输（实质依赖访问无标签目标测试域特征分布，更接近**无监督域自适应** UDA 设定），因此与纯 DG 基线直接对比时存在额外目标域无标签数据信息利用；（2）正文未说明预训练骨干具体型号（如 ResNet-50）、也未说明如何将一维潜特征向量送入二维图像架构 DDPM++。
+4. **趋势与重要协议审视**：本表存在两处必须明确界定的<font color="#ff0000">比较协议差异</font>：（1）`ERM`、`IRM`、`Mixup`、`MLDG`、`CORAL` 在 DomainBed [20] 中通常作为**域泛化**（Domain Generalization, DG）方法评测（训练时不接触目标测试域样本），而本文 Rectified Flow 是直接学习“未知测试域 $\pi_0 \to$ 训练域 $\pi_1$”的分布传输（实质依赖访问无标签目标测试域特征分布，更接近**无监督域自适应** UDA 设定），因此与纯 DG 基线直接对比时存在额外目标域无标签数据信息利用；（2）正文未说明预训练骨干具体型号（如 ResNet-50）、也未说明如何将一维潜特征向量送入二维图像架构 DDPM++。
 5. **正文对应**：完全支撑 Section 5.4 *Results* 论述（超参见 Appendix A：AdamW, batch size 16, 50k 步, OneCycle 调度）。
-6. **结论与边界**：证实了 1-rectified flow 在非图像像素的高维语义特征分布对齐上同样有效且训练稳定；但未探索 Reflow 对域自适应精度或推理步数（目前固定 $N=100$）的影响，且需在严格对齐目标域样本访问权限的 UDA 基线下做进一步验证。
+6. **核心结论**：证实了 1-rectified flow 在非图像像素的高维语义特征分布对齐上同样有效且训练稳定；但未探索 Reflow 对域自适应精度或推理步数（目前固定 $N=100$）的影响，且需在严格对齐目标域样本访问权限的 UDA 基线下做进一步验证。
 <a id="fig16"></a>
 #### Fig16:
 1. **位置与目的**：位于 Appendix A，英文原题为 *Few-step generation with different ODEs*。用于把 [Table1 精读](#table1) (a) 与 [Fig8 精读](#fig8) (a) 中 CIFAR-10 极少步（$N = 1, 2, 3$）的巨大 FID 差距具象为同随机种子下的单样本视觉对比。
@@ -720,7 +720,7 @@ $$
    - **`Right-1RF-2RF`（矫正流组）**：`1-Rectified Flow` 在 $N=1$ 虽高度模糊但已呈现出棕绿色前景/背景色块；在 $N=2$ 迅速形成略带柔化的棕色骏马轮廓；在 $N=3$ 马匹形态更清晰。经过 1 轮重流的 `2-Rectified Flow` 则在 $N=1$ **单步**即直接生成清晰锐利的棕色马匹，且在 $N=2$ 与 $N=3$ 步的终点输出几乎与单步完全一致。
 4. **趋势与对比**：同一种子、同一 DDPM++ 架构下，扩散 ODE 在 $N \le 3$ 全军覆没，1-RF 在 $N=2, 3$ 快速成型，2-RF 在 $N=1$ 一步成型，视觉对比极具说服力。
 5. **正文对应**：直接可视化支撑 Appendix A 与 Section 5.2 关于 CIFAR-10 少步欧拉生成优势的定量结果（[Table1 精读](#table1)、[Fig8 精读](#fig8)）。
-6. **结论与边界**：直观展示均匀欧拉步下的极端差距；边界在于仅使用朴素一阶欧拉与单个马匹样本，未与针对扩散设计的专用少步高阶求解器（如 DPM-Solver）对比。
+6. **核心结论**：直观展示均匀欧拉步下的极端差距；边界在于仅使用朴素一阶欧拉与单个马匹样本，未与针对扩散设计的专用少步高阶求解器（如 DPM-Solver）对比。
 <a id="fig17"></a>
 #### Fig17:
 1. **位置与目的**：位于 Appendix A，英文原题为 To visualize the latent space, we randomly sample $z_0$ and $z_1$ from $\mathcal{N}(0, I)$, and show the generated images of $\sqrt{\alpha}z_0 + \sqrt{1 - \alpha}z_1$ for $\alpha \in [0, 1]$。用于检验高分辨率（$256 \times 256$）Rectified Flow 的高斯潜空间是否具备跨数据集的全局语义平滑性与连续插值能力。
@@ -732,7 +732,7 @@ $$
    - **`LSUN-Bedroom`（第 4 行）**：从左侧靠窗大床布局自然过渡至不同朝向与墙饰的卧室场景，室内空间结构始终合理。
 4. **趋势与对比**：四类结构差异巨大的高分辨场景均展现出无断裂的语义连续插值，印证了 Section 4 中“确定性低代价 ODE 耦合天然诱导平滑潜空间”的论点。
 5. **正文对应**：呼应 Appendix A 潜空间可视化分析、Section 5.2 高分辨率生成（[Fig11 精读](#fig11)）及 [Fig18 精读](#fig18) 的进一步对比。
-6. **结论与边界**：证明了高斯先验典型球壳插值的视觉流畅性；原文未明确注明本图使用的是 1-RF 还是 2-RF 以及具体采样求解器步数。
+6. **核心结论**：证明了高斯先验典型球壳插值的视觉流畅性；原文未明确注明本图使用的是 1-RF 还是 2-RF 以及具体采样求解器步数。
 <a id="fig18"></a>
 #### Fig18:
 1. **位置与目的**：位于 Appendix A，英文原题分 `(a)`、`(b)`、`(c)` 三部分，旨在 AFHQ Cat 数据集上深入剖析 Rectified Flow 潜空间的三大关键性质：跨阶数/跨采样器潜空间一致性、空间局部潜码组合编辑能力，以及先验半径缩放 $\alpha \xi$ 的视觉效应。
@@ -743,7 +743,7 @@ $$
    - **`(c)` 先验尺度缩放实验**（$z_0 = \alpha \xi, \xi \sim \mathcal{N}(0, I)$，$\alpha \in \{0.0, 0.5, 1.0, 1.25, 1.5\}$）：对 1-RF 与 2-RF 呈现完全一致的规律——当 $\alpha = 0.0$（原点 $z_0 = 0$）时生成极度光滑、缺乏毛发细节的“平均态白猫”；$\alpha = 0.5$ 时仍偏平滑柔和；$\alpha = 1.0$（标准高斯典型球壳）达到最清晰自然的虎斑猫质感；$\alpha = 1.25$ 开始出现高频噪点；$\alpha = 1.5$ 迅速崩坏为严重彩色椒盐噪声。
 4. **趋势与机理解析**：`(c)` 完美解释了为何 [Fig12 精读](#fig12) 的确定性缩放 $z'_0 = \alpha z_0$ 会随 $\alpha$ 减小而过度平滑，以及为何 [Fig17 精读](#fig17) 必须采用保方差的 $\sqrt{\alpha}z_0 + \sqrt{1 - \alpha}z_1$ 而非直线 $\alpha z_0 + (1 - \alpha)z_1$（后者在中点处范数缩水至 $\frac{1}{\sqrt{2}} \approx 0.71$，会落入过度平滑区！）。
 5. **正文对应**：深度衔接 Appendix A、[Fig12 精读](#fig12) 与 [Fig17 精读](#fig17)，为 Rectified Flow 的潜空间几何提供最全面的诊断证据。
-6. **结论与边界**：系统阐明了潜空间插值、局部编辑与半径敏感性的操作规则；局限在于全部基于 AFHQ Cat 单一类别的定性样例。
+6. **核心结论**：系统阐明了潜空间插值、局部编辑与半径敏感性的操作规则；局限在于全部基于 AFHQ Cat 单一类别的定性样例。
 <a id="fig19"></a>
 #### Fig19:
 1. **位置与目的**：位于 Appendix A，英文原题为 Sample trajectories $z_t$ of different flows on the CIFAR10 dataset, and the extrapolation $\hat{z}_1^t = z_t + (1 - t)v(z_t, t)$ from different $z_t$。是 [Fig10 精读](#fig10)（AFHQ Cat）在 CIFAR-10（$32 \times 32$）上的镜像验证，检验相同随机种子下三类模型轨迹直度差异。
@@ -755,7 +755,7 @@ $$
    - **`subVP-ODE`（右下）**：下行 $\hat{z}_1^t$ 在 $t = 0, 0.001, 0.002, 0.1, 0.3$ 五个前期时刻全是纯彩色随机噪声，毫无图像语义，直到 $t = 0.5$ 才突然浮现白马轮廓，并在 $t = 0.8 \to 1$ 清晰成型。
 4. **趋势与对比**：相比 [Fig10 精读](#fig10)，本图在极早时刻（$t = 0.001, 0.002$）加密采样并完整展示 `subVP-ODE` 从 $t = 0$ 起的全程，更加残酷地暴露了 `subVP-ODE` 在整个前半程（$t \le 0.3$）外推预测完全无效的弊端，同时验证 `2-Rectified Flow` 在低分辨率多类数据（CIFAR-10）上同样实现全时域近恒定外推。
 5. **正文对应**：直接呼应 Section 5.2 外推公式与 [Fig10 精读](#fig10)，并从轨迹直度层面佐证 [Fig16 精读](#fig16) 中同一匹马在 $N = 1, 2, 3$ 步的成像差距。
-6. **结论与边界**：在 CIFAR-10 上复现了路径拉直视觉证据；同样为单一种子定性观察，定量支撑须结合 [Fig8 精读](#fig8) 与 [Fig9 精读](#fig9)。
+6. **核心结论**：在 CIFAR-10 上复现了路径拉直视觉证据；同样为单一种子定性观察，定量支撑须结合 [Fig8 精读](#fig8) 与 [Fig9 精读](#fig9)。
 <a id="fig20"></a>
 #### Fig20:
 1. **位置与目的**：位于 Appendix A，英文原题概述为 *Latent space embedding / image reconstruction*。用于检验 Rectified Flow 作为可逆生成模型执行“反向 ODE 潜码反演（$z_1 \to \hat{z}_0$）+ 正向 ODE 重建（$\hat{z}_0 \to \hat{z}_1$）”的端到端保真度，特别是对比 1-RF、2-RF 与蒸馏模型在单步反演与单步重建中的表现。
@@ -765,7 +765,7 @@ $$
    - **`2-Rectified Flow`（下行）**：第 1 列（`RK45 / RK45`）同样近乎完美重建；第 2 列（`N=1 / RK45`）单步反向嵌入竟然准确锁定原猫语义，正向还原出眼神、鼻头与花纹高度忠实的橘白猫；第 3 列（`RK45 / N=1`）单步正向清晰重建原猫；即便在最严苛的第 4 列（`N=1 / N=1`），2-RF 仍成功输出清晰可辨的橘白猫脸！引入蒸馏后，第 5–7 列（尤其是 `Distilled / Distilled`）单步双向重建几乎追平 `RK45 / RK45` 的保真水准。
 4. **趋势与核心洞见**：本图揭示了拉直效应的<font color="#ff0000">双向对称价值</font>——因为轨迹近似直线，不仅正向单步生成大幅受益（第 3 列），反向单步图像反演/编码（第 2 列）同样首次变得准确可用！结合蒸馏后，Rectified Flow 可实质充当一对单步编码器 + 单步解码器（类比高速可逆自编码器）。
 5. **正文对应**：拓展了 Section 2.1 的时间对称性与 [Fig12 精读](#fig12) 的图像编辑能力，展示高步数反演瓶颈如何被 Reflow 与 Distill 打破。
-6. **结论与边界**：演示了单步双向嵌入与重建的实用潜力；但原文未交代此处“反向蒸馏模型（$z_1 \to \hat{z}_0$: Distilled）”的训练损失（是否用 $L_2$ 潜码回归）与数据规模，也未在测试集上给出 PSNR/SSIM/LPIPS 定量重建统计。
+6. **核心结论**：演示了单步双向嵌入与重建的实用潜力；但原文未交代此处“反向蒸馏模型（$z_1 \to \hat{z}_0$: Distilled）”的训练损失（是否用 $L_2$ 潜码回归）与数据规模，也未在测试集上给出 PSNR/SSIM/LPIPS 定量重建统计。
 <a id="fig21"></a>
 #### Fig21:
 1. **位置与目的**：位于 Appendix A 末尾，英文原题为 More results for image-to-image translation between different domains. The images in each row are time-uniformly sampled from the trajectory of 1-rectified flow solved $N = 100$ Euler steps with constant step size。用于弥补正文 [Fig13 精读](#fig13)–[Fig15 精读](#fig15) 样例数量的局限，以大批量无筛选感展示多组跨域迁移轨迹的稳定性与多样性。
@@ -776,12 +776,12 @@ $$
    - **`Block3-Cat-Face-to-Art-Cat`（底部区块，24 条猫脸与艺术人像双向轨迹）**：左两列呈现 `Cat -> MetFace`（各式家猫正面像渐变为构图、明暗与神态呼应的古典人像画），右两列呈现 `MetFace -> Cat`（各类古典人像渐变为姿态、背景色调与发饰位置高度一致的家猫）。
 4. **趋势与失败细节观察**：72 条大批量轨迹整体展现出极高的结构连续性与生成多样性，无明显崩溃样本；细查局部样例可见，部分 `Cat -> MetFace` 终点人像面部轮廓略偏圆润/略带动物眼距残影，部分 `CelebA -> MetFace` 在强曝光人脸（如中部区块右侧第 4–5 行）上艺术化纹理略粗糙，反映出在语义跨度极大（猫 $\leftrightarrow$ 人）或目标域样本较少（MetFace 仅 1,336 张）时，仅靠 Eq. (20) 特征加权仍会出现轻度混叠。
 5. **正文对应**：直接扩充 Section 5.3 的定性结果，印证单一 Rectified Flow 框架在多种配对域上的泛化能力。
-6. **结论与边界**：大幅增强了图像翻译视觉结果的说服力；但全部 72 条轨迹均仅展示 `1-Rectified Flow`（$N = 100$），未补充同等规模的 `2-Rectified Flow`（$N = 1$）大批量样例，且依然缺乏定量指标评价。
+6. **核心结论**：大幅增强了图像翻译视觉结果的说服力；但全部 72 条轨迹均仅展示 `1-Rectified Flow`（$N = 100$），未补充同等规模的 `2-Rectified Flow`（$N = 1$）大批量样例，且依然缺乏定量指标评价。
 # Overall Review
 
 - <font color="#ff0000">主要贡献：</font> 本文提出 **Rectified Flow（矫正流）**，以极简的纯 ODE 无约束线性插值最小二乘回归（Eq. (1)，[Algorithm1 精读](#algorithm1)）统一求解生成建模与无配对域迁移两大分布传输任务，并通过递归重流（**Reflow**）拉直传输轨迹，打通连续时间流模型与单步高速生成之间的鸿沟。理论层面严格建立了三条支柱性结果：（1）对任意可微插值普遍成立的边缘分布保持（Theorem 3.3，Eq. (10)–(11)）；（2）线性插值独有的全凸代价同步非增性质（Theorem 3.5）；（3）递归重流以 $O(1/K)$ 速率将路径拉直并消除交叉（Theorem 3.6–3.7，Eq. (12)–(13)），同时以 Proposition 3.11（Eq. (14)–(18)）证明既有 VE/VP/sub-VP PF-ODE 与 DDIM 均为非线性矫正流特例，清晰揭示了其路径弯曲与速度不均的根源。实证层面在 CIFAR-10 同架构 DDPM++ 上，1-RF 以 127 NFE（RK45）取得 FID 2.58、Recall 0.57（逼近 2000 步 VP SDE），2-RF 经单步蒸馏取得 FID 4.85、3-RF 蒸馏取得 Recall 0.51（[Table1 精读](#table1)），并验证了 $256 \times 256$ 图像生成、$512 \times 512$ 无配对图像翻译与潜空间域自适应（[Table2 精读](#table2)）。需区分既有组件与本文新增：U-Net 骨干（DDPM++）、自适应 RK45 求解器、LPIPS 感知损失与连续性方程工具均继承自既有文献，本文的核心创新在于“线性插值因果化 + 迭代重流拉直 + 去扩散纯 ODE 统一框架”的范式构建与严格理论闭环。
 - <font color="#ff0000">技术优点：</font> 第一，**极简可扩展的监督式训练范式**：彻底抛弃 GAN 的极小极大对抗博弈、CNF/MLE（Eq. (19)）昂贵的训练期 ODE 模拟与 BPTT、以及扩散 SDE 繁杂的噪声调度与随机微积分设计空间，核心训练实现仅需 8 行标准均方误差回归（[Algorithm2 精读](#algorithm2)）。第二，**直觉与严格证明高度统一的几何机制**：借助 ODE 非交叉改线（[Fig2 精读](#fig2)）自动实现全凸代价 Pareto 下降，并利用重流把高维流形传输拉至近匀速直线（[Fig3 精读](#fig3)、[Fig9 精读](#fig9)、[Fig10 精读](#fig10)），使最朴素的均匀步长单步欧拉即可产出清晰图像并同步加速反向潜空间反演（[Fig20 精读](#fig20)）。第三，**天然时间可逆且任意先验解耦**：ODE 时间对称性免除了图像翻译中的循环一致性正则（Section 5.3）并赋予语义平滑、支持局部编辑与修复的可逆潜空间（[Fig12 精读](#fig12)、[Fig17 精读](#fig17)、[Fig18 精读](#fig18)）；摆脱高斯初值近似（$\alpha_0 = 0, \beta_0 = 1$）使其无缝适用于任意两个经验数据分布之间的传输。第四，**对扩散 ODE 缺陷的穿透性诊断**：通过非线性推广（Eq. (6)–(8)）与 [Fig4 精读](#fig4)–[Fig6 精读](#fig6) 消融，首次从路径曲率与时间速度两轴彻底拆解了 DDIM/PF-ODE 少步性能差的原因。
-- <font color="#ff0000">潜在不足：</font> 第一，**多轮重流的估计误差累积与离线采样高开销（作者承认且实验证实）**：每轮重流虽大幅压低少步（$N \lessapprox 80$）FID，却因神经网络逼近误差跨轮叠加导致满步（RK45）指标系统性恶化（CIFAR-10 FID 由 1-RF 的 2.58 退化至 2-RF 的 3.36、3-RF 的 3.96，[Table1 精读](#table1)、[Fig8 精读](#fig8)）；且 Appendix A 披露 CIFAR-10 每轮重流需离线模拟生成 400 万对样本并微调 300k 步，总训练算力显著高于单轮训练。第二，**单步 SOTA 指标依赖 LPIPS 蒸馏且对比维度有限（证据核查发现）**：摘要与引言强调的单步最优 FID 4.85 实际来自 2-RF 叠加蒸馏，且 Appendix A 明确在 $k = 1$ 蒸馏时将 $L_2$ 损失替换为 LPIPS 感知损失（而纯未蒸馏 2-RF 单步 FID 为 12.21）；同时少步曲线 [Fig8 精读](#fig8) (a) 仅以最朴素均匀一阶欧拉对比扩散基线，未纳入 DPM-Solver、EDM Heun 等同期高阶少步采样器对照。第三，**高分辨生成与图像翻译缺少定量评测与关键消融（缺少验证）**：四组 $256 \times 256$ 生成（[Fig11 精读](#fig11)）与 $512 \times 512$ 无配对图像翻译（[Fig13 精读](#fig13)–[Fig15 精读](#fig15)、[Fig21 精读](#fig21)）全部仅展示定性视觉样例，无 FID/KID/LPIPS 指标，也未验证 Section 5.3 特征加权损失 Eq. (20) 相比原始 Eq. (1) 的定量增益及额外 EfficientNet 域分类器的训练成本；且 Eq. (20) 中 $\nabla h(X_t)$ 秩亏使其不再严格满足 Theorem 3.3 的像素级边缘匹配保证。第四，**域自适应协议与理论边界**：[Table2 精读](#table2) 将依赖目标测试域无标签分布的矫正流与 DomainBed 域泛化基线并列比较，且正文未说明一维潜向量适配 DDPM++ 的网络改造细节；理论层面，所有定理均以“可矫正性（速度场局部有界、ODE 解存在唯一）”为前提，高维下普通直耦合不保证达到特定 $c$-最优传输（Section 3.4），且 [Fig9 精读](#fig9) 左图纵轴截断（0.057–0.061）并未给出现实高维直线度归一化口径。此外原文存在若干轻微印刷笔误（如 Section 2.1 反向 ODE 时间自变量误写 $t$、Section 2.3 误写 $X_t = t$ 与 $X_1 = a X_1$、Eq. (13) 漏印范数平方、Proposition 3.11 中间行符号与点号笔误、Eq. (19) 散度方向误写 $\max_v$、Appendix A 算法大小写不一致），已在正文对应推导处逐一核实更正。
+- <font color="#ff0000">潜在不足：</font> 第一，**多轮重流的估计误差累积与离线采样高开销**：每轮重流虽大幅压低少步（$N \lessapprox 80$）FID，却因神经网络逼近误差跨轮叠加导致满步（RK45）指标系统性恶化（CIFAR-10 FID 由 1-RF 的 2.58 退化至 2-RF 的 3.36、3-RF 的 3.96，[Table1 精读](#table1)、[Fig8 精读](#fig8)）；且 Appendix A 披露 CIFAR-10 每轮重流需离线模拟生成 400 万对样本并微调 300k 步，总训练算力显著高于单轮训练。第二，**单步 SOTA 指标依赖 LPIPS 蒸馏且对比维度有限**：摘要与引言强调的单步最优 FID 4.85 实际来自 2-RF 叠加蒸馏，且 Appendix A 明确在 $k = 1$ 蒸馏时将 $L_2$ 损失替换为 LPIPS 感知损失（而纯未蒸馏 2-RF 单步 FID 为 12.21）；同时少步曲线 [Fig8 精读](#fig8) (a) 仅以最朴素均匀一阶欧拉对比扩散基线，未纳入 DPM-Solver、EDM Heun 等同期高阶少步采样器对照。第三，**高分辨生成与图像翻译缺少定量评测与关键消融（缺少验证）**：四组 $256 \times 256$ 生成（[Fig11 精读](#fig11)）与 $512 \times 512$ 无配对图像翻译（[Fig13 精读](#fig13)–[Fig15 精读](#fig15)、[Fig21 精读](#fig21)）全部仅展示定性视觉样例，无 FID/KID/LPIPS 指标，也未验证 Section 5.3 特征加权损失 Eq. (20) 相比原始 Eq. (1) 的定量增益及额外 EfficientNet 域分类器的训练成本；且 Eq. (20) 中 $\nabla h(X_t)$ 秩亏使其不再严格满足 Theorem 3.3 的像素级边缘匹配保证。第四，**域自适应协议与理论限制**：[Table2 精读](#table2) 将依赖目标测试域无标签分布的矫正流与 DomainBed 域泛化基线并列比较，且正文未说明一维潜向量适配 DDPM++ 的网络改造细节；理论层面，所有定理均以“可矫正性（速度场局部有界、ODE 解存在唯一）”为前提，高维下普通直耦合不保证达到特定 $c$-最优传输（Section 3.4），且 [Fig9 精读](#fig9) 左图纵轴截断（0.057–0.061）并未给出现实高维直线度归一化口径。此外原文存在若干轻微印刷笔误（如 Section 2.1 反向 ODE 时间自变量误写 $t$、Section 2.3 误写 $X_t = t$ 与 $X_1 = a X_1$、Eq. (13) 漏印范数平方、Proposition 3.11 中间行符号与点号笔误、Eq. (19) 散度方向误写 $\max_v$、Appendix A 算法大小写不一致），已在正文对应推导处逐一核实更正。
 - <font color="#ff0000">相关工作定位：</font> 本文与同期独立提出的 **Flow Matching**（Lipman et al., 2022）及 **Stochastic Interpolants**（Albergo & Vanden-Eijnden, 2022）共同奠定了现代连续时间流匹配（Continuous-Time Flow Matching / Rectified Flow）范式。相较于早期基于最大似然的连续标准化流（Neural ODE [6]、FFJORD），Rectified Flow 通过预设直线插值直接消除训练期 ODE 模拟与路径欠定性；相较于 Score SDE / DDPM / DDIM [73, 23, 70] 及作者团队此前带随机噪声的扩散桥工作 [44, 90]，本文彻底去除扩散噪声与 SDE 推导包袱，并将 PF-ODE/DDIM 统一收编为非直线、非匀速特例（Proposition 3.11）；相较于高维连续神经最优传输求解器 [34, 59] 与薛定谔桥 [11, 87]，本文放弃对特定代价 $c$ 的精确最优性（将梯度场约束寻找 $c$-最优耦合留给同期理论伴生作 [42]），以极低算法复杂度换取更直接服务于单步快速采样的“直耦合”框架；在扩散加速生态中，Reflow 属于“在训练阶段改造动力学几何”，与 DPM-Solver [46]、Analytic-DPM [5] 等推理期高阶求解器及 ADA/潜空间 VAE 等架构策略形成正交互补。
 - <font color="#ff0000">启发与延伸：</font> 第一，**大规模条件生成与 DiT 结合（后续已成主流方向）**：本文仅在 $32 \times 32$ 至 $512 \times 512$ 无条件/双域 U-Net 上验证，将 Rectified Flow 线性插值目标与 Diffusion Transformer（DiT）及非均匀时间采样（如 logit-normal 权重 $w_t$）结合扩展至文生图、视频与多模态大模型，是极具价值的工程与算法延伸。第二，**消除多轮 Reflow 误差累积与离线采样成本**：探索单阶段在线一致性/自矫正（避免生成数百万离线样本对）、高阶数值积分生成高质量重流配对、或在重流中结合实时真实数据正则，以打破 Table 1 中“少步变好但满步 FID 退化”的权衡。第三，**结合小批量近似最优传输与梯度场约束**：在单轮训练的小批量层面引入 minibatch OT 预配对以进一步降低初始 $V((X_0, X_1))$，或沿作者同期工作 [42] 将 $v$ 约束为梯度场 $\nabla f(x, t)$ 以在需要严格 $L_2$ 最优耦合的物理/科学传输问题中消除旋转分量。第四，**非欧流形与结构化约束插值**：如 Section 2.3.1 结尾所展望，面向分子构象、旋转群 $SO(3)$、图或离散序列等非欧几何空间设计测地线非线性插值 $X_t$，同时保留低曲率快速采样优势。第五，**图像翻译与单步反演的严谨评估**：补齐 Eq. (20) 的消融及与 CycleGAN/SDEdit/DDIB 的定量对比，并将 [Fig20 精读](#fig20) 的双向单步蒸馏进一步发展为高速图像编辑与零样本逆问题先验求解器。
 - <font color="#ff0000">适合谁读：</font> 极力推荐给**扩散模型、流匹配与连续时间生成模型方向的研究生与算法工程师**作为必读奠基文献——只需具备基础概率论（条件期望、Jensen 不等式）、多元微积分与常微分方程基础（无需深厚的随机微积分/Itô 测度论背景），即可顺畅读懂全篇主方法与 Section 3 的精巧证明，并可直接用 Appendix A 的 8 行 PyTorch 逻辑上手复现。对**高速少步/单步采样加速、无配对图像翻译与潜空间编辑、或最优传输与生成建模交叉理论**感兴趣的研究者，重点精读 Section 2.3.1、Section 3.1–3.5 与 [Table1 精读](#table1)/[Fig8 精读](#fig8)/[Fig20 精读](#fig20) 将获得极高回报；若是追求开箱即用的超大规模文生图工程方案或需要严密 UDA 域自适应基准对比的读者，则应将本文定位为底层动力学范式基础，并结合后续大尺度 Rectified Flow（如 SD3/FLUX 等工程实践）延伸阅读。
