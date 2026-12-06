@@ -28,10 +28,11 @@
 
 | 状态 | 学习记录 |
 | --- | --- |
-| **学习中** | 阅读论文学习 HDPS、FLAIR |
-| **本阶段结束** | 概率论与随机过程（2026-10-23 用户确认）；具体课程范围见对应导航 |
+| **学习中** | 阅读论文学习 HDPS、FLAIR（HDPS Table 1 复现审计已于 2026-11-15 完成）；电路与电子学、数据结构与算法持续学习中 |
+| **本阶段结束** | 概率论与随机过程（Kira 第 1–2 章已完成、MIT 6.041SC U3 已完成；2026-10-23 / 2026-12-06 确认） |
+| **已复现基线** | CIFAR-10 生成动力学基线（OT-CFM / 2-Rectified Flow / Score-SDE，2026-12-06 确认） |
 | **已学完** | AI for Everyone、机器学习 C1、动手学深度学习，以及 C wengkai、C++ PKU、C++ STL、Python MIT6.100L |
-| **尚未学完** | ZJU DSA 与 THU Advanced DSA 的具体章节进度待补充；离散数学已学完前三章，电路与电子学已学完前两章 |
+| **尚未学完** | ZJU DSA 与 THU Advanced DSA 仍在学习（具体章节进度待补充）；离散数学已学完前三章，电路与电子学已学完前两章 |
 | **暂缓 / 选择性学习** | 机器学习 C2/C3 暂缓；MIT Missing Semester 本阶段结束，已学习 L1-3、L5、L7，L4、L6 及其余部分留待以后 |
 | **按需 / 后续方向** | 数学基础随学习需要补充；强化学习为后续规划 |
 
@@ -77,11 +78,11 @@
 <a href="./电路与电子学/README.md">笔记导航 →</a>
 </td>
 <td valign="top">
-<h3>周报与跨课程索引</h3>
-<p>每周 AI 研究周报、GitHub AI/CS 项目 Top 3 与跨课程概念关联。</p>
-<a href="./ai-research-weekly.md">AI 研究周报 →</a> ·
-<a href="./github-ai-cs-weekly-top3.md">GitHub 项目周记 →</a> ·
-<a href="./Concepts/README.md">跨课程概念 →</a>
+<h3>跨课程索引与线上专栏</h3>
+<p>跨课程概念关联；原本地周报已迁至个人博客持续更新。</p>
+<a href="./Concepts/README.md">跨课程概念 →</a> ·
+<a href="https://noahxie.com/zh/blog/ai-paper-daily/">AI 论文日报 →</a> ·
+<a href="https://noahxie.com/zh/blog/github-ai-cs-weekly/">GitHub 项目周荐 →</a>
 </td>
 </tr>
 </table>
@@ -148,4 +149,4 @@
 
 [Noahxie83 / Learning](https://github.com/Noahxie83/Learning) · 持续学习，逐步积累
 
-<sub>最后更新：2026-11-25</sub>
+<sub>最后更新：2026-12-06</sub>

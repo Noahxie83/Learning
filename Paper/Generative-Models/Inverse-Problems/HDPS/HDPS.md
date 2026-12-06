@@ -13,8 +13,8 @@ topics:
 note_type: 论文精读
 note_status: 三遍精读已归档
 read_status: 阅读中
-status_note: "当前学习主线（2026-11-03 用户确认），不推断已完成"
-repro_status: 待确认
+status_note: "当前学习主线（2026-11-03 用户确认）；Table 1 复现审计已完成（2026-11-15），其余实验与精读仍在进行"
+repro_status: 进行中
 tags:
   - 类型/论文精读
   - 论文/生成模型

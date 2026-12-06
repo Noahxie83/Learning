@@ -25,9 +25,9 @@
 | 论文 | 阅读笔记 | 原文链接 | 配套资料 | 阅读状态 | 复现状态 |
 | --- | --- | --- | --- | --- | --- |
 | Denoising Diffusion Probabilistic Models（DDPM） | [阅读笔记](./Diffusion-and-Flow/DDPM/DDPM.md) | [arXiv:2006.11239](https://arxiv.org/abs/2006.11239) | — | 待确认 | 未复现 |
-| Score-Based Generative Modeling through SDEs（Score-SDE） | [阅读笔记](./Diffusion-and-Flow/Score-SDE/Score-SDE.md) | [arXiv:2011.13456](https://arxiv.org/abs/2011.13456) | [CIFAR-10 训练配置](./Diffusion-and-Flow/Score-SDE/CIFAR10_Score_SDE_Training_Config.md) | 待确认 | 待确认 |
-| Flow Matching for Generative Modeling | [阅读笔记](./Diffusion-and-Flow/Flow-Matching/Flow-Matching.md) | [arXiv:2210.02747](https://arxiv.org/abs/2210.02747) · [Guide & Code (2412.06264)](https://arxiv.org/abs/2412.06264) | [OT-CFM 训练配置](./Diffusion-and-Flow/Flow-Matching/CIFAR10_OTCFM_Training_Config.md) | 已完成（2026-11-03 确认） | 待确认 |
-| Flow Straight and Fast with Rectified Flow | [阅读笔记](./Diffusion-and-Flow/Rectified-Flow/Rectified-Flow.md) | [arXiv:2209.03003](https://arxiv.org/abs/2209.03003) | [Rectified Flow 训练配置](./Diffusion-and-Flow/Rectified-Flow/CIFAR10_Rectified_Flow_Training_Config.md) | 待确认 | 待确认 |
+| Score-Based Generative Modeling through SDEs（Score-SDE） | [阅读笔记](./Diffusion-and-Flow/Score-SDE/Score-SDE.md) | [arXiv:2011.13456](https://arxiv.org/abs/2011.13456) | [CIFAR-10 训练配置](./Diffusion-and-Flow/Score-SDE/CIFAR10_Score_SDE_Training_Config.md) | 待确认 | 已完成（CIFAR-10 基线，2026-12-06 确认） |
+| Flow Matching for Generative Modeling | [阅读笔记](./Diffusion-and-Flow/Flow-Matching/Flow-Matching.md) | [arXiv:2210.02747](https://arxiv.org/abs/2210.02747) · [Guide & Code (2412.06264)](https://arxiv.org/abs/2412.06264) | [OT-CFM 训练配置](./Diffusion-and-Flow/Flow-Matching/CIFAR10_OTCFM_Training_Config.md) | 已完成（2026-11-03 确认） | 已完成（CIFAR-10 基线，2026-12-06 确认） |
+| Flow Straight and Fast with Rectified Flow | [阅读笔记](./Diffusion-and-Flow/Rectified-Flow/Rectified-Flow.md) | [arXiv:2209.03003](https://arxiv.org/abs/2209.03003) | [Rectified Flow 训练配置](./Diffusion-and-Flow/Rectified-Flow/CIFAR10_Rectified_Flow_Training_Config.md) | 待确认 | 已完成（CIFAR-10 基线，2026-12-06 确认） |
 
 ### 基于扩散/流的逆问题求解（Inverse-Problems）
 
@@ -35,7 +35,7 @@
 
 | 论文 | 阅读笔记 | 原文链接 | 配套资料 | 阅读状态 | 复现状态 |
 | --- | --- | --- | --- | --- | --- |
-| Hybrid-Domain Posterior Sampling（HDPS） | [阅读笔记](./Inverse-Problems/HDPS/HDPS.md) | [arXiv:2608.00537](https://arxiv.org/abs/2608.00537) | [作者代码库](https://github.com/74587887/HDPS) | 阅读中（当前主线） | 待确认 |
+| Hybrid-Domain Posterior Sampling（HDPS） | [阅读笔记](./Inverse-Problems/HDPS/HDPS.md) | [arXiv:2608.00537](https://arxiv.org/abs/2608.00537) | [作者代码库](https://github.com/74587887/HDPS) | 阅读中（当前主线） | 进行中（Table 1 审计完成，2026-11-15） |
 | Solving Inverse Problems with FLAIR | [阅读笔记](./Inverse-Problems/FLAIR/FLAIR.md) | [arXiv:2506.02680](https://arxiv.org/abs/2506.02680) | — | 阅读中（当前主线） | 未复现 |
 | FlowDPS: Flow-Driven Posterior Sampling | [阅读笔记](./Inverse-Problems/FlowDPS/FlowDPS.md) | [arXiv:2503.08136](https://arxiv.org/abs/2503.08136) | — | 待确认 | 未复现 |
 | FlowLPS: Langevin-Proximal Sampling | [阅读笔记](./Inverse-Problems/FlowLPS/FlowLPS.md) | [arXiv:2512.07150](https://arxiv.org/abs/2512.07150) | — | 待确认 | 未复现 |

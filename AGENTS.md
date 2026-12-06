@@ -2,6 +2,14 @@
 
 本知识库是长期学习档案。本地 `D:\Learning` 是主要事实来源；GitHub 只代表已经提交并推送的内容。遵守用户显式提供的本机规则，不把本机绝对路径当作跨机器依赖。
 
+## 2026-12-06 日常维护分支切换至 `main` 与进度基线更新（优先于下文旧条款）
+
+- **获准日常同步分支改为 `main`（2026-12-06 用户明确授权）**：每日 21:00 Antigravity 维护任务（`Learning 知识库每日维护`）直接在 `main` 分支上经逐项白名单审核后提交并执行普通推送 `git push origin main`（取代 2026-11-25 固定 `codex/daily-maintenance-20261125` 的限制）。仍严禁 `git add .`、`git add -A`、`git add -f`、强制推送、自动 `fetch`/`pull`/`reset`/`clean`/`rebase` 或重写历史。
+- **已确认进度基线（2026-12-06 用户确认）**：CIFAR-10 生成动力学基线（Score-SDE / OT-CFM Flow Matching / 2-Rectified Flow）复现已完成；概率论 Kira 第 1–2 章与 MIT 6.041SC U3 本阶段完成；电路与电子学、数据结构与算法（ZJU DSA / THU Advanced DSA）仍在学习中；当前论文主线仍为 HDPS / FLAIR（HDPS Table 1 复现审计已于 2026-11-15 完成，进行中实验继续仅留本地）。
+- **本地周报已退役**：原本地 `ai-research-weekly.md` 与 `github-ai-cs-weekly-top3.md` 已迁至个人博客（`https://noahxie.com/zh/blog/ai-paper-daily/`、`https://noahxie.com/zh/blog/github-ai-cs-weekly/`）持续更新，不再在本地仓库恢复或维护。
+- **跨端只读白名单路径保护**：以下 7 个路径供远端自动化只读读取，维护时保留原路径不重命名、不移动：`README.md`、`AI learning/README.md`、`AI learning/D2L-李沐/Practice/README.md`、`Paper/README.md`、`Paper/Generative-Models/README.md`、`Paper/Generative-Models/Inverse-Problems/README.md`、`Concepts/学习进度记录.md`。
+- **持续有效的本地忽略边界**：`.gitignore` 已覆盖 `**/*导航.md`、`/Inbox/整理记录.md`、`HDPS/Code/`、`HDPS/Experiments/`、`flow_matching/`、`FLUX_2506.15742v2.pdf`、`SupportingInformation/`、`paper-37143-pdfs/`、`*.pdf`、`**/*z-lib*`、`/.agents/nutstore-sync/`、`/.copilot/`、`/.stfolder/`；未跟踪的本地 `.agents/` 亦不纳入同步。
+
 ## 2026-11-25 论文目录整理规范授权与双导航同步边界（优先于下文旧路径与旧条款）
 
 - **日常维护分支与任务迁移（2026-11-25 用户明确授权）**：每日 21:00 维护任务已由旧 Codex 任务（`d-learning-github`）迁移至 Antigravity 的 `Learning 知识库每日维护`；基于干净的 `main`（`aa82d7b`）新建 `codex/daily-maintenance-20261125` 作为唯一日常自动维护与同步分支，并已清理历史旧 `codex/*` 分支（含历史中包含早期实验提交 `fb1ed23` 的 `codex/score-based-cleanup-20261102` 及 `codex/vault-maintenance-20261022`）。严禁将旧实验历史带入 `main` 或新维护分支。

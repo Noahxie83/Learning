@@ -14,7 +14,7 @@
 
 | 论文 | 阅读笔记 | 原文链接 | 配套资料 | 阅读状态 | 复现状态 |
 | --- | --- | --- | --- | --- | --- |
-| Hybrid-Domain Posterior Sampling for Inverse Problems via Latent Flow Matching（HDPS） | [阅读笔记](./HDPS/HDPS.md) | [arXiv:2608.00537](https://arxiv.org/abs/2608.00537) | [作者代码库](https://github.com/74587887/HDPS) | 阅读中（当前主线） | 待确认 |
+| Hybrid-Domain Posterior Sampling for Inverse Problems via Latent Flow Matching（HDPS） | [阅读笔记](./HDPS/HDPS.md) | [arXiv:2608.00537](https://arxiv.org/abs/2608.00537) | [作者代码库](https://github.com/74587887/HDPS) | 阅读中（当前主线） | 进行中（Table 1 审计完成，2026-11-15） |
 | Solving Inverse Problems with FLAIR | [阅读笔记](./FLAIR/FLAIR.md) | [arXiv:2506.02680](https://arxiv.org/abs/2506.02680) | — | 阅读中（当前主线） | 未复现 |
 | FlowDPS: Flow-Driven Posterior Sampling for Inverse Problems | [阅读笔记](./FlowDPS/FlowDPS.md) | [arXiv:2503.08136](https://arxiv.org/abs/2503.08136) | — | 待确认 | 未复现 |
 | FlowLPS: Langevin-Proximal Sampling for Flow-based Inverse Problem Solvers | [阅读笔记](./FlowLPS/FlowLPS.md) | [arXiv:2512.07150](https://arxiv.org/abs/2512.07150) | — | 待确认 | 未复现 |

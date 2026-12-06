@@ -12,8 +12,8 @@ topics:
 note_type: 论文精读
 note_status: 三遍精读已归档
 read_status: 已完成
-status_note: "以 2026-11-03 用户明确确认为依据"
-repro_status: 待确认
+status_note: "论文阅读已完成（2026-11-03 用户确认）；CIFAR-10 OT-CFM 基线复现已完成（2026-12-06 用户确认）"
+repro_status: 已完成
 tags:
   - 类型/论文精读
   - 论文/生成模型
