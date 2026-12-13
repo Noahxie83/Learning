@@ -31,7 +31,7 @@
 | **学习中** | 阅读论文学习 HDPS、FLAIR（HDPS Table 1 复现审计已于 2026-11-15 完成）；电路与电子学、数据结构与算法持续学习中 |
 | **本阶段结束** | 概率论与随机过程（Kira 第 1–2 章已完成、MIT 6.041SC U3 已完成；2026-10-23 / 2026-12-06 确认） |
 | **已复现基线** | CIFAR-10 生成动力学基线（OT-CFM / 2-Rectified Flow / Score-SDE，2026-12-06 确认） |
-| **已学完** | AI for Everyone、机器学习 C1、动手学深度学习，以及 C 语言（翁恺 + 校内程设）、C++ PKU、C++ STL、Python MIT6.100L |
+| **已学完** | AI for Everyone、机器学习 C1、动手学深度学习，以及 C 语言（C wengkai + C xjtu）、C++ PKU、C++ STL、Python MIT6.100L |
 | **尚未学完** | ZJU DSA 与 THU Advanced DSA 仍在学习（具体章节进度待补充）；离散数学已学完前三章，电路与电子学已学完前两章 |
 | **暂缓 / 选择性学习** | 机器学习 C2/C3 暂缓；MIT Missing Semester 本阶段结束，已学习 L1-3、L5、L7，L4、L6 及其余部分留待以后 |
 | **按需 / 后续方向** | 数学基础随学习需要补充；强化学习为后续规划 |
@@ -117,7 +117,7 @@
 | 课程或专题 | 学习状态与内容 | 本地入口 | 课程网站或参考 |
 | --- | --- | --- | --- |
 | **C wengkai** | 已学完；C 语言基础与进阶，配套源码与笔记 | [章节导航](./CS%20Learning/C/C%20wengkai/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/ZJU-9001?tid=9001#/learn/announce) |
-| **校内 C 语言程序设计** | 已学完（期末考试已结束）；平时作业、上机测试、期末复习手册与严格 C89 编程题库 | [课程导航](./CS%20Learning/C/%E6%A0%A1%E5%86%85%E7%A8%8B%E8%AE%BE/README.md) | 本校课程（无公开网址） |
+| **C xjtu** | 已学完（期末考试已结束）；平时作业、上机测试、期末复习手册与严格 C89 编程题库 | [课程导航](./CS%20Learning/C/C%20xjtu/README.md) | 本校课程（无公开网址） |
 | **C++ PKU** | 已学完；C/C++ 过渡、程序设计基础与代码练习 | [主题导航](./CS%20Learning/C++/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/PKU-1001553023?tid=1474162490#/learn/announce) |
 | **C++ STL** | 本专题已学完；容器、迭代器、算法和适配器 | [专题导航](./CS%20Learning/STL/README.md) | [标准库参考](https://en.cppreference.com/cpp/standard_library)，非课程官网 |
 | **ZJU DSA** | 尚未学完，具体章节进度待补充；已归档基本概念与线性结构课件 | [课程导航](./CS%20Learning/DSA/ZJU%20DSA/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/ZJU-93001?tid=1487509453#/learn/announce) |

@@ -113,6 +113,6 @@ Thumbs.db
 !CS Learning/Python/**/*.pdf
 
 # School C course slides, past exam attachments, and scratch test file stay local
-/CS Learning/C/校内程设/课件/*.pptx
-/CS Learning/C/校内程设/复习/练习题/
-/CS Learning/C/校内程设/复习/编程题库/test.c
+/CS Learning/C/C xjtu/课件/*.pptx
+/CS Learning/C/C xjtu/复习/练习题/
+/CS Learning/C/C xjtu/复习/编程题库/test.c
