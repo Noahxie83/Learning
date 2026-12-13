@@ -1,0 +1,1087 @@
+{
+  "Q06_01": {
+    "title": "输入 10 个实数求算术平均值",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "C程设期末2015【南卷汇】期末(1) 编程题2"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "1 2 3 4 5 6 7 8 9 10\n",
+        "out": "5.5000\n"
+      },
+      {
+        "name": "小数与负数",
+        "in": "-2.5 3.5 0 1.25 -1.25 4.0 6.0 8.0 10.0 11.0\n",
+        "out": "4.0000\n"
+      },
+      {
+        "name": "全相等",
+        "in": "7.5 7.5 7.5 7.5 7.5 7.5 7.5 7.5 7.5 7.5\n",
+        "out": "7.5000\n"
+      },
+      {
+        "name": "全为零",
+        "in": "0 0 0 0 0 0 0 0 0 0\n",
+        "out": "0.0000\n"
+      }
+    ]
+  },
+  "Q06_02": {
+    "title": "2×3 二维数组统计正负数个数与和",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "C程设期末2015【南卷汇】期末(2) 编程题2"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "1 -2 3\n0 -4 5\n",
+        "out": "3 9 2 -6\n"
+      },
+      {
+        "name": "全正数",
+        "in": "2 4 6 8 10 12\n",
+        "out": "6 42 0 0\n"
+      },
+      {
+        "name": "全负数",
+        "in": "-1 -2 -3 -4 -5 -6\n",
+        "out": "0 0 6 -21\n"
+      },
+      {
+        "name": "全为零",
+        "in": "0 0 0 0 0 0\n",
+        "out": "0 0 0 0\n"
+      }
+    ]
+  },
+  "Q06_03": {
+    "title": "班级成绩不及格人数统计与起泡降序排序",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "C程设期末2015【南卷汇】期末(2) 编程题4",
+      "课件 / C语言期末复习手册.md 编程题20"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(10人)",
+        "in": "10\n55 88 92 43 60 76 100 59 81 70\n",
+        "out": "3\n100 92 88 81 76 70 60 59 55 43\n"
+      },
+      {
+        "name": "全部及格",
+        "in": "5\n60 70 80 90 100\n",
+        "out": "0\n100 90 80 70 60\n"
+      },
+      {
+        "name": "全部不及格含重复",
+        "in": "4\n30 59 30 0\n",
+        "out": "4\n59 30 30 0\n"
+      },
+      {
+        "name": "单元素边界",
+        "in": "1\n59\n",
+        "out": "1\n59\n"
+      }
+    ]
+  },
+  "Q06_04": {
+    "title": "3×5 矩阵每行每列最小值中的最大值",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "C程设练习题 二",
+      "程序设计往年考题 第二题"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "11 12 13 14 15\n1 2 3 4 5\n7 8 9 6 10\n",
+        "out": "11\n"
+      },
+      {
+        "name": "列最小值成为最大",
+        "in": "1 2 3 4 50\n2 3 4 5 40\n3 4 5 6 30\n",
+        "out": "30\n"
+      },
+      {
+        "name": "全负数矩阵",
+        "in": "-10 -20 -30 -40 -50\n-5 -6 -7 -8 -9\n-100 -2 -3 -4 -1\n",
+        "out": "-9\n"
+      },
+      {
+        "name": "全部相等",
+        "in": "7 7 7 7 7\n7 7 7 7 7\n7 7 7 7 7\n",
+        "out": "7\n"
+      }
+    ]
+  },
+  "Q06_05": {
+    "title": "居中格式打印杨辉三角形",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 4 / 5.c",
+      "C语言编程100题【程序61】"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(n=4)",
+        "in": "4\n",
+        "out": "           1\n         1   1\n       1   2   1\n     1   3   3   1\n   1   4   6   4   1\n"
+      },
+      {
+        "name": "最小边界(n=0)",
+        "in": "0\n",
+        "out": "   1\n"
+      },
+      {
+        "name": "n=2",
+        "in": "2\n",
+        "out": "       1\n     1   1\n   1   2   1\n"
+      },
+      {
+        "name": "n=5",
+        "in": "5\n",
+        "out": "             1\n           1   1\n         1   2   1\n       1   3   3   1\n     1   4   6   4   1\n   1   5  10  10   5   1\n"
+      }
+    ]
+  },
+  "Q06_06": {
+    "title": "n 个整数从小到大排序",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 5 / 1.c",
+      "C语言编程100题【程序37】",
+      "课件 / WXY程设CH6.pptx"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "6\n9 -2 5 4 5 0\n",
+        "out": "-2 0 4 5 5 9\n"
+      },
+      {
+        "name": "已逆序10数",
+        "in": "10\n10 9 8 7 6 5 4 3 2 1\n",
+        "out": "1 2 3 4 5 6 7 8 9 10\n"
+      },
+      {
+        "name": "含相同负数",
+        "in": "5\n-100 -100 0 -50 20\n",
+        "out": "-100 -100 -50 0 20\n"
+      },
+      {
+        "name": "单元素",
+        "in": "1\n42\n",
+        "out": "42\n"
+      }
+    ]
+  },
+  "Q06_07": {
+    "title": "矩阵中既是行最小又是列最小的元素",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 5 / 2.c"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "3 3\n1 2 3\n4 5 6\n7 8 9\n",
+        "out": "1 1 1\n"
+      },
+      {
+        "name": "多个极小点",
+        "in": "2 3\n5 1 5\n2 5 2\n",
+        "out": "1 1 2\n2 2 1\n2 2 3\n"
+      },
+      {
+        "name": "含负数",
+        "in": "2 2\n-3 0\n-1 -5\n",
+        "out": "-3 1 1\n-5 2 2\n"
+      },
+      {
+        "name": "全相等2x2",
+        "in": "2 2\n4 4\n4 4\n",
+        "out": "4 1 1\n4 1 2\n4 2 1\n4 2 2\n"
+      }
+    ]
+  },
+  "Q06_08": {
+    "title": "回文字符串判断",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 5 / 3.c"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(奇数长回文)",
+        "in": "abcdcba\n",
+        "out": "Yes\n"
+      },
+      {
+        "name": "偶数长回文含空格",
+        "in": "a b b a\n",
+        "out": "Yes\n"
+      },
+      {
+        "name": "非回文区分大小写",
+        "in": "Abba\n",
+        "out": "No\n"
+      },
+      {
+        "name": "单字符",
+        "in": "x\n",
+        "out": "Yes\n"
+      }
+    ]
+  },
+  "Q06_09": {
+    "title": "字符串按 ASCII 升序排序并去重",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 5 / 4.c"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "programming\n",
+        "out": "agimnopr\n"
+      },
+      {
+        "name": "大小写与数字混合",
+        "in": "bA3aB132\n",
+        "out": "123ABab\n"
+      },
+      {
+        "name": "全部相同字符",
+        "in": "zzzzz\n",
+        "out": "z\n"
+      },
+      {
+        "name": "已升序无重复",
+        "in": "abcdef\n",
+        "out": "abcdef\n"
+      }
+    ]
+  },
+  "Q06_10": {
+    "title": "有序数组插入一个新整数",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 5 / 5.c",
+      "C语言编程100题【程序39】"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(插中间)",
+        "in": "15\n",
+        "out": "1 4 6 9 13 15 16 19 28 40 100\n"
+      },
+      {
+        "name": "插到最前",
+        "in": "-5\n",
+        "out": "-5 1 4 6 9 13 16 19 28 40 100\n"
+      },
+      {
+        "name": "插到最后",
+        "in": "200\n",
+        "out": "1 4 6 9 13 16 19 28 40 100 200\n"
+      },
+      {
+        "name": "与已有元素相等",
+        "in": "16\n",
+        "out": "1 4 6 9 13 16 16 19 28 40 100\n"
+      }
+    ]
+  },
+  "Q06_11": {
+    "title": "求两个整数数组的对称差集并降序输出",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 5 / 6.c"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "1 3 5 7 9\n2 3 5 8\n",
+        "out": "9 8 7 2 1\n"
+      },
+      {
+        "name": "完全无交集",
+        "in": "10 -2 4\n7 0\n",
+        "out": "10 7 4 0 -2\n"
+      },
+      {
+        "name": "完全相同集合",
+        "in": "3 1 2\n2 3 1\n",
+        "out": "\n"
+      },
+      {
+        "name": "单元素差集",
+        "in": "5 10 15\n10 15\n",
+        "out": "5\n"
+      }
+    ]
+  },
+  "Q06_12": {
+    "title": "删除字符串中所有指定子串",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 5 / 7.c"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "ababa cde aba\naba\n",
+        "out": "ba cde\n"
+      },
+      {
+        "name": "多处不重叠出现",
+        "in": "hello world hello c\nhello \n",
+        "out": "world c\n"
+      },
+      {
+        "name": "子串不存在",
+        "in": "abcdefg\nxyz\n",
+        "out": "abcdefg\n"
+      },
+      {
+        "name": "全部被删空",
+        "in": "ababab\nab\n",
+        "out": "\n"
+      }
+    ]
+  },
+  "Q06_13": {
+    "title": "提取字符串中尖括号内的内容",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "程序设计基础试题2013A唐 编程题2",
+      "C程序分析与设计小助手 Ch7"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(2013真题)",
+        "in": "I am from <China>!I am from <Shaanxi>.\n",
+        "out": "China Shaanxi\n"
+      },
+      {
+        "name": "三组尖括号",
+        "in": "<C89> is <very> <clean>!\n",
+        "out": "C89 very clean\n"
+      },
+      {
+        "name": "单组尖括号",
+        "in": "hello<XJTU>world\n",
+        "out": "XJTU\n"
+      },
+      {
+        "name": "无尖括号",
+        "in": "no brackets here\n",
+        "out": "\n"
+      }
+    ]
+  },
+  "Q06_14": {
+    "title": "两等长字符串逐位取较大 ASCII 字符",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "C程序分析与设计小助手 Ch14 期末真题2"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "aber acym\n",
+        "out": "acyr\n"
+      },
+      {
+        "name": "大小写比较(小写ASCII更大)",
+        "in": "AbCd aBcD\n",
+        "out": "abcd\n"
+      },
+      {
+        "name": "完全相同",
+        "in": "hello hello\n",
+        "out": "hello\n"
+      },
+      {
+        "name": "数字串",
+        "in": "19283 51429\n",
+        "out": "59489\n"
+      }
+    ]
+  },
+  "Q06_15": {
+    "title": "多字符串筛选并输出所有对称串（遇 done 结束）",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "C程序分析与设计小助手 Ch14 期末真题4"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "12321 hello acgca fjkkjf world done\n",
+        "out": "12321\nacgca\nfjkkjf\n"
+      },
+      {
+        "name": "全非对称串",
+        "in": "abc defg xy done\n",
+        "out": "\n"
+      },
+      {
+        "name": "含单字符与全对称",
+        "in": "a aa aba abba done\n",
+        "out": "a\naa\naba\nabba\n"
+      },
+      {
+        "name": "直接结束",
+        "in": "done\n",
+        "out": "\n"
+      }
+    ]
+  },
+  "Q06_16": {
+    "title": "3×3 矩阵主对角线元素之和",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C语言编程100题【程序38】"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "1 2 3\n4 5 6\n7 8 9\n",
+        "out": "15\n"
+      },
+      {
+        "name": "含负数",
+        "in": "-5 2 3\n4 10 6\n7 8 -2\n",
+        "out": "3\n"
+      },
+      {
+        "name": "全零矩阵",
+        "in": "0 0 0\n0 0 0\n0 0 0\n",
+        "out": "0\n"
+      }
+    ]
+  },
+  "Q06_17": {
+    "title": "一维数组原地逆序输出",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C语言编程100题【程序40】"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "5\n9 6 5 4 1\n",
+        "out": "1 4 5 6 9\n"
+      },
+      {
+        "name": "偶数个元素",
+        "in": "6\n1 2 3 4 5 6\n",
+        "out": "6 5 4 3 2 1\n"
+      },
+      {
+        "name": "单元素",
+        "in": "1\n99\n",
+        "out": "99\n"
+      }
+    ]
+  },
+  "Q06_18": {
+    "title": "有序字符串按字典序插入小写字母",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch7"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(插中间)",
+        "in": "g\n",
+        "out": "bcfgmr\n"
+      },
+      {
+        "name": "插到最前",
+        "in": "a\n",
+        "out": "abcfmr\n"
+      },
+      {
+        "name": "插到最后",
+        "in": "z\n",
+        "out": "bcfmrz\n"
+      },
+      {
+        "name": "与已有字符相同",
+        "in": "f\n",
+        "out": "bcffmr\n"
+      }
+    ]
+  },
+  "Q06_19": {
+    "title": "四阶方阵原地转置",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch7",
+      "课件 / WXY程设CH6.pptx"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "1 2 3 4\n5 6 7 8\n9 10 11 12\n13 14 15 16\n",
+        "out": "1 5 9 13\n2 6 10 14\n3 7 11 15\n4 8 12 16\n"
+      },
+      {
+        "name": "对称矩阵不变",
+        "in": "1 2 3 4\n2 5 6 7\n3 6 8 9\n4 7 9 0\n",
+        "out": "1 2 3 4\n2 5 6 7\n3 6 8 9\n4 7 9 0\n"
+      },
+      {
+        "name": "含负数",
+        "in": "-1 0 0 2\n3 -4 5 0\n0 6 -7 8\n9 0 1 -2\n",
+        "out": "-1 3 0 9\n0 -4 6 0\n0 5 -7 1\n2 0 8 -2\n"
+      }
+    ]
+  },
+  "Q06_20": {
+    "title": "字母大小写互换并循环后移 3 位加密",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch7"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "aBzX9!\n",
+        "out": "DeCa9!\n"
+      },
+      {
+        "name": "全小写边界xyz",
+        "in": "xyz\n",
+        "out": "ABC\n"
+      },
+      {
+        "name": "全大写边界XYZ",
+        "in": "XYZ\n",
+        "out": "abc\n"
+      },
+      {
+        "name": "无字母",
+        "in": "123-456_@\n",
+        "out": "123-456_@\n"
+      }
+    ]
+  },
+  "Q06_21": {
+    "title": "ISBN-10 校验码计算与补全",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch7"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(校验码5)",
+        "in": "7-309-04547\n",
+        "out": "7-309-04547-5\n"
+      },
+      {
+        "name": "校验码为X",
+        "in": "0-804-42957\n",
+        "out": "0-804-42957-X\n"
+      },
+      {
+        "name": "校验码为0(N==11)",
+        "in": "0-000-00000\n",
+        "out": "0-000-00000-0\n"
+      },
+      {
+        "name": "另一常规ISBN",
+        "in": "7-111-12806\n",
+        "out": "7-111-12806-0\n"
+      }
+    ]
+  },
+  "Q06_22": {
+    "title": "8×8 乘法表矩阵对角线求和与首行更新",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch7"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "固定输出校验",
+        "in": "",
+        "out": "1 2 3 4 5 6 7 8\n2 4 6 8 10 12 14 16\n3 6 9 12 15 18 21 24\n4 8 12 16 20 24 28 32\n5 10 15 20 25 30 35 40\n6 12 18 24 30 36 42 48\n7 14 21 28 35 42 49 56\n8 16 24 32 40 48 56 64\n204 120\n205 206 207 208 209 210 211 212\n"
+      }
+    ]
+  },
+  "Q06_23": {
+    "title": "实时直接插入排序（读入 20 个整数）",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch13.6"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(完全逆序)",
+        "in": "20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1\n",
+        "out": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20\n"
+      },
+      {
+        "name": "乱序含负数与重复",
+        "in": "5 -3 0 9 5 -3 12 8 1 4 7 2 6 -10 15 3 8 0 11 -1\n",
+        "out": "-10 -3 -3 -1 0 0 1 2 3 4 5 5 6 7 8 8 9 11 12 15\n"
+      },
+      {
+        "name": "全部相同",
+        "in": "7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7\n",
+        "out": "7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7\n"
+      }
+    ]
+  },
+  "Q06_24": {
+    "title": "字符串游程压缩",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch13.10"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "aaabccdddda\n",
+        "out": "3ab2c4da\n"
+      },
+      {
+        "name": "无连续重复",
+        "in": "abcdef\n",
+        "out": "abcdef\n"
+      },
+      {
+        "name": "全部相同9个",
+        "in": "zzzzzzzzz\n",
+        "out": "9z\n"
+      },
+      {
+        "name": "单字符",
+        "in": "A\n",
+        "out": "A\n"
+      }
+    ]
+  },
+  "Q06_25": {
+    "title": "n×n 逆时针螺旋方阵",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch13.7"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(n=4)",
+        "in": "4\n",
+        "out": "1 12 11 10\n2 13 16 9\n3 14 15 8\n4 5 6 7\n"
+      },
+      {
+        "name": "n=1最小边界",
+        "in": "1\n",
+        "out": "1\n"
+      },
+      {
+        "name": "n=3",
+        "in": "3\n",
+        "out": "1 8 7\n2 9 6\n3 4 5\n"
+      },
+      {
+        "name": "原书图示(n=6)",
+        "in": "6\n",
+        "out": "1 20 19 18 17 16\n2 21 32 31 30 15\n3 22 33 36 29 14\n4 23 34 35 28 13\n5 24 25 26 27 12\n6 7 8 9 10 11\n"
+      }
+    ]
+  },
+  "Q06_26": {
+    "title": "神奇的报数（动态密码约瑟夫环）",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch13.3"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "5 3\n2 1 4 3 2\n",
+        "out": "3 2 4 5 1\n"
+      },
+      {
+        "name": "全为1顺序出列",
+        "in": "4 1\n1 1 1 1\n",
+        "out": "1 2 3 4\n"
+      },
+      {
+        "name": "经典固定步长3",
+        "in": "7 3\n3 3 3 3 3 3 3\n",
+        "out": "3 6 2 7 5 1 4\n"
+      },
+      {
+        "name": "单人边界",
+        "in": "1 5\n10\n",
+        "out": "1\n"
+      }
+    ]
+  },
+  "Q06_27": {
+    "title": "咸鱼的创意排序（最大与次小依次交换）",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch13.4"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(n=5)",
+        "in": "5\n10 50 20 40 30\n",
+        "out": "10 20 50 30 40\n"
+      },
+      {
+        "name": "偶数个元素(中间不动)",
+        "in": "4\n1 2 3 4\n",
+        "out": "1 4 3 2\n"
+      },
+      {
+        "name": "n=3",
+        "in": "3\n9 -5 2\n",
+        "out": "2 -5 9\n"
+      },
+      {
+        "name": "n=2不交换",
+        "in": "2\n8 3\n",
+        "out": "8 3\n"
+      }
+    ]
+  },
+  "Q06_28": {
+    "title": "通关秘笈（多行忽略大小写子串匹配）",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch13.5"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "fish\n4\nHelloWorld\nSaltedFISHKing\nfisHing\nGoodBye\n",
+        "out": "SaltedFISHKing\nfisHing\n"
+      },
+      {
+        "name": "口令比文本长",
+        "in": "abcdef\n2\nabc\nABCDEF\n",
+        "out": "ABCDEF\n"
+      },
+      {
+        "name": "无匹配项",
+        "in": "xyz\n3\naaa\nbbb\nccc\n",
+        "out": "\n"
+      }
+    ]
+  },
+  "Q06_29": {
+    "title": "咸鱼翻身之路（网格迷宫可达性判断）",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch13.2"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(可绕行)",
+        "in": "3 3\n2\n0 1\n1 1\n",
+        "out": "Yes\n"
+      },
+      {
+        "name": "完全封死",
+        "in": "3 3\n3\n0 1\n1 1\n2 1\n",
+        "out": "No\n"
+      },
+      {
+        "name": "无障碍直达",
+        "in": "2 4\n0\n",
+        "out": "Yes\n"
+      },
+      {
+        "name": "蜿蜒回绕路径",
+        "in": "3 4\n4\n0 1\n1 1\n1 3\n2 3\n",
+        "out": "No\n"
+      },
+      {
+        "name": "S形蜿蜒通路(需向上绕行)",
+        "in": "3 5\n4\n0 1\n1 1\n1 3\n2 3\n",
+        "out": "Yes\n"
+      }
+    ]
+  },
+  "Q06_30": {
+    "title": "3×4 矩阵求最大元素及其行列下标",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "三、课件补充例题",
+    "sources": [
+      "课件 / WXY程设CH6.pptx"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "1 2 3 4\n9 8 -7 6\n-10 10 -5 2\n",
+        "out": "10 2 1\n"
+      },
+      {
+        "name": "全负数矩阵",
+        "in": "-9 -8 -7 -6\n-5 -2 -3 -4\n-10 -2 -11 -12\n",
+        "out": "-2 1 1\n"
+      },
+      {
+        "name": "左上角即最大",
+        "in": "99 1 2 3\n4 5 6 7\n8 9 10 99\n",
+        "out": "99 0 0\n"
+      }
+    ]
+  },
+  "Q06_31": {
+    "title": "n×n 矩阵求鞍点（行最大且列最小）",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "三、课件补充例题",
+    "sources": [
+      "课件 / WXY程设CH11复习.pptx"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "4\n1 7 4 1\n4 8 3 6\n1 6 1 2\n0 7 8 9\n",
+        "out": "6 2 1\n"
+      },
+      {
+        "name": "无鞍点",
+        "in": "2\n1 7\n4 1\n",
+        "out": "NONE\n"
+      },
+      {
+        "name": "同行并列最大含鞍点",
+        "in": "2\n5 5\n6 3\n",
+        "out": "5 0 0\n"
+      },
+      {
+        "name": "1x1矩阵",
+        "in": "1\n42\n",
+        "out": "42 0 0\n"
+      }
+    ]
+  },
+  "Q06_32": {
+    "title": "统计一行字符中的单词个数",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "三、课件补充例题",
+    "sources": [
+      "课件 / WXY程设CH6.pptx"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "I am a boy!\n",
+        "out": "4\n"
+      },
+      {
+        "name": "首尾与中间多空格",
+        "in": "   hello   C89   world  \n",
+        "out": "3\n"
+      },
+      {
+        "name": "全空格无单词",
+        "in": "     \n",
+        "out": "0\n"
+      },
+      {
+        "name": "单个单词",
+        "in": "Programming\n",
+        "out": "1\n"
+      }
+    ]
+  },
+  "Q06_33": {
+    "title": "输入 3 个字符串找出字典序最大者",
+    "chapter": "第 06 章 利用数组处理批量数据",
+    "chapter_num": 6,
+    "exam_status": "必考",
+    "section": "三、课件补充例题",
+    "sources": [
+      "课件 / WXY程设CH6.pptx"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(课件原例)",
+        "in": "CHINA\nHOLLAND\nAMERICA\n",
+        "out": "HOLLAND\n"
+      },
+      {
+        "name": "前缀长度比较",
+        "in": "apple\napplepie\napp\n",
+        "out": "applepie\n"
+      },
+      {
+        "name": "大小写ASCII比较",
+        "in": "Zebra\napple\nBanana\n",
+        "out": "apple\n"
+      }
+    ]
+  }
+}

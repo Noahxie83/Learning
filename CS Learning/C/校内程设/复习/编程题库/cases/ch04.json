@@ -1,0 +1,488 @@
+{
+  "Q04_01": {
+    "title": "求符号函数 `sgn(x)`",
+    "chapter": "第 04 章 选择结构程序设计",
+    "chapter_num": 4,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "C程设期末2015【南卷汇】期末(2) 编程题1"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "3.5\n",
+        "out": "1\n"
+      },
+      {
+        "name": "零值边界",
+        "in": "0\n",
+        "out": "0\n"
+      },
+      {
+        "name": "负实数",
+        "in": "-2.75\n",
+        "out": "-1\n"
+      },
+      {
+        "name": "微小正数",
+        "in": "0.0001\n",
+        "out": "1\n"
+      }
+    ]
+  },
+  "Q04_02": {
+    "title": "三个实数从小到大排序",
+    "chapter": "第 04 章 选择结构程序设计",
+    "chapter_num": 4,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 3 / 1.c",
+      "C语言编程100题【程序5】",
+      "课件 / WXY程设CH4.pptx"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "3.5 1.2 2.8\n",
+        "out": "1.2 2.8 3.5\n"
+      },
+      {
+        "name": "正负整数混合",
+        "in": "10 -5 0\n",
+        "out": "-5 0 10\n"
+      },
+      {
+        "name": "含相等元素",
+        "in": "4.5 4.5 2.0\n",
+        "out": "2 4.5 4.5\n"
+      },
+      {
+        "name": "全为负数",
+        "in": "-1.5 -3.25 -0.5\n",
+        "out": "-3.25 -1.5 -0.5\n"
+      }
+    ]
+  },
+  "Q04_03": {
+    "title": "非负实数四舍五入取整",
+    "chapter": "第 04 章 选择结构程序设计",
+    "chapter_num": 4,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 3 / 3.c"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "3.6\n",
+        "out": "4\n"
+      },
+      {
+        "name": "舍去小数",
+        "in": "3.4\n",
+        "out": "3\n"
+      },
+      {
+        "name": "恰好0.5进位",
+        "in": "2.5\n",
+        "out": "3\n"
+      },
+      {
+        "name": "零附近边界",
+        "in": "0.49\n",
+        "out": "0\n"
+      }
+    ]
+  },
+  "Q04_04": {
+    "title": "三位正整数检验与各位逆序",
+    "chapter": "第 04 章 选择结构程序设计",
+    "chapter_num": 4,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 3 / 4.c"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "123\n",
+        "out": "321\n"
+      },
+      {
+        "name": "末尾含零",
+        "in": "120\n",
+        "out": "21\n"
+      },
+      {
+        "name": "小于100非法",
+        "in": "99\n",
+        "out": "-1\n"
+      },
+      {
+        "name": "大于等于1000非法",
+        "in": "1000\n",
+        "out": "-1\n"
+      },
+      {
+        "name": "负数非法",
+        "in": "-234\n",
+        "out": "-1\n"
+      }
+    ]
+  },
+  "Q04_05": {
+    "title": "阶梯分段折扣计价",
+    "chapter": "第 04 章 选择结构程序设计",
+    "chapter_num": 4,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 3 / 2.c"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例（无折扣）",
+        "in": "800\n",
+        "out": "800.00\n"
+      },
+      {
+        "name": "10%折扣档",
+        "in": "1500\n",
+        "out": "1350.00\n"
+      },
+      {
+        "name": "15%折扣边界",
+        "in": "2000\n",
+        "out": "1700.00\n"
+      },
+      {
+        "name": "20%折扣档",
+        "in": "3500\n",
+        "out": "2800.00\n"
+      },
+      {
+        "name": "25%折扣档",
+        "in": "5000\n",
+        "out": "3750.00\n"
+      }
+    ]
+  },
+  "Q04_06": {
+    "title": "简易整数四则运算计算器",
+    "chapter": "第 04 章 选择结构程序设计",
+    "chapter_num": 4,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 3 / 5.c"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例（加法）",
+        "in": "10 3 +\n",
+        "out": "13\n"
+      },
+      {
+        "name": "减法",
+        "in": "10 3 -\n",
+        "out": "7\n"
+      },
+      {
+        "name": "乘法",
+        "in": "6 7 *\n",
+        "out": "42\n"
+      },
+      {
+        "name": "精确整除",
+        "in": "12 4 /\n",
+        "out": "3\n"
+      },
+      {
+        "name": "非整除保留两位小数",
+        "in": "10 3 /\n",
+        "out": "3.33\n"
+      }
+    ]
+  },
+  "Q04_07": {
+    "title": "计算某年某月某日是该年第几天",
+    "chapter": "第 04 章 选择结构程序设计",
+    "chapter_num": 4,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 3 / 6.c",
+      "C语言编程100题【程序4】"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例（闰年3月）",
+        "in": "2024 3 1\n",
+        "out": "61\n"
+      },
+      {
+        "name": "平年3月",
+        "in": "2023 3 1\n",
+        "out": "60\n"
+      },
+      {
+        "name": "百年非闰年",
+        "in": "1900 3 1\n",
+        "out": "60\n"
+      },
+      {
+        "name": "四百年闰年末尾",
+        "in": "2000 12 31\n",
+        "out": "366\n"
+      },
+      {
+        "name": "闰年1月不加天",
+        "in": "2024 1 15\n",
+        "out": "15\n"
+      }
+    ]
+  },
+  "Q04_08": {
+    "title": "条件运算符嵌套评定成绩等级",
+    "chapter": "第 04 章 选择结构程序设计",
+    "chapter_num": 4,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C语言编程100题【程序15】"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例（优秀）",
+        "in": "95\n",
+        "out": "A\n"
+      },
+      {
+        "name": "90分边界",
+        "in": "90\n",
+        "out": "A\n"
+      },
+      {
+        "name": "60分边界",
+        "in": "60\n",
+        "out": "B\n"
+      },
+      {
+        "name": "不及格边界",
+        "in": "59\n",
+        "out": "C\n"
+      }
+    ]
+  },
+  "Q04_09": {
+    "title": "根据英文首字母判断星期几",
+    "chapter": "第 04 章 选择结构程序设计",
+    "chapter_num": 4,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C语言编程100题【程序31】"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例（周一）",
+        "in": "M\n",
+        "out": "Monday\n"
+      },
+      {
+        "name": "周二区分",
+        "in": "Tu\n",
+        "out": "Tuesday\n"
+      },
+      {
+        "name": "周四区分",
+        "in": "Th\n",
+        "out": "Thursday\n"
+      },
+      {
+        "name": "周六区分",
+        "in": "Sa\n",
+        "out": "Saturday\n"
+      },
+      {
+        "name": "周日区分",
+        "in": "Su\n",
+        "out": "Sunday\n"
+      }
+    ]
+  },
+  "Q04_10": {
+    "title": "企业利润分段提成计算奖金",
+    "chapter": "第 04 章 选择结构程序设计",
+    "chapter_num": 4,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C语言编程100题【程序2】"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例（10万~20万）",
+        "in": "120000\n",
+        "out": "11500.00\n"
+      },
+      {
+        "name": "10万以内",
+        "in": "80000\n",
+        "out": "8000.00\n"
+      },
+      {
+        "name": "20万~40万",
+        "in": "350000\n",
+        "out": "25000.00\n"
+      },
+      {
+        "name": "60万~100万",
+        "in": "750000\n",
+        "out": "35750.00\n"
+      },
+      {
+        "name": "超过100万",
+        "in": "1200000\n",
+        "out": "41500.00\n"
+      }
+    ]
+  },
+  "Q04_11": {
+    "title": "判断闰年",
+    "chapter": "第 04 章 选择结构程序设计",
+    "chapter_num": 4,
+    "exam_status": "必考",
+    "section": "三、课件补充例题",
+    "sources": [
+      "课件 / WXY程设CH4.pptx",
+      "课件 / WXY程设CH11复习.pptx"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例（普通闰年）",
+        "in": "2024\n",
+        "out": "Yes\n"
+      },
+      {
+        "name": "百年不闰",
+        "in": "1900\n",
+        "out": "No\n"
+      },
+      {
+        "name": "四百年再闰",
+        "in": "2000\n",
+        "out": "Yes\n"
+      },
+      {
+        "name": "普通平年",
+        "in": "2023\n",
+        "out": "No\n"
+      }
+    ]
+  },
+  "Q04_12": {
+    "title": "一元二次方程 `ax^2 + bx + c = 0` 求根",
+    "chapter": "第 04 章 选择结构程序设计",
+    "chapter_num": 4,
+    "exam_status": "必考",
+    "section": "三、课件补充例题",
+    "sources": [
+      "课件 / WXY程设CH4.pptx"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例（两不等实根）",
+        "in": "1 -1 -2\n",
+        "out": "x1=2.00 x2=-1.00\n"
+      },
+      {
+        "name": "两相等实根",
+        "in": "1 2 1\n",
+        "out": "x1=x2=-1.00\n"
+      },
+      {
+        "name": "共轭复根",
+        "in": "1 2 5\n",
+        "out": "x1=-1.00+2.00i x2=-1.00-2.00i\n"
+      },
+      {
+        "name": "非二次方程",
+        "in": "0 2 3\n",
+        "out": "Not a quadratic equation\n"
+      },
+      {
+        "name": "负首项系数降序",
+        "in": "-1 1 2\n",
+        "out": "x1=2.00 x2=-1.00\n"
+      }
+    ]
+  },
+  "Q04_13": {
+    "title": "运输公司分段折扣计算运费",
+    "chapter": "第 04 章 选择结构程序设计",
+    "chapter_num": 4,
+    "exam_status": "必考",
+    "section": "三、课件补充例题",
+    "sources": [
+      "课件 / WXY程设CH4.pptx"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例（2%折扣）",
+        "in": "100 20 300\n",
+        "out": "588000.00\n"
+      },
+      {
+        "name": "无折扣档",
+        "in": "50 10 200\n",
+        "out": "100000.00\n"
+      },
+      {
+        "name": "5%折扣档",
+        "in": "2.5 4 750\n",
+        "out": "7125.00\n"
+      },
+      {
+        "name": "8%折扣档",
+        "in": "1.5 10 1500\n",
+        "out": "20700.00\n"
+      },
+      {
+        "name": "15%最高折扣档",
+        "in": "2 5 3500\n",
+        "out": "29750.00\n"
+      }
+    ]
+  }
+}

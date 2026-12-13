@@ -1,0 +1,61 @@
+{
+  "Q01_01": {
+    "title": "简单算术表达式求值",
+    "chapter": "第 01 章 程序设计和C语言（不考）",
+    "chapter_num": 1,
+    "exam_status": "不考",
+    "section": "一、不考 / 选做归档",
+    "sources": [
+      "作业 / Task 1 / Task1.c",
+      "课件 / WXY程设CH3P1.pptx"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "",
+        "out": "55\n"
+      }
+    ]
+  },
+  "Q01_02": {
+    "title": "用 `*` 号输出字母 C 图案",
+    "chapter": "第 01 章 程序设计和C语言（不考）",
+    "chapter_num": 1,
+    "exam_status": "不考",
+    "section": "一、不考 / 选做归档",
+    "sources": [
+      "C语言编程100题【程序6】"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "",
+        "out": " ****\n*\n*\n ****\n"
+      }
+    ]
+  },
+  "Q01_03": {
+    "title": "计算 1 到 10 的累加和",
+    "chapter": "第 01 章 程序设计和C语言（不考）",
+    "chapter_num": 1,
+    "exam_status": "不考",
+    "section": "一、不考 / 选做归档",
+    "sources": [
+      "课件 / WXY程设Ch1.pptx",
+      "课件 / WXY程设CH3P1.pptx"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "",
+        "out": "55\n"
+      }
+    ]
+  }
+}

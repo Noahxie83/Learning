@@ -1,0 +1,651 @@
+{
+  "EX_01": {
+    "title": "【机考真题】单词处理（Fin / Cap / Rep 三函数联动）",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "一、新增 5 道机考真题实战",
+    "sources": [
+      "用户提供真题截图 1（单词处理）"
+    ],
+    "required_symbols": [
+      "Fin",
+      "Cap",
+      "Rep"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "真题示例(保留双空格)",
+        "in": "You  are really  great\n3\n",
+        "out": "You  are REALLY  great\n"
+      },
+      {
+        "name": "首词且有前导空格",
+        "in": "   hello   world\n1\n",
+        "out": "   HELLO   world\n"
+      },
+      {
+        "name": "末词与大小写混合",
+        "in": "C language is VeRy fun\n4\n",
+        "out": "C language is VERY fun\n"
+      },
+      {
+        "name": "最后一个单词",
+        "in": "one two three\n3\n",
+        "out": "one two THREE\n"
+      },
+      {
+        "name": "仅一个单词",
+        "in": "xjtu\n1\n",
+        "out": "XJTU\n"
+      }
+    ]
+  },
+  "EX_02": {
+    "title": "【机考真题】最相近整数（指针形参 + 并列取最后一个）",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "一、新增 5 道机考真题实战",
+    "sources": [
+      "用户提供真题截图 2（最相近整数）"
+    ],
+    "required_symbols": [
+      "findElement"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "真题示例",
+        "in": "4\n3 1 -2 6\n3\n1 2 4\n",
+        "out": "4 1 1 4\n"
+      },
+      {
+        "name": "负数与逆序并列取后",
+        "in": "3\n0 -5 10\n4\n5 -5 15 -15\n",
+        "out": "-5 -5 15\n"
+      },
+      {
+        "name": "并列靠后为较小值",
+        "in": "2\n5 0\n3\n7 3 -2\n",
+        "out": "3 -2\n"
+      },
+      {
+        "name": "单元素数组",
+        "in": "1\n100\n1\n-100\n",
+        "out": "-100\n"
+      }
+    ]
+  },
+  "EX_03": {
+    "title": "【机考真题】教室管理系统（结构体筛选 + 多关键字排序）",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "一、新增 5 道机考真题实战",
+    "sources": [
+      "用户提供真题截图 3（教室管理系统）"
+    ],
+    "required_symbols": [
+      "Classroom",
+      "LoadRooms",
+      "FindRooms",
+      "SortRooms",
+      "PrintRooms"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "真题样例1",
+        "in": "4\n200\nA101 CA 105\nB201 CB 250\nB204 CB 230\nA104 CA 230\n",
+        "out": "B201 CB 250\nA104 CA 230\nB204 CB 230\n"
+      },
+      {
+        "name": "无符合条件教室(not found)",
+        "in": "3\n300\nA101 CA 100\nB102 CB 200\nC103 CC 299\n",
+        "out": "not found\n"
+      },
+      {
+        "name": "临界等于cap与三间同容量排序",
+        "in": "4\n100\nR1 ZB 100\nR2 AB 100\nR3 MB 100\nR4 ZZ 99\n",
+        "out": "R2 AB 100\nR3 MB 100\nR1 ZB 100\n"
+      },
+      {
+        "name": "单教室命中",
+        "in": "1\n50\nE301 East 50\n",
+        "out": "E301 East 50\n"
+      }
+    ]
+  },
+  "EX_04": {
+    "title": "【机考真题】整数变字母串（sprintf 转字符串贪心替换）",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "一、新增 5 道机考真题实战",
+    "sources": [
+      "用户提供真题截图 4（整数变字母串）",
+      "C程设练习题 三 / Q07_06"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "真题示例",
+        "in": "12 3925 0 -1\n",
+        "out": "M DJZ A\n"
+      },
+      {
+        "name": "边界10/25/26/1005",
+        "in": "10 25 26 1005 -1\n",
+        "out": "K Z CG KAF\n"
+      },
+      {
+        "name": "多组连位2525与205",
+        "in": "2525 205 105 -1\n",
+        "out": "ZZ UF KF\n"
+      },
+      {
+        "name": "全单映射数字",
+        "in": "999 304 -1\n",
+        "out": "JJJ DAE\n"
+      }
+    ]
+  },
+  "EX_05": {
+    "title": "【机考真题】识别整数（文本状态机提取 + 逆序逗号输出）",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "一、新增 5 道机考真题实战",
+    "sources": [
+      "用户提供真题截图 5（识别整数）"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "真题示例",
+        "in": "The Wandering Earth exhibition at the China Science and Technology Museum in Beijing, April 4, 2019.\n",
+        "out": "2019,4\n"
+      },
+      {
+        "name": "数字紧贴串首与串尾(无换行)",
+        "in": "12abc34def56",
+        "out": "56,34,12\n"
+      },
+      {
+        "name": "含前导零数字转为整数值",
+        "in": "Agent 007 met 0042 at 9:05!",
+        "out": "5,9,42,7\n"
+      },
+      {
+        "name": "仅一个整数",
+        "in": "only 2026 here\n",
+        "out": "2026\n"
+      }
+    ]
+  },
+  "VAR_01": {
+    "title": "【综合变式·字符串】指定单词反转与转小写（保留原空格）",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "二、针对性综合变式训练（字符串 + 错题强化）",
+    "sources": [
+      "针对变式：融合 真题1(单词处理) + 错题 Q07_05(反转) + Q05_32"
+    ],
+    "required_symbols": [
+      "find_word",
+      "rev_str",
+      "to_lower",
+      "rep_word"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "Hello  WORLD  C89Test\n1 2\n",
+        "out": "olleH  world  C89Test\n"
+      },
+      {
+        "name": "同一单词先反转再转小写",
+        "in": "  AbCd  efG\n1 1\n",
+        "out": "  dcba  efG\n"
+      },
+      {
+        "name": "末词与首词",
+        "in": "ONE   Two   Three\n3 1\n",
+        "out": "one   Two   eerhT\n"
+      }
+    ]
+  },
+  "VAR_02": {
+    "title": "【综合变式·字符串+函数】文本提取整数并筛选回文数逆序输出",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "二、针对性综合变式训练（字符串 + 错题强化）",
+    "sources": [
+      "针对变式：融合 真题5(识别整数) + 错题 Q07_03(回文数) + Q08_08"
+    ],
+    "required_symbols": [
+      "extract_nums",
+      "is_palin"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "Room 121 has 45 chairs, code 007 and 1331, year 2026.\n",
+        "out": "1331,7,121\n"
+      },
+      {
+        "name": "串尾回文且含0",
+        "in": "a0b12c99",
+        "out": "99,0\n"
+      },
+      {
+        "name": "无回文数",
+        "in": "test 12 345 6789 end\n",
+        "out": "NONE\n"
+      },
+      {
+        "name": "纯字母无数字",
+        "in": "no digits at all!\n",
+        "out": "NONE\n"
+      }
+    ]
+  },
+  "VAR_03": {
+    "title": "【综合变式·指针字符串】忽略大小写原地删字符 + 游程压缩",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "二、针对性综合变式训练（字符串 + 错题强化）",
+    "sources": [
+      "针对变式：融合 错题 Q08_13(strsub) + 错题 Q06_24(字符串压缩) + Q06_28"
+    ],
+    "required_symbols": [
+      "del_char_ci",
+      "rle_compress"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(删b/B后合并连续aa)",
+        "in": "aAbBaacCaa\nb\n",
+        "out": "aA2acC2a\n"
+      },
+      {
+        "name": "连续超过10个相同字符",
+        "in": "aaaaaXaaaaaaX\nx\n",
+        "out": "11a\n"
+      },
+      {
+        "name": "全部删空输出EMPTY",
+        "in": "zZzZZ\nZ\n",
+        "out": "EMPTY\n"
+      },
+      {
+        "name": "删除空格并压缩",
+        "in": "a a a b b\n \n",
+        "out": "3a2b\n"
+      }
+    ]
+  },
+  "VAR_04": {
+    "title": "【综合变式·字符串】删除子串后双串小写字母升序合并去重",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "二、针对性综合变式训练（字符串 + 错题强化）",
+    "sources": [
+      "针对变式：融合 错题 Q06_12(删子串) + 错题 Q08_03(合并去重) + Q05_14"
+    ],
+    "required_symbols": [
+      "remove_sub",
+      "merge_letters"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "Hello-XX-World! 123\nXX-C89-XX-Lang\nXX\n",
+        "out": "acdeghlnorw\n"
+      },
+      {
+        "name": "删光全部字母",
+        "in": "abab123\nab456\nab\n",
+        "out": "NONE\n"
+      },
+      {
+        "name": "无子串命中且大串合并",
+        "in": "ZYXWVUTSRQPONM\nmlkjihgfedcba\n###\n",
+        "out": "abcdefghijklmnopqrstuvwxyz\n"
+      }
+    ]
+  },
+  "VAR_05": {
+    "title": "【综合变式·指针与数组】边读边插有序数组 + 最相近查询 + 极值首尾交换",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "二、针对性综合变式训练（字符串 + 错题强化）",
+    "sources": [
+      "针对变式：融合 真题2(最相近整数) + 错题 Q06_23(插入排序) + 错题 Q08_05(极值交换)"
+    ],
+    "required_symbols": [
+      "insert_sorted",
+      "nearest_last",
+      "swap_minmax"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(触发min在首元素陷阱)",
+        "in": "4\n10 2 8 4\n4\n1 9 6 12\n",
+        "out": "10 10 8 2\n"
+      },
+      {
+        "name": "min在首且max在尾交叉交换",
+        "in": "3\n30 10 20\n3\n5 19 35\n",
+        "out": "30 20 10\n"
+      },
+      {
+        "name": "单查询元素",
+        "in": "3\n-5 0 5\n1\n2\n",
+        "out": "0\n"
+      }
+    ]
+  },
+  "VAR_06": {
+    "title": "【综合变式·压轴大题】图书评分与编号数字统计管理系统",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "二、针对性综合变式训练（字符串 + 错题强化）",
+    "sources": [
+      "针对变式：融合 真题3(教室管理) + 错题 Q05_14(字符统计) + Q09_02(多关键字排序)"
+    ],
+    "required_symbols": [
+      "Book",
+      "count_digits",
+      "load_books",
+      "filter_books",
+      "sort_books"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "4 80\nB01 C89Guide 90\nB0200 Algo2026 90\nA12 Ptr101 85\nC99 OldBook 70\n",
+        "out": "B0200 Algo2026 90 8\nB01 C89Guide 90 4\nA12 Ptr101 85 5\n"
+      },
+      {
+        "name": "三级关键字title字典序决胜",
+        "in": "3 80\nX1 Zeta2 80\nY2 Alpha1 80\nZ3 Beta9 80\n",
+        "out": "Y2 Alpha1 80 2\nZ3 Beta9 80 2\nX1 Zeta2 80 2\n"
+      },
+      {
+        "name": "全部低于阈值(not found)",
+        "in": "2 95\nA1 BookA 80\nA2 BookB 94\n",
+        "out": "not found\n"
+      }
+    ]
+  },
+  "RETRY_01": {
+    "title": "【错题重练·原 Q05_32】凯撒移位密码加密（加强：无末尾换行 EOF 边界）",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "三、高频错题精准重练（专抓原代码隐藏雷区）",
+    "sources": [
+      "原错题 Q05_32（课件 / WXY程设CH5.pptx）"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(末尾无换行符!)",
+        "in": "China WXYZ wxyz! 123",
+        "out": "Glmre ABCD abcd! 123\n"
+      },
+      {
+        "name": "常规含换行符",
+        "in": "Hello World!\n",
+        "out": "Lipps Asvph!\n"
+      },
+      {
+        "name": "纯边界字母无换行",
+        "in": "VWXYZvwxyz",
+        "out": "ZABCDzabcd\n"
+      }
+    ]
+  },
+  "RETRY_02": {
+    "title": "【错题重练·原 Q06_24】字符串游程压缩（加强：严格检验是否残留 \\n）",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "三、高频错题精准重练（专抓原代码隐藏雷区）",
+    "sources": [
+      "原错题 Q06_24（C程序分析与设计小助手 Ch13.10）"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(检测无多余换行)",
+        "in": "aaabccdddda\n",
+        "out": "[3ab2c4da]\n"
+      },
+      {
+        "name": "全单字符",
+        "in": "abcde\n",
+        "out": "[abcde]\n"
+      },
+      {
+        "name": "末尾连续9个相同字符",
+        "in": "xyzzzzzzzzz\n",
+        "out": "[xy9z]\n"
+      }
+    ]
+  },
+  "RETRY_03": {
+    "title": "【错题重练·原 Q08_13】指针原地删除字符 char *strsub（加强：方括号验 \\n）",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "三、高频错题精准重练（专抓原代码隐藏雷区）",
+    "sources": [
+      "原错题 Q08_13（课件 / WXY程设CH11复习.pptx）"
+    ],
+    "required_symbols": [
+      "strsub"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "Hello,World!\nl\n",
+        "out": "[Heo,Word!]\n"
+      },
+      {
+        "name": "删除空格字符",
+        "in": "a b c d\n \n",
+        "out": "[abcd]\n"
+      },
+      {
+        "name": "全部删空",
+        "in": "aaaa\na\n",
+        "out": "[]\n"
+      }
+    ]
+  },
+  "RETRY_04": {
+    "title": "【错题重练·原 Q08_03】合并两个升序字符串并去重（加强：长串缓冲区检查）",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "三、高频错题精准重练（专抓原代码隐藏雷区）",
+    "sources": [
+      "原错题 Q08_03（作业 / Task 7 / 3.c）"
+    ],
+    "required_symbols": [
+      "str_bin"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "acegikm\nbdfhjlnpq\n",
+        "out": "abcdefghijklmnpq\n"
+      },
+      {
+        "name": "长串压力测试(长度70+70合并后120+无越界)",
+        "in": "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ\n!#$%&()*+,-./:;<=>?@[]^_`abcdefghijklmnopqrstuvwxyz{|}~\n",
+        "out": "!#$%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~\n"
+      },
+      {
+        "name": "含内部重复字符",
+        "in": "aabbc\nbccdd\n",
+        "out": "abcd\n"
+      }
+    ]
+  },
+  "RETRY_05": {
+    "title": "【错题重练·原 Q07_05】进制转换函数 void itob(int n, int b, char s[])",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "三、高频错题精准重练（专抓原代码隐藏雷区）",
+    "sources": [
+      "原错题 Q07_05（作业 / Task 6 / 5.c）"
+    ],
+    "required_symbols": [
+      "itob"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(负16进制)",
+        "in": "-255 16\n",
+        "out": "-ff\n"
+      },
+      {
+        "name": "零边界",
+        "in": "0 2\n",
+        "out": "0\n"
+      },
+      {
+        "name": "36进制",
+        "in": "1295 36\n",
+        "out": "zz\n"
+      },
+      {
+        "name": "二进制",
+        "in": "13 2\n",
+        "out": "1101\n"
+      }
+    ]
+  },
+  "RETRY_06": {
+    "title": "【错题重练·原 Q06_12】删除字符串中所有指定子串（加强：空串与重叠）",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "三、高频错题精准重练（专抓原代码隐藏雷区）",
+    "sources": [
+      "原错题 Q06_12（作业 / Task 5 / 7.c）"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "ababa cde aba\naba\n",
+        "out": "ba cde\n"
+      },
+      {
+        "name": "空子串不死循环",
+        "in": "keep me\n\n",
+        "out": "keep me\n"
+      },
+      {
+        "name": "多处删除",
+        "in": "cat dog cat bird cat\ncat\n",
+        "out": " dog  bird\n"
+      }
+    ]
+  },
+  "RETRY_07": {
+    "title": "【错题重练·原 Q08_07】n 人围圈 1~3 报数（加强：杜绝未初始化变量）",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "三、高频错题精准重练（专抓原代码隐藏雷区）",
+    "sources": [
+      "原错题 Q08_07（C语言编程100题【程序69】）"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(n=5)",
+        "in": "5\n",
+        "out": "4\n"
+      },
+      {
+        "name": "n=1边界",
+        "in": "1\n",
+        "out": "1\n"
+      },
+      {
+        "name": "n=10",
+        "in": "10\n",
+        "out": "4\n"
+      },
+      {
+        "name": "n=100",
+        "in": "100\n",
+        "out": "91\n"
+      }
+    ]
+  },
+  "RETRY_08": {
+    "title": "【错题重练·原 Q04_12】一元二次方程求根（加强：a < 0 复根虚部正号校验）",
+    "chapter": "第 11 专题 考前错题复盘与专项突击",
+    "chapter_num": 11,
+    "exam_status": "考前冲刺",
+    "section": "三、高频错题精准重练（专抓原代码隐藏雷区）",
+    "sources": [
+      "原错题 Q04_12（课件 / WXY程设CH4.pptx）"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例(a<0复根陷阱!)",
+        "in": "-1 0 -4\n",
+        "out": "x1=0.00+2.00i x2=0.00-2.00i\n"
+      },
+      {
+        "name": "a<0两不等实根降序",
+        "in": "-1 3 -2\n",
+        "out": "x1=2.00 x2=1.00\n"
+      },
+      {
+        "name": "重根防-0.00",
+        "in": "1 0 0\n",
+        "out": "x1=x2=0.00\n"
+      },
+      {
+        "name": "非二次方程",
+        "in": "0 2 5\n",
+        "out": "Not a quadratic equation\n"
+      }
+    ]
+  }
+}

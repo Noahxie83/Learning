@@ -1,0 +1,601 @@
+{
+  "Q08_01": {
+    "title": "指针函数 int sum(int *p, int n) 求 5 个整数之和",
+    "chapter": "第 08 章 善于利用指针（仅不考指针数组、多重指针与动态内存分配）",
+    "chapter_num": 8,
+    "exam_status": "部分必考（仅不考指针数组、多重指针、动态内存分配）",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 7 / 1.c",
+      "C程设练习题 四",
+      "程序设计往年考题 第四题"
+    ],
+    "required_symbols": [
+      "sum"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例（真题原例）",
+        "in": "1 3 5 7 9\n",
+        "out": "25\n"
+      },
+      {
+        "name": "含正负数与零",
+        "in": "-10 20 -30 40 0\n",
+        "out": "20\n"
+      },
+      {
+        "name": "全零输入",
+        "in": "0 0 0 0 0\n",
+        "out": "0\n"
+      },
+      {
+        "name": "较大正整数",
+        "in": "100 200 300 400 500\n",
+        "out": "1500\n"
+      }
+    ]
+  },
+  "Q08_02": {
+    "title": "指针函数 void fun(int *p, int n) 对 5 个整数降序排序并逗号分隔输出",
+    "chapter": "第 08 章 善于利用指针（仅不考指针数组、多重指针与动态内存分配）",
+    "chapter_num": 8,
+    "exam_status": "部分必考（仅不考指针数组、多重指针、动态内存分配）",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 7 / 2.c",
+      "C程序分析与设计小助手 Ch9"
+    ],
+    "required_symbols": [
+      "fun"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "34 78 23 12 69\n",
+        "out": "78,69,34,23,12\n"
+      },
+      {
+        "name": "升序输入完全反转",
+        "in": "1 2 3 4 5\n",
+        "out": "5,4,3,2,1\n"
+      },
+      {
+        "name": "含负数与重复值",
+        "in": "-5 0 -10 8 8\n",
+        "out": "8,8,0,-5,-10\n"
+      },
+      {
+        "name": "全部相等",
+        "in": "7 7 7 7 7\n",
+        "out": "7,7,7,7,7\n"
+      }
+    ]
+  },
+  "Q08_03": {
+    "title": "指针函数 void str_bin(char *str1, char *str2) 合并两个升序字符串并去重",
+    "chapter": "第 08 章 善于利用指针（仅不考指针数组、多重指针与动态内存分配）",
+    "chapter_num": 8,
+    "exam_status": "部分必考（仅不考指针数组、多重指针、动态内存分配）",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 7 / 3.c",
+      "C语言编程100题【程序86】"
+    ],
+    "required_symbols": [
+      "str_bin"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例（交错合并）",
+        "in": "aceg\nbdfh\n",
+        "out": "abcdefgh\n"
+      },
+      {
+        "name": "存在公共重复字符",
+        "in": "abcde\ncdefg\n",
+        "out": "abcdefg\n"
+      },
+      {
+        "name": "不等长合并（100题原例）",
+        "in": "acegikm\nbdfhjlnpq\n",
+        "out": "abcdefghijklmnpq\n"
+      },
+      {
+        "name": "两串完全相同",
+        "in": "xyz\nxyz\n",
+        "out": "xyz\n"
+      },
+      {
+        "name": "数字字符合并",
+        "in": "135\n246\n",
+        "out": "123456\n"
+      }
+    ]
+  },
+  "Q08_04": {
+    "title": "用指针方法将 3 个整数按由小到大顺序输出",
+    "chapter": "第 08 章 善于利用指针（仅不考指针数组、多重指针与动态内存分配）",
+    "chapter_num": 8,
+    "exam_status": "部分必考（仅不考指针数组、多重指针、动态内存分配）",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C语言编程100题【程序66】"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "9 2 5\n",
+        "out": "2 5 9\n"
+      },
+      {
+        "name": "已经升序",
+        "in": "1 2 3\n",
+        "out": "1 2 3\n"
+      },
+      {
+        "name": "全负数逆序",
+        "in": "-1 -3 -10\n",
+        "out": "-10 -3 -1\n"
+      },
+      {
+        "name": "含重复元素",
+        "in": "4 4 2\n",
+        "out": "2 4 4\n"
+      }
+    ]
+  },
+  "Q08_05": {
+    "title": "指针交换数组最大元素与首元素、最小元素与末元素",
+    "chapter": "第 08 章 善于利用指针（仅不考指针数组、多重指针与动态内存分配）",
+    "chapter_num": 8,
+    "exam_status": "部分必考（仅不考指针数组、多重指针、动态内存分配）",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C语言编程100题【程序67】"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例（常规）",
+        "in": "5\n3 1 9 5 2\n",
+        "out": "9 2 3 5 1\n"
+      },
+      {
+        "name": "经典陷阱：最小值原在首位",
+        "in": "5\n1 5 9 3 2\n",
+        "out": "9 5 2 3 1\n"
+      },
+      {
+        "name": "极端陷阱：最小在首且最大在尾",
+        "in": "4\n1 5 3 9\n",
+        "out": "9 5 3 1\n"
+      },
+      {
+        "name": "最大值原在末位",
+        "in": "4\n4 1 3 9\n",
+        "out": "9 4 3 1\n"
+      },
+      {
+        "name": "两元素数组",
+        "in": "2\n-5 10\n",
+        "out": "10 -5\n"
+      }
+    ]
+  },
+  "Q08_06": {
+    "title": "整数数组循环右移 m 位",
+    "chapter": "第 08 章 善于利用指针（仅不考指针数组、多重指针与动态内存分配）",
+    "chapter_num": 8,
+    "exam_status": "部分必考（仅不考指针数组、多重指针、动态内存分配）",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C语言编程100题【程序68】"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "6 2\n1 2 3 4 5 6\n",
+        "out": "5 6 1 2 3 4\n"
+      },
+      {
+        "name": "移位 0 次",
+        "in": "5 0\n10 20 30 40 50\n",
+        "out": "10 20 30 40 50\n"
+      },
+      {
+        "name": "m 大于 n",
+        "in": "5 7\n1 2 3 4 5\n",
+        "out": "4 5 1 2 3\n"
+      },
+      {
+        "name": "m 等于 n（原地不动）",
+        "in": "4 4\n7 8 9 10\n",
+        "out": "7 8 9 10\n"
+      }
+    ]
+  },
+  "Q08_07": {
+    "title": "n 人围圈 1~3 报数求最后留下的编号",
+    "chapter": "第 08 章 善于利用指针（仅不考指针数组、多重指针与动态内存分配）",
+    "chapter_num": 8,
+    "exam_status": "部分必考（仅不考指针数组、多重指针、动态内存分配）",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C语言编程100题【程序69】"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例 n=5",
+        "in": "5\n",
+        "out": "4\n"
+      },
+      {
+        "name": "边界 n=1",
+        "in": "1\n",
+        "out": "1\n"
+      },
+      {
+        "name": "小值 n=3",
+        "in": "3\n",
+        "out": "2\n"
+      },
+      {
+        "name": "常规 n=10",
+        "in": "10\n",
+        "out": "4\n"
+      },
+      {
+        "name": "常规 n=17",
+        "in": "17\n",
+        "out": "11\n"
+      }
+    ]
+  },
+  "Q08_08": {
+    "title": "指针实现八进制字符串转十进制整数",
+    "chapter": "第 08 章 善于利用指针（仅不考指针数组、多重指针与动态内存分配）",
+    "chapter_num": 8,
+    "exam_status": "部分必考（仅不考指针数组、多重指针、动态内存分配）",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C语言编程100题【程序82】"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "17\n",
+        "out": "15\n"
+      },
+      {
+        "name": "零值",
+        "in": "0\n",
+        "out": "0\n"
+      },
+      {
+        "name": "整八次幂",
+        "in": "100\n",
+        "out": "64\n"
+      },
+      {
+        "name": "三位全 7",
+        "in": "777\n",
+        "out": "511\n"
+      },
+      {
+        "name": "多位八进制",
+        "in": "12345\n",
+        "out": "5349\n"
+      }
+    ]
+  },
+  "Q08_09": {
+    "title": "指针传出多结果：统计字符串总长及各类字符个数 void Static(...)",
+    "chapter": "第 08 章 善于利用指针（仅不考指针数组、多重指针与动态内存分配）",
+    "chapter_num": 8,
+    "exam_status": "部分必考（仅不考指针数组、多重指针、动态内存分配）",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch9"
+    ],
+    "required_symbols": [
+      "Static"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "Abc123!@#\n",
+        "out": "9,1,2,3,3\n"
+      },
+      {
+        "name": "含空格与标点",
+        "in": "Hello World 2025!\n",
+        "out": "17,2,8,4,3\n"
+      },
+      {
+        "name": "纯数字串",
+        "in": "123456\n",
+        "out": "6,0,0,6,0\n"
+      },
+      {
+        "name": "混合标识符",
+        "in": "C89_Test\n",
+        "out": "8,2,3,2,1\n"
+      }
+    ]
+  },
+  "Q08_10": {
+    "title": "指针手写字符串转整数函数 int my_atoi(char *str)",
+    "chapter": "第 08 章 善于利用指针（仅不考指针数组、多重指针与动态内存分配）",
+    "chapter_num": 8,
+    "exam_status": "部分必考（仅不考指针数组、多重指针、动态内存分配）",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch9"
+    ],
+    "required_symbols": [
+      "my_atoi"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例（正整数）",
+        "in": "1637\n",
+        "out": "1637\n"
+      },
+      {
+        "name": "带负号整数",
+        "in": "-2048\n",
+        "out": "-2048\n"
+      },
+      {
+        "name": "带正号整数",
+        "in": "+99\n",
+        "out": "99\n"
+      },
+      {
+        "name": "零值",
+        "in": "0\n",
+        "out": "0\n"
+      },
+      {
+        "name": "负零",
+        "in": "-0\n",
+        "out": "0\n"
+      }
+    ]
+  },
+  "Q08_11": {
+    "title": "指针编写选择排序函数 void selectsort(int *array, int n) 降序排序",
+    "chapter": "第 08 章 善于利用指针（仅不考指针数组、多重指针与动态内存分配）",
+    "chapter_num": 8,
+    "exam_status": "部分必考（仅不考指针数组、多重指针、动态内存分配）",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch9"
+    ],
+    "required_symbols": [
+      "selectsort"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例（小助手原例）",
+        "in": "6\n2 7 2 2 3 1\n",
+        "out": "7 3 2 2 2 1\n"
+      },
+      {
+        "name": "升序输入",
+        "in": "5\n1 2 3 4 5\n",
+        "out": "5 4 3 2 1\n"
+      },
+      {
+        "name": "含负数",
+        "in": "4\n-10 0 5 -3\n",
+        "out": "5 0 -3 -10\n"
+      },
+      {
+        "name": "单元素边界",
+        "in": "1\n88\n",
+        "out": "88\n"
+      }
+    ]
+  },
+  "Q08_12": {
+    "title": "指针编写文章单词统计函数 int statistic(char *str)",
+    "chapter": "第 08 章 善于利用指针（仅不考指针数组、多重指针与动态内存分配）",
+    "chapter_num": 8,
+    "exam_status": "部分必考（仅不考指针数组、多重指针、动态内存分配）",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch9"
+    ],
+    "required_symbols": [
+      "statistic"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例（含逗号句号空格）",
+        "in": "Hello, world. I love C.\n",
+        "out": "5\n"
+      },
+      {
+        "name": "首尾及连续分隔符",
+        "in": "  one,two.three   four  \n",
+        "out": "4\n"
+      },
+      {
+        "name": "单个单词",
+        "in": "SingleWord\n",
+        "out": "1\n"
+      },
+      {
+        "name": "全为分隔符（无单词）",
+        "in": ", , . .\n",
+        "out": "0\n"
+      }
+    ]
+  },
+  "Q08_13": {
+    "title": "编写指针字符串删除函数 char *strsub(char *s1, char s2)",
+    "chapter": "第 08 章 善于利用指针（仅不考指针数组、多重指针与动态内存分配）",
+    "chapter_num": 8,
+    "exam_status": "部分必考（仅不考指针数组、多重指针、动态内存分配）",
+    "section": "三、课件补充例题",
+    "sources": [
+      "课件 / WXY程设CH11复习.pptx"
+    ],
+    "required_symbols": [
+      "strsub"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例（课件原例）",
+        "in": "Hello,World!\nl\n",
+        "out": "Heo,Word!\n"
+      },
+      {
+        "name": "删除首尾及中间多次出现",
+        "in": "abracadabra\na\n",
+        "out": "brcdbr\n"
+      },
+      {
+        "name": "待删字符不存在",
+        "in": "no match here\nz\n",
+        "out": "no match here\n"
+      },
+      {
+        "name": "全部字符被删除",
+        "in": "aaaa\na\n",
+        "out": "\n"
+      },
+      {
+        "name": "删除空格字符",
+        "in": "a b c d\n \n",
+        "out": "abcd\n"
+      }
+    ]
+  },
+  "Q08_14": {
+    "title": "利用指针函数 void swap(int *pa, int *pb) 交换两个整数",
+    "chapter": "第 08 章 善于利用指针（仅不考指针数组、多重指针与动态内存分配）",
+    "chapter_num": 8,
+    "exam_status": "部分必考（仅不考指针数组、多重指针、动态内存分配）",
+    "section": "三、课件补充例题",
+    "sources": [
+      "课件 / WXY程设CH8.pptx"
+    ],
+    "required_symbols": [
+      "swap"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "10 25\n",
+        "out": "25 10\n"
+      },
+      {
+        "name": "一负一正",
+        "in": "-5 8\n",
+        "out": "8 -5\n"
+      },
+      {
+        "name": "两数相等",
+        "in": "0 0\n",
+        "out": "0 0\n"
+      },
+      {
+        "name": "正负交换",
+        "in": "100 -200\n",
+        "out": "-200 100\n"
+      }
+    ]
+  },
+  "Q08_OPT_01": {
+    "title": "【不考·指针数组】利用指针数组将 n 个字符串按字典序由小到大排序输出",
+    "chapter": "第 08 章 善于利用指针（仅不考指针数组、多重指针与动态内存分配）",
+    "chapter_num": 8,
+    "exam_status": "部分必考（仅不考指针数组、多重指针、动态内存分配）",
+    "section": "四、不考 / 选做区",
+    "sources": [
+      "课件 / WXY程设CH8.pptx"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例（课件原例）",
+        "in": "4\nFollow me\nC\nGreat\nFORTRAN\n",
+        "out": "C\nFORTRAN\nFollow me\nGreat\n"
+      },
+      {
+        "name": "全小写单词",
+        "in": "3\nbanana\napple\ncherry\n",
+        "out": "apple\nbanana\ncherry\n"
+      },
+      {
+        "name": "编程语言列表",
+        "in": "5\nBasic\nC++\nJava\nPython\nAda\n",
+        "out": "Ada\nBasic\nC++\nJava\nPython\n"
+      },
+      {
+        "name": "单字符串边界",
+        "in": "1\nOnlyOne\n",
+        "out": "OnlyOne\n"
+      }
+    ]
+  },
+  "Q08_OPT_02": {
+    "title": "【不考·动态内存分配】动态内存分配（malloc）读入 n 个成绩并输出所有不及格成绩",
+    "chapter": "第 08 章 善于利用指针（仅不考指针数组、多重指针与动态内存分配）",
+    "chapter_num": 8,
+    "exam_status": "部分必考（仅不考指针数组、多重指针、动态内存分配）",
+    "section": "四、不考 / 选做区",
+    "sources": [
+      "课件 / WXY程设CH8.pptx"
+    ],
+    "required_symbols": [
+      "malloc",
+      "free"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "5\n85 52 70 48 60\n",
+        "out": "52 48\n"
+      },
+      {
+        "name": "全部及格（含临界 60）",
+        "in": "4\n60 75 90 100\n",
+        "out": "None\n"
+      },
+      {
+        "name": "全部不及格（含临界 59）",
+        "in": "3\n0 59 30\n",
+        "out": "0 59 30\n"
+      },
+      {
+        "name": "混合多组数据",
+        "in": "6\n95 45 80 59 61 12\n",
+        "out": "45 59 12\n"
+      }
+    ]
+  }
+}

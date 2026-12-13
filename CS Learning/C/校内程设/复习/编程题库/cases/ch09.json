@@ -1,0 +1,266 @@
+{
+  "Q09_01": {
+    "title": "农副产品结构体按销售额稳定升序排序",
+    "chapter": "第 09 章 用户自己建立数据类型（仅不考链表、共用体相关内容）",
+    "chapter_num": 9,
+    "exam_status": "部分必考（仅不考链表、共用体相关内容）",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 7 / 4.c",
+      "C程设练习题 五",
+      "程序设计往年考题 第五题"
+    ],
+    "required_symbols": [
+      "fruitinfo",
+      "set",
+      "print",
+      "sortfruit"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "1001 Apple 300.5 2.0\n1002 Banana 100.5 3.5\n1003 Lemon 205.2 2.5\n1004 cherry 70.65 16.2\n1005 grape 500.62 6.6\n1006 orange 10000.2 5.15\n",
+        "out": "1002 Banana 100.50 3.50\n1003 Lemon 205.20 2.50\n1001 Apple 300.50 2.00\n1004 cherry 70.65 16.20\n1005 grape 500.62 6.60\n1006 orange 10000.20 5.15\n"
+      },
+      {
+        "name": "销售额相同保持原序",
+        "in": "201 Pear 10.0 6.0\n202 Peach 5.0 2.0\n203 Plum 12.0 5.0\n204 Kiwi 20.0 10.0\n205 Mango 15.0 4.0\n206 Melon 2.0 5.0\n",
+        "out": "202 Peach 5.00 2.00\n206 Melon 2.00 5.00\n201 Pear 10.00 6.00\n203 Plum 12.00 5.00\n205 Mango 15.00 4.00\n204 Kiwi 20.00 10.00\n"
+      },
+      {
+        "name": "严格逆序输入",
+        "in": "6 F 60.0 10.0\n5 E 50.0 10.0\n4 D 40.0 10.0\n3 C 30.0 10.0\n2 B 20.0 10.0\n1 A 10.0 10.0\n",
+        "out": "1 A 10.00 10.00\n2 B 20.00 10.00\n3 C 30.00 10.00\n4 D 40.00 10.00\n5 E 50.00 10.00\n6 F 60.00 10.00\n"
+      },
+      {
+        "name": "已有序与小数值",
+        "in": "11 Berry 0.5 4.0\n12 Lime 2.5 2.0\n13 Fig 4.0 3.25\n14 Date 8.0 5.5\n15 Guava 10.25 8.0\n16 Papaya 25.0 6.5\n",
+        "out": "11 Berry 0.50 4.00\n12 Lime 2.50 2.00\n13 Fig 4.00 3.25\n14 Date 8.00 5.50\n15 Guava 10.25 8.00\n16 Papaya 25.00 6.50\n"
+      }
+    ]
+  },
+  "Q09_02": {
+    "title": "学生成绩结构体排序与并列排名输出",
+    "chapter": "第 09 章 用户自己建立数据类型（仅不考链表、共用体相关内容）",
+    "chapter_num": 9,
+    "exam_status": "部分必考（仅不考链表、共用体相关内容）",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 7 / 5.c"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "4\n1002 Li 80 90 80\n1001 Wang 90 95 95\n1004 Zhang 70 60 70\n1003 Zhao 85 85 80\n",
+        "out": "   4      1004     Zhang   70   60   70\n   2      1002        Li   80   90   80\n   2      1003      Zhao   85   85   80\n   1      1001      Wang   90   95   95\n"
+      },
+      {
+        "name": "人数越界 n=0",
+        "in": "0\n",
+        "out": "Please input 1-9.\n"
+      },
+      {
+        "name": "人数越界 n=10",
+        "in": "10\n",
+        "out": "Please input 1-9.\n"
+      },
+      {
+        "name": "单人边界 n=1",
+        "in": "1\n202401 Alice 92 88 95\n",
+        "out": "   1    202401     Alice   92   88   95\n"
+      },
+      {
+        "name": "全员同分并列第一按学号升序",
+        "in": "3\n105 Chen 80 80 80\n101 Sun 90 70 80\n103 Zhou 75 85 80\n",
+        "out": "   1       101       Sun   90   70   80\n   1       103      Zhou   75   85   80\n   1       105      Chen   80   80   80\n"
+      }
+    ]
+  },
+  "Q09_03": {
+    "title": "10 名职工结构体按工资降序排序并求平均工资",
+    "chapter": "第 09 章 用户自己建立数据类型（仅不考链表、共用体相关内容）",
+    "chapter_num": 9,
+    "exam_status": "部分必考（仅不考链表、共用体相关内容）",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "程序设计基础试题2013A唐 编程题4"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "Zhang M RD 8500\nLi F HR 6200\nWang M Sales 7500\nZhao F Finance 9000\nChen M RD 7500\nLiu F Ops 5800\nYang M Sales 10200\nHuang F RD 8500\nZhou M HR 6000\nWu F Finance 9304\n",
+        "out": "Yang M Sales 10200\nWu F Finance 9304\nZhao F Finance 9000\nZhang M RD 8500\nHuang F RD 8500\nWang M Sales 7500\nChen M RD 7500\nLi F HR 6200\nZhou M HR 6000\nLiu F Ops 5800\n7850.40\n"
+      },
+      {
+        "name": "全员工资相同保持原序",
+        "in": "E01 M Dev 5000\nE02 F Dev 5000\nE03 M QA 5000\nE04 F QA 5000\nE05 M HR 5000\nE06 F HR 5000\nE07 M Ops 5000\nE08 F Ops 5000\nE09 M Fin 5000\nE10 F Fin 5000\n",
+        "out": "E01 M Dev 5000\nE02 F Dev 5000\nE03 M QA 5000\nE04 F QA 5000\nE05 M HR 5000\nE06 F HR 5000\nE07 M Ops 5000\nE08 F Ops 5000\nE09 M Fin 5000\nE10 F Fin 5000\n5000.00\n"
+      },
+      {
+        "name": "升序输入逆转为降序",
+        "in": "A M D1 3100\nB F D2 3200\nC M D3 3300\nD F D4 3400\nE M D5 3500\nF F D6 3600\nG M D7 3700\nH F D8 3800\nI M D9 3900\nJ F D10 4007\n",
+        "out": "J F D10 4007\nI M D9 3900\nH F D8 3800\nG M D7 3700\nF F D6 3600\nE M D5 3500\nD F D4 3400\nC M D3 3300\nB F D2 3200\nA M D1 3100\n3550.70\n"
+      }
+    ]
+  },
+  "Q09_04": {
+    "title": "20 名学生成绩降序排序与分性别平均分统计",
+    "chapter": "第 09 章 用户自己建立数据类型（仅不考链表、共用体相关内容）",
+    "chapter_num": 9,
+    "exam_status": "部分必考（仅不考链表、共用体相关内容）",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "C程设期末2015【南卷汇】期末(3) 编程题"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "1001 Zhang M 88.50\n1002 Li W 91.00\n1003 Wang M 92.00\n1004 Zhao W 85.00\n1005 Chen M 76.50\n1006 Liu W 96.00\n1007 Yang M 85.00\n1008 Huang W 79.50\n1009 Zhou M 69.00\n1010 Wu W 88.50\n1011 Xu M 95.50\n1012 Sun W 82.00\n1013 Ma M 81.00\n1014 Zhu W 94.50\n1015 Guo M 73.50\n1016 He W 77.00\n1017 Lin M 90.00\n1018 Gao W 90.50\n1019 Luo M 84.00\n1020 Liang W 86.00\n",
+        "out": "1006 Liu W 96.00\n1011 Xu M 95.50\n1014 Zhu W 94.50\n1003 Wang M 92.00\n1002 Li W 91.00\n1018 Gao W 90.50\n1017 Lin M 90.00\n1001 Zhang M 88.50\n1010 Wu W 88.50\n1020 Liang W 86.00\n1004 Zhao W 85.00\n1007 Yang M 85.00\n1019 Luo M 84.00\n1012 Sun W 82.00\n1013 Ma M 81.00\n1008 Huang W 79.50\n1016 He W 77.00\n1005 Chen M 76.50\n1015 Guo M 73.50\n1009 Zhou M 69.00\n85.25 83.50 87.00\n"
+      },
+      {
+        "name": "男女人数不等（12男8女）",
+        "in": "1 S01 M 70.0\n2 S02 M 72.0\n3 S03 M 74.0\n4 S04 M 76.0\n5 S05 M 78.0\n6 S06 M 80.0\n7 S07 M 82.0\n8 S08 M 84.0\n9 S09 M 86.0\n10 S10 M 88.0\n11 S11 M 90.0\n12 S12 M 92.0\n13 S13 W 81.0\n14 S14 W 83.0\n15 S15 W 85.0\n16 S16 W 87.0\n17 S17 W 89.0\n18 S18 W 91.0\n19 S19 W 93.0\n20 S20 W 95.0\n",
+        "out": "20 S20 W 95.00\n19 S19 W 93.00\n12 S12 M 92.00\n18 S18 W 91.00\n11 S11 M 90.00\n17 S17 W 89.00\n10 S10 M 88.00\n16 S16 W 87.00\n9 S09 M 86.00\n15 S15 W 85.00\n8 S08 M 84.00\n14 S14 W 83.00\n7 S07 M 82.00\n13 S13 W 81.00\n6 S06 M 80.00\n5 S05 M 78.00\n4 S04 M 76.00\n3 S03 M 74.00\n2 S02 M 72.00\n1 S01 M 70.00\n83.80 81.00 88.00\n"
+      },
+      {
+        "name": "全为男生（女生平均分输出0.00）",
+        "in": "1 M01 M 61.0\n2 M02 M 62.0\n3 M03 M 63.0\n4 M04 M 64.0\n5 M05 M 65.0\n6 M06 M 66.0\n7 M07 M 67.0\n8 M08 M 68.0\n9 M09 M 69.0\n10 M10 M 70.0\n11 M11 M 71.0\n12 M12 M 72.0\n13 M13 M 73.0\n14 M14 M 74.0\n15 M15 M 75.0\n16 M16 M 76.0\n17 M17 M 77.0\n18 M18 M 78.0\n19 M19 M 79.0\n20 M20 M 80.0\n",
+        "out": "20 M20 M 80.00\n19 M19 M 79.00\n18 M18 M 78.00\n17 M17 M 77.00\n16 M16 M 76.00\n15 M15 M 75.00\n14 M14 M 74.00\n13 M13 M 73.00\n12 M12 M 72.00\n11 M11 M 71.00\n10 M10 M 70.00\n9 M09 M 69.00\n8 M08 M 68.00\n7 M07 M 67.00\n6 M06 M 66.00\n5 M05 M 65.00\n4 M04 M 64.00\n3 M03 M 63.00\n2 M02 M 62.00\n1 M01 M 61.00\n70.50 70.50 0.00\n"
+      },
+      {
+        "name": "全为女生（男生平均分输出0.00）",
+        "in": "1 W01 W 80.0\n2 W02 W 80.0\n3 W03 W 80.0\n4 W04 W 80.0\n5 W05 W 80.0\n6 W06 W 85.0\n7 W07 W 85.0\n8 W08 W 85.0\n9 W09 W 85.0\n10 W10 W 85.0\n11 W11 W 90.0\n12 W12 W 90.0\n13 W13 W 90.0\n14 W14 W 90.0\n15 W15 W 90.0\n16 W16 W 95.0\n17 W17 W 95.0\n18 W18 W 95.0\n19 W19 W 95.0\n20 W20 W 95.0\n",
+        "out": "16 W16 W 95.00\n17 W17 W 95.00\n18 W18 W 95.00\n19 W19 W 95.00\n20 W20 W 95.00\n11 W11 W 90.00\n12 W12 W 90.00\n13 W13 W 90.00\n14 W14 W 90.00\n15 W15 W 90.00\n6 W06 W 85.00\n7 W07 W 85.00\n8 W08 W 85.00\n9 W09 W 85.00\n10 W10 W 85.00\n1 W01 W 80.00\n2 W02 W 80.00\n3 W03 W 80.00\n4 W04 W 80.00\n5 W05 W 80.00\n87.50 0.00 87.50\n"
+      }
+    ]
+  },
+  "Q09_05": {
+    "title": "【综合大题】交互菜单式学籍管理系统",
+    "chapter": "第 09 章 用户自己建立数据类型（仅不考链表、共用体相关内容）",
+    "chapter_num": 9,
+    "exam_status": "部分必考（仅不考链表、共用体相关内容）",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch13.1"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "1\n102 2 Bob 70 80 90\nyes\n101 1 Alice 85.5 90.0 80.5\nno\n4\n3\n1\n2\n102\nno\n6\n",
+        "out": "1.input\n2.delete\n3.select\n4.order\n5.output\n6.quit\nplease input your option\ncontinue?\ncontinue?\n1.input\n2.delete\n3.select\n4.order\n5.output\n6.quit\nplease input your option\n101,1,Alice,85.5,90.0,80.5,256.0\n102,2,Bob,70.0,80.0,90.0,240.0\n1.input\n2.delete\n3.select\n4.order\n5.output\n6.quit\nplease input your option\n101,1,Alice,85.5,90.0,80.5,256.0\n1.input\n2.delete\n3.select\n4.order\n5.output\n6.quit\nplease input your option\n101,1,Alice,85.5,90.0,80.5,256.0\ncontinue?\n1.input\n2.delete\n3.select\n4.order\n5.output\n6.quit\nplease input your option\n"
+      },
+      {
+        "name": "按姓名删除与查询无结果",
+        "in": "1\n201 3 Tom 60 70 80\nyes\n202 3 Jerry 90 90 90\nyes\n203 1 Lucy 75 75 75\nno\n3\n999\n2\nJerry\nyes\nNobody\nno\n5\n6\n",
+        "out": "1.input\n2.delete\n3.select\n4.order\n5.output\n6.quit\nplease input your option\ncontinue?\ncontinue?\ncontinue?\n1.input\n2.delete\n3.select\n4.order\n5.output\n6.quit\nplease input your option\nthere is no eligible student\n1.input\n2.delete\n3.select\n4.order\n5.output\n6.quit\nplease input your option\n201,3,Tom,60.0,70.0,80.0,210.0\n203,1,Lucy,75.0,75.0,75.0,225.0\ncontinue?\n201,3,Tom,60.0,70.0,80.0,210.0\n203,1,Lucy,75.0,75.0,75.0,225.0\ncontinue?\n1.input\n2.delete\n3.select\n4.order\n5.output\n6.quit\nplease input your option\n201,3,Tom,60.0,70.0,80.0,210.0\n203,1,Lucy,75.0,75.0,75.0,225.0\n1.input\n2.delete\n3.select\n4.order\n5.output\n6.quit\nplease input your option\n"
+      },
+      {
+        "name": "同班总分排序与按学号查询",
+        "in": "1\n301 2 Zhang 90 80 80\nyes\n302 1 Wang 95 95 95\nyes\n303 2 Li 70 80 80\nyes\n304 1 Zhao 80 80 80\nno\n4\n3\n303\n2\n301\nyes\nZhao\nno\n5\n6\n",
+        "out": "1.input\n2.delete\n3.select\n4.order\n5.output\n6.quit\nplease input your option\ncontinue?\ncontinue?\ncontinue?\ncontinue?\n1.input\n2.delete\n3.select\n4.order\n5.output\n6.quit\nplease input your option\n304,1,Zhao,80.0,80.0,80.0,240.0\n302,1,Wang,95.0,95.0,95.0,285.0\n303,2,Li,70.0,80.0,80.0,230.0\n301,2,Zhang,90.0,80.0,80.0,250.0\n1.input\n2.delete\n3.select\n4.order\n5.output\n6.quit\nplease input your option\n303,2,Li,70.0,80.0,80.0,230.0\n1.input\n2.delete\n3.select\n4.order\n5.output\n6.quit\nplease input your option\n304,1,Zhao,80.0,80.0,80.0,240.0\n302,1,Wang,95.0,95.0,95.0,285.0\n303,2,Li,70.0,80.0,80.0,230.0\ncontinue?\n302,1,Wang,95.0,95.0,95.0,285.0\n303,2,Li,70.0,80.0,80.0,230.0\ncontinue?\n1.input\n2.delete\n3.select\n4.order\n5.output\n6.quit\nplease input your option\n302,1,Wang,95.0,95.0,95.0,285.0\n303,2,Li,70.0,80.0,80.0,230.0\n1.input\n2.delete\n3.select\n4.order\n5.output\n6.quit\nplease input your option\n"
+      }
+    ]
+  },
+  "Q09_06": {
+    "title": "5 名学生结构体求三科平均分并输出平均分最高者",
+    "chapter": "第 09 章 用户自己建立数据类型（仅不考链表、共用体相关内容）",
+    "chapter_num": 9,
+    "exam_status": "部分必考（仅不考链表、共用体相关内容）",
+    "section": "三、课件补充例题",
+    "sources": [
+      "课件 / WXY程设CH9.pptx"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "101 Zhang 80 90 85\n102 Li 92 88 96\n103 Wang 75 80 70\n104 Zhao 90 90 90\n105 Chen 85 82 88\n",
+        "out": "101 Zhang 85.00\n102 Li 92.00\n103 Wang 75.00\n104 Zhao 90.00\n105 Chen 85.00\n102 Li 92.00 88.00 96.00 92.00\n"
+      },
+      {
+        "name": "并列最高分取最先出现者",
+        "in": "201 Alice 90.5 89.5 90.0\n202 Bob 70.0 75.0 80.0\n203 Carol 88.0 86.0 81.0\n204 Dave 95.0 85.0 90.0\n205 Eve 60.0 65.0 70.0\n",
+        "out": "201 Alice 90.00\n202 Bob 75.00\n203 Carol 85.00\n204 Dave 90.00\n205 Eve 65.00\n201 Alice 90.50 89.50 90.00 90.00\n"
+      },
+      {
+        "name": "末位最高且含零分与非整除平均",
+        "in": "301 A 0 0 0\n302 B 60 61 63\n303 C 70 72 75\n304 D 80 85 87\n305 E 100 100 100\n",
+        "out": "301 A 0.00\n302 B 61.33\n303 C 72.33\n304 D 84.00\n305 E 100.00\n305 E 100.00 100.00 100.00 100.00\n"
+      }
+    ]
+  },
+  "Q09_OPT_01": {
+    "title": "【不考·链表/动态内存/多重指针】两个有序整数链表求第一个公共元素",
+    "chapter": "第 09 章 用户自己建立数据类型（仅不考链表、共用体相关内容）",
+    "chapter_num": 9,
+    "exam_status": "部分必考（仅不考链表、共用体相关内容）",
+    "section": "四、不考 / 选做区",
+    "sources": [
+      "C程序分析与设计小助手 Ch13.8"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "3 5 5 3\n4 2 4 5 3\n",
+        "out": "3\n"
+      },
+      {
+        "name": "无公共元素",
+        "in": "3 10 2 6\n3 1 5 9\n",
+        "out": "NONE\n"
+      },
+      {
+        "name": "含负数且在较大值处匹配",
+        "in": "4 -10 8 0 3\n4 100 8 12 20\n",
+        "out": "8\n"
+      },
+      {
+        "name": "空链表边界",
+        "in": "0\n3 1 2 3\n",
+        "out": "NONE\n"
+      }
+    ]
+  },
+  "Q09_OPT_02": {
+    "title": "【不考·链表】建立 3 结点静态学生链表并遍历输出",
+    "chapter": "第 09 章 用户自己建立数据类型（仅不考链表、共用体相关内容）",
+    "chapter_num": 9,
+    "exam_status": "部分必考（仅不考链表、共用体相关内容）",
+    "section": "四、不考 / 选做区",
+    "sources": [
+      "课件 / WXY程设CH9.pptx"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "10101 89.5\n10103 90\n10107 85\n",
+        "out": "10101 89.5\n10103 90.0\n10107 85.0\n"
+      },
+      {
+        "name": "满分与零分边界",
+        "in": "20001 100.0\n20002 0.0\n20003 59.6\n",
+        "out": "20001 100.0\n20002 0.0\n20003 59.6\n"
+      },
+      {
+        "name": "四舍五入一位小数",
+        "in": "1 72.34\n2 88.88\n3 95.12\n",
+        "out": "1 72.3\n2 88.9\n3 95.1\n"
+      }
+    ]
+  }
+}

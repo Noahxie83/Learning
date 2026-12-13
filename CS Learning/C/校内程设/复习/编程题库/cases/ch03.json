@@ -1,0 +1,242 @@
+{
+  "Q03_01": {
+    "title": "海伦公式求三角形面积",
+    "chapter": "第 03 章 最简单的C程序设计——顺序程序设计",
+    "chapter_num": 3,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 2 / 1.c",
+      "程序设计基础试题2013A唐 编程题1",
+      "课件 / WXY程设CH3P2.pptx"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "3 4 5\n",
+        "out": "6.000\n"
+      },
+      {
+        "name": "直角三角形",
+        "in": "5 12 13\n",
+        "out": "30.000\n"
+      },
+      {
+        "name": "实数边长",
+        "in": "2.5 3.5 4.0\n",
+        "out": "4.330\n"
+      },
+      {
+        "name": "等边三角形",
+        "in": "6 6 6\n",
+        "out": "15.588\n"
+      }
+    ]
+  },
+  "Q03_02": {
+    "title": "摄氏温度转华氏温度",
+    "chapter": "第 03 章 最简单的C程序设计——顺序程序设计",
+    "chapter_num": 3,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 2 / 2.c"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "100\n",
+        "out": "212.0\n"
+      },
+      {
+        "name": "冰点温度",
+        "in": "0\n",
+        "out": "32.0\n"
+      },
+      {
+        "name": "负温重合点",
+        "in": "-40\n",
+        "out": "-40.0\n"
+      },
+      {
+        "name": "小数结果",
+        "in": "37\n",
+        "out": "98.6\n"
+      }
+    ]
+  },
+  "Q03_03": {
+    "title": "三个整数求总和与平均值",
+    "chapter": "第 03 章 最简单的C程序设计——顺序程序设计",
+    "chapter_num": 3,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "作业 / Task 2 / 3.c"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "1 2 3\n",
+        "out": "6\n2.00\n"
+      },
+      {
+        "name": "非整除均值",
+        "in": "10 20 25\n",
+        "out": "55\n18.33\n"
+      },
+      {
+        "name": "含负数",
+        "in": "-5 0 7\n",
+        "out": "2\n0.67\n"
+      },
+      {
+        "name": "较大数值",
+        "in": "100 100 101\n",
+        "out": "301\n100.33\n"
+      }
+    ]
+  },
+  "Q03_04": {
+    "title": "正浮点数各位数字之和",
+    "chapter": "第 03 章 最简单的C程序设计——顺序程序设计",
+    "chapter_num": 3,
+    "exam_status": "必考",
+    "section": "一、必刷真题 & 作业",
+    "sources": [
+      "程序设计基础试题2013A唐 编程题3"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "231.56\n",
+        "out": "17\n"
+      },
+      {
+        "name": "浮点精度陷阱用例",
+        "in": "100.29\n",
+        "out": "12\n"
+      },
+      {
+        "name": "全9边界",
+        "in": "999.99\n",
+        "out": "45\n"
+      },
+      {
+        "name": "含零数位",
+        "in": "102.05\n",
+        "out": "8\n"
+      }
+    ]
+  },
+  "Q03_05": {
+    "title": "英寸转换为厘米",
+    "chapter": "第 03 章 最简单的C程序设计——顺序程序设计",
+    "chapter_num": 3,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch3.2 习题 例16"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "10\n",
+        "out": "25.40\n"
+      },
+      {
+        "name": "单位长度",
+        "in": "1\n",
+        "out": "2.54\n"
+      },
+      {
+        "name": "小数英寸",
+        "in": "2.5\n",
+        "out": "6.35\n"
+      },
+      {
+        "name": "零长度",
+        "in": "0\n",
+        "out": "0.00\n"
+      }
+    ]
+  },
+  "Q03_06": {
+    "title": "天数转换为周数与剩余天数",
+    "chapter": "第 03 章 最简单的C程序设计——顺序程序设计",
+    "chapter_num": 3,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C程序分析与设计小助手 Ch3.2 习题 例19"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "18\n",
+        "out": "2 4\n"
+      },
+      {
+        "name": "整周边界",
+        "in": "7\n",
+        "out": "1 0\n"
+      },
+      {
+        "name": "零天边界",
+        "in": "0\n",
+        "out": "0 0\n"
+      },
+      {
+        "name": "平年天数",
+        "in": "365\n",
+        "out": "52 1\n"
+      }
+    ]
+  },
+  "Q03_07": {
+    "title": "四位整数电话数据加密",
+    "chapter": "第 03 章 最简单的C程序设计——顺序程序设计",
+    "chapter_num": 3,
+    "exam_status": "必考",
+    "section": "二、经典练习题 / 100题",
+    "sources": [
+      "C语言编程100题【程序89】"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "1234\n",
+        "out": "9876\n"
+      },
+      {
+        "name": "保留前导零",
+        "in": "1235\n",
+        "out": "0876\n"
+      },
+      {
+        "name": "全零结果",
+        "in": "5555\n",
+        "out": "0000\n"
+      },
+      {
+        "name": "含0与进位",
+        "in": "9018\n",
+        "out": "3654\n"
+      }
+    ]
+  }
+}

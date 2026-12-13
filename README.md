@@ -31,7 +31,7 @@
 | **学习中** | 阅读论文学习 HDPS、FLAIR（HDPS Table 1 复现审计已于 2026-11-15 完成）；电路与电子学、数据结构与算法持续学习中 |
 | **本阶段结束** | 概率论与随机过程（Kira 第 1–2 章已完成、MIT 6.041SC U3 已完成；2026-10-23 / 2026-12-06 确认） |
 | **已复现基线** | CIFAR-10 生成动力学基线（OT-CFM / 2-Rectified Flow / Score-SDE，2026-12-06 确认） |
-| **已学完** | AI for Everyone、机器学习 C1、动手学深度学习，以及 C wengkai、C++ PKU、C++ STL、Python MIT6.100L |
+| **已学完** | AI for Everyone、机器学习 C1、动手学深度学习，以及 C 语言（翁恺 + 校内程设）、C++ PKU、C++ STL、Python MIT6.100L |
 | **尚未学完** | ZJU DSA 与 THU Advanced DSA 仍在学习（具体章节进度待补充）；离散数学已学完前三章，电路与电子学已学完前两章 |
 | **暂缓 / 选择性学习** | 机器学习 C2/C3 暂缓；MIT Missing Semester 本阶段结束，已学习 L1-3、L5、L7，L4、L6 及其余部分留待以后 |
 | **按需 / 后续方向** | 数学基础随学习需要补充；强化学习为后续规划 |
@@ -109,19 +109,20 @@
 
 ## CS Learning
 
-以程序设计和计算机基础为主线。两门 DSA 课程分别归档，详见 [CS Learning 总览](./CS%20Learning/README.md) 和 [数据结构与算法总览](./CS%20Learning/Data%20Structures%20and%20Algorithms/README.md)。
+以程序设计和计算机基础为主线。C 语言两门来源与两门 DSA 课程均按来源分别归档，详见 [CS Learning 总览](./CS%20Learning/README.md)、[C 语言总览](./CS%20Learning/C/README.md) 和 [数据结构与算法总览](./CS%20Learning/DSA/README.md)。
 
 <details>
 <summary><strong>展开课程、学习状态与资料入口</strong></summary>
 
 | 课程或专题 | 学习状态与内容 | 本地入口 | 课程网站或参考 |
 | --- | --- | --- | --- |
-| **C wengkai** | 已学完；C 语言基础与进阶，配套源码与笔记 | [章节导航](./CS%20Learning/C%20wengkai/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/ZJU-9001?tid=9001#/learn/announce) |
-| **C++ PKU** | 已学完；C/C++ 过渡、程序设计基础与代码练习 | [主题导航](./CS%20Learning/C++%20PKU/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/PKU-1001553023?tid=1474162490#/learn/announce) |
-| **C++ STL** | 本专题已学完；容器、迭代器、算法和适配器 | [专题导航](./CS%20Learning/C++%20STL/README.md) | [标准库参考](https://en.cppreference.com/cpp/standard_library)，非课程官网 |
-| **ZJU DSA** | 尚未学完，具体章节进度待补充；已归档基本概念与线性结构课件 | [课程导航](./CS%20Learning/Data%20Structures%20and%20Algorithms/ZJU%20DSA/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/ZJU-93001?tid=1487509453#/learn/announce) |
-| **THU Advanced DSA** | 尚未学完，具体章节进度待补充；绪论、向量笔记与示例 | [课程导航](./CS%20Learning/Data%20Structures%20and%20Algorithms/THU%20Advanced%20DSA/README.md) | [课程与资料](https://dsa.cs.tsinghua.edu.cn/~deng/ds/dsacpp/) |
-| **Python MIT6.100L** | 已学完；课堂示例、练习、Problem Set 与配套资源 | [讲次导航](./CS%20Learning/Python%20MIT6.100L/README.md) | [MIT OCW](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/pages/material-by-lecture/) |
+| **C wengkai** | 已学完；C 语言基础与进阶，配套源码与笔记 | [章节导航](./CS%20Learning/C/C%20wengkai/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/ZJU-9001?tid=9001#/learn/announce) |
+| **校内 C 语言程序设计** | 已学完（期末考试已结束）；平时作业、上机测试、期末复习手册与严格 C89 编程题库 | [课程导航](./CS%20Learning/C/%E6%A0%A1%E5%86%85%E7%A8%8B%E8%AE%BE/README.md) | 本校课程（无公开网址） |
+| **C++ PKU** | 已学完；C/C++ 过渡、程序设计基础与代码练习 | [主题导航](./CS%20Learning/C++/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/PKU-1001553023?tid=1474162490#/learn/announce) |
+| **C++ STL** | 本专题已学完；容器、迭代器、算法和适配器 | [专题导航](./CS%20Learning/STL/README.md) | [标准库参考](https://en.cppreference.com/cpp/standard_library)，非课程官网 |
+| **ZJU DSA** | 尚未学完，具体章节进度待补充；已归档基本概念与线性结构课件 | [课程导航](./CS%20Learning/DSA/ZJU%20DSA/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/ZJU-93001?tid=1487509453#/learn/announce) |
+| **THU Advanced DSA** | 尚未学完，具体章节进度待补充；绪论、向量笔记与示例 | [课程导航](./CS%20Learning/DSA/THU%20Advanced%20DSA/README.md) | [课程与资料](https://dsa.cs.tsinghua.edu.cn/~deng/ds/dsacpp/) |
+| **Python MIT6.100L** | 已学完；课堂示例、练习、Problem Set 与配套资源 | [讲次导航](./CS%20Learning/Python/README.md) | [MIT OCW](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/pages/material-by-lecture/) |
 | **MIT Missing Semester** | 已学习 L1-3、L5、L7；其余部分待学习 | [讲次与状态](./CS%20Learning/MIT%20missing%20semester/README.md) | [课程官网](https://missing.csail.mit.edu/) |
 
 中国大学 MOOC 链接保留所选学期，部分页面需要登录或选课。
@@ -149,4 +150,4 @@
 
 [Noahxie83 / Learning](https://github.com/Noahxie83/Learning) · 持续学习，逐步积累
 
-<sub>最后更新：2026-12-06</sub>
+<sub>最后更新：2026-12-13</sub>

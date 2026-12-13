@@ -1,0 +1,144 @@
+{
+  "Q10_01": {
+    "title": "【不考】5 名学生成绩求平均分并写入文本文件 stud",
+    "chapter": "第 10 章 对文件的输入输出（不考）",
+    "chapter_num": 10,
+    "exam_status": "不考",
+    "section": "一、不考 / 选做归档",
+    "sources": [
+      "C语言编程100题【程序90后半】"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "1001 Alice 80 90 100\n1002 Bob 75 80 85\n1003 Carol 90 92 94\n1004 Dave 60 70 80\n1005 Eve 85 88 91\n",
+        "out": "",
+        "files_out": {
+          "stud": "1001 Alice 80 90 100 90.00\n1002 Bob 75 80 85 80.00\n1003 Carol 90 92 94 92.00\n1004 Dave 60 70 80 70.00\n1005 Eve 85 88 91 88.00\n"
+        }
+      },
+      {
+        "name": "非整除平均分",
+        "in": "S01 Zhang 85 90 88\nS02 Li 70 71 73\nS03 Wang 95 96 96\nS04 Zhao 61 62 64\nS05 Chen 80 82 82\n",
+        "out": "",
+        "files_out": {
+          "stud": "S01 Zhang 85 90 88 87.67\nS02 Li 70 71 73 71.33\nS03 Wang 95 96 96 95.67\nS04 Zhao 61 62 64 62.33\nS05 Chen 80 82 82 81.33\n"
+        }
+      },
+      {
+        "name": "零分与满分边界",
+        "in": "A1 Zero 0 0 0\nA2 Full 100 100 100\nA3 Mix1 0 50 100\nA4 Mix2 100 99 98\nA5 Low 1 2 3\n",
+        "out": "",
+        "files_out": {
+          "stud": "A1 Zero 0 0 0 0.00\nA2 Full 100 100 100 100.00\nA3 Mix1 0 50 100 50.00\nA4 Mix2 100 99 98 99.00\nA5 Low 1 2 3 2.00\n"
+        }
+      }
+    ]
+  },
+  "Q10_02": {
+    "title": "【不考】从 score.in 读取班级成绩排序并写入 t.out",
+    "chapter": "第 10 章 对文件的输入输出（不考）",
+    "chapter_num": 10,
+    "exam_status": "不考",
+    "section": "一、不考 / 选做归档",
+    "sources": [
+      "C程序分析与设计小助手 Ch13.9"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "",
+        "out": "",
+        "files_in": {
+          "score.in": "3 3\n214001 Alice 80.5 90.0 85.5\n214002 Bob 92.0 88.0 90.0\n214003 Carol 70.0 75.0 80.0\n"
+        },
+        "files_out": {
+          "t.out": "214002 Bob 92.00 88.00 90.00 270.00 90.00\n214001 Alice 80.50 90.00 85.50 256.00 85.33\n214003 Carol 70.00 75.00 80.00 225.00 75.00\n"
+        }
+      },
+      {
+        "name": "同总分保持原序与4门课程",
+        "in": "",
+        "out": "",
+        "files_in": {
+          "score.in": "4 4\nS01 Zhang 80 80 80 80\nS02 Li 90 90 90 90\nS03 Wang 70 90 80 80\nS04 Zhao 60 70 80 90\n"
+        },
+        "files_out": {
+          "t.out": "S02 Li 90.00 90.00 90.00 90.00 360.00 90.00\nS01 Zhang 80.00 80.00 80.00 80.00 320.00 80.00\nS03 Wang 70.00 90.00 80.00 80.00 320.00 80.00\nS04 Zhao 60.00 70.00 80.00 90.00 300.00 75.00\n"
+        }
+      },
+      {
+        "name": "总分差小于1的小数排序",
+        "in": "",
+        "out": "",
+        "files_in": {
+          "score.in": "3 2\nA1 Tom 80.0 80.0\nA2 Jerry 80.2 80.3\nA3 Spike 80.4 80.4\n"
+        },
+        "files_out": {
+          "t.out": "A3 Spike 80.40 80.40 160.80 80.40\nA2 Jerry 80.20 80.30 160.50 80.25\nA1 Tom 80.00 80.00 160.00 80.00\n"
+        }
+      },
+      {
+        "name": "单人单科边界",
+        "in": "",
+        "out": "",
+        "files_in": {
+          "score.in": "1 1\n99999 Solo 98.5\n"
+        },
+        "files_out": {
+          "t.out": "99999 Solo 98.50 98.50 98.50\n"
+        }
+      }
+    ]
+  },
+  "Q10_03": {
+    "title": "【不考】字符流写入 out.txt 并从文件回读输出",
+    "chapter": "第 10 章 对文件的输入输出（不考）",
+    "chapter_num": 10,
+    "exam_status": "不考",
+    "section": "一、不考 / 选做归档",
+    "sources": [
+      "课件 / WXY程设CH10.pptx"
+    ],
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "示例用例",
+        "in": "Hello C89!\nWelcome to File IO.#extra\n",
+        "out": "Hello C89!\nWelcome to File IO.",
+        "files_out": {
+          "out.txt": "Hello C89!\nWelcome to File IO."
+        }
+      },
+      {
+        "name": "单行含空格与标点",
+        "in": "XJTU C Programming 2024!#123\n",
+        "out": "XJTU C Programming 2024!",
+        "files_out": {
+          "out.txt": "XJTU C Programming 2024!"
+        }
+      },
+      {
+        "name": "首字符即为结束符（空内容）",
+        "in": "#ignored text\n",
+        "out": "",
+        "files_out": {
+          "out.txt": ""
+        }
+      },
+      {
+        "name": "多行文本含数字与符号",
+        "in": "Line 1: 123\nLine 2: @!$%\nLine 3: end#\n",
+        "out": "Line 1: 123\nLine 2: @!$%\nLine 3: end",
+        "files_out": {
+          "out.txt": "Line 1: 123\nLine 2: @!$%\nLine 3: end"
+        }
+      }
+    ]
+  }
+}
