@@ -26,11 +26,11 @@ cssclasses:
 > [!abstract]- 笔记导航
 > 目录：[[CS Learning/C/C wengkai/翁恺C语言导航|翁恺 C 语言导航]]
 > 上一篇：[[CS Learning/C/C wengkai/11-1 通讯录记录与查询/11-1|11-1 — 通讯录记录与查询]] · 下一篇：[[CS Learning/C/C wengkai/12-2 单链表的增删查与释放/12-2-learning linked-list|12-2-learning linked-list — 单链表的增删查与释放]]
-> 相关：[[CS Learning/STL/Containers/Sequence containers/vector/vector|vector — 动态数组容器]]
+> 相关：[[CS Learning/C++/STL/Containers/Sequence containers/vector/vector|vector — 动态数组容器]]
 > 源码：[[CS Learning/C/C wengkai/12-1 可变长数组与封装/12-1-learning resizble array.c|查看源码]]
 
 > [!abstract] 本节概览
-> 用纯 C 语言手动实现一个可自动扩容的动态数组（`Array`），深入实践**抽象数据类型（ADT）与封装思想**——将底层堆内存分配、越界自动扩容、释放置空全部收敛到统一的接口函数中，让调用方不再直接触碰内部结构体字段。该机制正是 C++ [[CS Learning/STL/Containers/Sequence containers/vector/vector|std::vector]] 的核心雏形。
+> 用纯 C 语言手动实现一个可自动扩容的动态数组（`Array`），深入实践**抽象数据类型（ADT）与封装思想**——将底层堆内存分配、越界自动扩容、释放置空全部收敛到统一的接口函数中，让调用方不再直接触碰内部结构体字段。该机制正是 C++ [[CS Learning/C++/STL/Containers/Sequence containers/vector/vector|std::vector]] 的核心雏形。
 
 ---
 
@@ -90,7 +90,7 @@ $$\text{more\_size} = \left(\left\lfloor \frac{\text{index}}{\text{BLOCK\_SIZE}}
 | 扩容策略 | 单次扩容成本 | 连续插入 $n$ 个元素的总拷贝成本 | 均摊单次插入 |
 | --- | :---: | :---: | :---: |
 | 固定步长 `BLOCK_SIZE`（本实现） | $O(n)$ | $O(n^2 / B)$ | $O(n)$ |
-| 几何倍增（如 $2\times$，[[CS Learning/STL/Containers/Sequence containers/vector/vector\|std::vector]]） | $O(n)$ | $O(n)$ | ==$O(1)$== |
+| 几何倍增（如 $2\times$，[[CS Learning/C++/STL/Containers/Sequence containers/vector/vector\|std::vector]]） | $O(n)$ | $O(n)$ | ==$O(1)$== |
 
 > [!warning] 生产环境健壮性补充
 > 1. **检查 `malloc` 返回值**：堆内存不足时 `malloc` 会返回 `NULL`，若直接解引用会崩溃；生产代码应在分配后判空，或在扩容失败时保留旧 `a->array` 不丢失原数据。

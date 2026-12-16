@@ -53,7 +53,7 @@ flowchart LR
 > [!warning] 指针与内存安全提示
 > 1. **删除边界处理**：源码中 `if (q) { q->next = p->next; } else { list.head = p->next; }` 优雅地把「删头节点」与「删中间/尾节点」分情况处理；更通用的进阶技巧是引入**哑头节点（Dummy Head）**以统一分支。
 > 2. **释放后置空**：整表释放循环结束后建议补上 `list.head = NULL;`，避免留下悬空头指针。
-> 3. **与 C++ STL 对照**：本节手写单链表对应 C++ STL 的 [[CS Learning/STL/Containers/Sequence containers/forward_list/forward_list|std::forward_list]]。
+> 3. **与 C++ STL 对照**：本节手写单链表对应 C++ STL 的 [[CS Learning/C++/STL/Containers/Sequence containers/forward_list/forward_list|std::forward_list]]。
 
 ---
 

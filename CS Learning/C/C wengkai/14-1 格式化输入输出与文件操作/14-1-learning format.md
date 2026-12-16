@@ -95,7 +95,7 @@ if (fp) {
 | `"...x"` (C11) | 独占新建模式（如 `"wx"`），若文件已存在则打开失败，防止误覆盖 |
 
 > [!tip] 跨课程关联
-> C++ 中利用 `freopen` 重定向标准流以及 `cin`/`cout` 的对比用法，可参阅 [[CS Learning/C++/freopen/freopen|freopen — 输入输出重定向]]。
+> C++ 中利用 `freopen` 重定向标准流以及 `cin`/`cout` 的对比用法，可参阅 [[CS Learning/C++/C++ PKU/freopen/freopen|freopen — 输入输出重定向]]。
 
 ## 完整源码
 

@@ -41,8 +41,8 @@ Thumbs.db
 **/Release/
 
 # MIT 6.100L PS5 serialized test fixtures (not compiler object files)
-!CS Learning/Python/Lecture 20 Fitness Tracker Object Oriented Programming Example/mit6_100l_f22_ps5/mit6_100l_f22_ps5_code/1_ps5/tester_bw_img.obj
-!CS Learning/Python/Lecture 20 Fitness Tracker Object Oriented Programming Example/mit6_100l_f22_ps5/mit6_100l_f22_ps5_code/1_ps5/tester_rgb_img.obj
+!CS Learning/Python/MIT Python/Lecture 20 Fitness Tracker Object Oriented Programming Example/mit6_100l_f22_ps5/mit6_100l_f22_ps5_code/1_ps5/tester_bw_img.obj
+!CS Learning/Python/MIT Python/Lecture 20 Fitness Tracker Object Oriented Programming Example/mit6_100l_f22_ps5/mit6_100l_f22_ps5_code/1_ps5/tester_rgb_img.obj
 
 # Local secrets
 .env
@@ -109,8 +109,9 @@ Thumbs.db
 *.pdf
 
 # Keep previously tracked PDFs tracked after CS Learning folder renames (zero blob duplication)
-!CS Learning/DSA/ZJU DSA/课件/**/*.pdf
-!CS Learning/Python/**/*.pdf
+!CS Learning/DSA/ZJU DSA/课件/基本概念/*.pdf
+!CS Learning/DSA/ZJU DSA/课件/线性结构/2.*.pdf
+!CS Learning/Python/MIT Python/**/*.pdf
 
 # School C course slides, past exam attachments, and scratch test file stay local
 /CS Learning/C/C xjtu/课件/*.pptx
