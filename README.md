@@ -120,7 +120,7 @@
 | **C xjtu** | 已学完（期末考试已结束）；平时作业、上机测试、期末复习手册与严格 C89 编程题库 | [课程导航](./CS%20Learning/C/C%20xjtu/README.md) | 本校课程（无公开网址） |
 | **C++ PKU** | 已学完；C/C++ 过渡、程序设计基础与代码练习 | [主题导航](./CS%20Learning/C++/C++%20PKU/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/PKU-1001553023?tid=1474162490#/learn/announce) |
 | **C++ STL** | 本专题已学完；容器、迭代器、算法和适配器 | [专题导航](./CS%20Learning/C++/STL/README.md) | [标准库参考](https://en.cppreference.com/cpp/standard_library)，非课程官网 |
-| **ZJU DSA** | 尚未学完，具体章节进度待补充；已归档基本概念与线性结构课件及第 1 章笔记 | [课程导航](./CS%20Learning/DSA/ZJU%20DSA/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/ZJU-93001?tid=1487509453#/learn/announce) |
+| **ZJU DSA** | 尚未学完，具体章节进度待补充；已归档基本概念与线性结构课件及第 1–2 章笔记 | [课程导航](./CS%20Learning/DSA/ZJU%20DSA/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/ZJU-93001?tid=1487509453#/learn/announce) |
 | **THU Advanced DSA** | 尚未学完，具体章节进度待补充；绪论、向量笔记与示例 | [课程导航](./CS%20Learning/DSA/THU%20Advanced%20DSA/README.md) | [课程与资料](https://dsa.cs.tsinghua.edu.cn/~deng/ds/dsacpp/) |
 | **Python MIT6.100L** | 已学完；课堂示例、练习、Problem Set 与配套资源 | [讲次导航](./CS%20Learning/Python/MIT%20Python/README.md) | [MIT OCW](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/pages/material-by-lecture/) |
 | **MIT Missing Semester** | 已学习 L1-3、L5、L7；其余部分待学习 | [讲次与状态](./CS%20Learning/MIT%20missing%20semester/README.md) | [课程官网](https://missing.csail.mit.edu/) |
@@ -150,4 +150,4 @@
 
 [Noahxie83 / Learning](https://github.com/Noahxie83/Learning) · 持续学习，逐步积累
 
-<sub>最后更新：2026-12-16</sub>
+<sub>最后更新：2026-12-19</sub>

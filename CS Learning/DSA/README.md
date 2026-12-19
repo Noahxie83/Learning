@@ -14,7 +14,7 @@
 
 | 课程 | 课程网站 | 本地导航 | 学习状态与归档情况 |
 | --- | --- | --- | --- |
-| ZJU DSA | [中国大学 MOOC 学习入口](https://www.icourse163.org/learn/ZJU-93001?tid=1487509453#/learn/announce) | [ZJU DSA README](./ZJU%20DSA/README.md) | 尚未学完，具体章节进度待补充；已归档基本概念、线性结构课件及第 1 章笔记（其余新增课件仅留本地） |
+| ZJU DSA | [中国大学 MOOC 学习入口](https://www.icourse163.org/learn/ZJU-93001?tid=1487509453#/learn/announce) | [ZJU DSA README](./ZJU%20DSA/README.md) | 尚未学完，具体章节进度待补充；已归档基本概念、线性结构课件及第 1–2 章笔记（其余新增课件仅留本地） |
 | THU DSA | [数据结构（C++ 语言版）课程与资料](https://dsa.cs.tsinghua.edu.cn/~deng/ds/dsacpp/) | [THU Advanced DSA README](./THU%20Advanced%20DSA/README.md) | 尚未学完，具体章节进度待补充；已有绪论、向量笔记，以及绪论配套代码和图片 |
 
 ## 目录结构
@@ -23,7 +23,8 @@
 DSA/
 ├── ZJU DSA/
 │   ├── 笔记/
-│   │   └── 1. 基本概念/
+│   │   ├── 1. 基本概念/
+│   │   └── 2. 线性结构/
 │   ├── 课件/
 │   │   ├── 基本概念/
 │   │   └── 线性结构/（其余新增章节课件仅留本地）
