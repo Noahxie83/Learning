@@ -1,0 +1,1344 @@
+{
+  "Q01_01": {
+    "title": "最大子列和问题",
+    "chapter": "一、基本概念",
+    "chapter_num": 1,
+    "mode": "program",
+    "topic": "时间复杂度、算法优化",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "15 / 7-1",
+    "pta_url": "https://pintia.cn/problem-sets/15/exam/problems/type/7?problemSetProblemId=709",
+    "repo_file": "编程作业/1.最大子列和问题.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "6\n-2 11 -4 13 -5 -2\n",
+        "out": "20\n"
+      },
+      {
+        "name": "全为负数",
+        "in": "5\n-1 -2 -3 -4 -5\n",
+        "out": "0\n"
+      },
+      {
+        "name": "全为正数",
+        "in": "4\n1 2 3 4\n",
+        "out": "10\n"
+      },
+      {
+        "name": "单元素正/零边界",
+        "in": "1\n7\n",
+        "out": "7\n"
+      },
+      {
+        "name": "单元素负数",
+        "in": "1\n-9\n",
+        "out": "0\n"
+      },
+      {
+        "name": "大规模随机(10^5)",
+        "gen": {
+          "type": "max_subseq",
+          "n": 100000,
+          "lo": -1000,
+          "hi": 1000,
+          "seed": 2026
+        }
+      }
+    ]
+  },
+  "Q01_02": {
+    "title": "Maximum Subsequence Sum",
+    "chapter": "一、基本概念",
+    "chapter_num": 1,
+    "mode": "program",
+    "topic": "时间复杂度",
+    "difficulty": "中等",
+    "extra": false,
+    "pta_label": "16 / 7-1",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=663",
+    "repo_file": "编程作业/2.Maximum Subsequence Sum.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例（并列取最小下标）",
+        "in": "10\n-10 1 2 3 4 -5 -23 3 7 -21\n",
+        "out": "10 1 4\n"
+      },
+      {
+        "name": "全负数（输出首尾元素）",
+        "in": "5\n-10 -2 -5 -1 -8\n",
+        "out": "0 -10 -8\n"
+      },
+      {
+        "name": "含0与负数（易错边界）",
+        "in": "5\n-5 -2 0 -1 -3\n",
+        "out": "0 0 0\n"
+      },
+      {
+        "name": "前导0与正数（取最小i）",
+        "in": "4\n0 0 5 -1\n",
+        "out": "5 0 5\n"
+      },
+      {
+        "name": "多个0（取最小i和j）",
+        "in": "4\n-1 0 0 -2\n",
+        "out": "0 0 0\n"
+      },
+      {
+        "name": "单元素0",
+        "in": "1\n0\n",
+        "out": "0 0 0\n"
+      },
+      {
+        "name": "单元素正数",
+        "in": "1\n42\n",
+        "out": "42 42 42\n"
+      }
+    ]
+  },
+  "Q01_03": {
+    "title": "二分查找",
+    "chapter": "一、基本概念",
+    "chapter_num": 1,
+    "mode": "function",
+    "topic": "二分查找算法",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "15 / 6-10",
+    "pta_url": "https://pintia.cn/problem-sets/15/exam/problems/type/6?problemSetProblemId=923",
+    "repo_file": "编程作业/3.二分查找.cpp",
+    "required_symbols": [
+      "BinarySearch"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例1（找到）",
+        "in": "5\n12 31 55 89 101\n31\n",
+        "out": "2\n"
+      },
+      {
+        "name": "样例2（未找到）",
+        "in": "3\n26 78 233\n31\n",
+        "out": "0\n"
+      },
+      {
+        "name": "边界：最左元素",
+        "in": "5\n12 31 55 89 101\n12\n",
+        "out": "1\n"
+      },
+      {
+        "name": "边界：最右元素",
+        "in": "5\n12 31 55 89 101\n101\n",
+        "out": "5\n"
+      },
+      {
+        "name": "边界：空表",
+        "in": "0\n10\n",
+        "out": "0\n"
+      },
+      {
+        "name": "边界：满表(9个元素)",
+        "in": "9\n1 3 5 7 9 11 13 15 17\n15\n",
+        "out": "8\n"
+      }
+    ],
+    "driver": "#include <iostream>\nusing namespace std;\n\n#define MAXSIZE 10\n#define NotFound 0\ntypedef int ElementType;\n\ntypedef int Position;\ntypedef struct LNode *List;\nstruct LNode {\n    ElementType Data[MAXSIZE];\n    Position Last;\n};\n\nList ReadInput() {\n    List L = new LNode();\n    int n;\n    if (!(cin >> n)) n = 0;\n    L->Last = n;\n    for (int i = 1; i <= n; ++i) {\n        cin >> L->Data[i];\n    }\n    return L;\n}\n\nPosition BinarySearch( List L, ElementType X );\n\nint main()\n{\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    List L = ReadInput();\n    ElementType X;\n    cin >> X;\n    Position P = BinarySearch( L, X );\n    cout << P << '\\n';\n    delete L;\n\n    return 0;\n}\n\n/* __USER_CODE__ */\n",
+    "cpp_only": true
+  },
+  "Q02_01": {
+    "title": "两个有序链表序列的合并",
+    "chapter": "二、线性结构",
+    "chapter_num": 2,
+    "mode": "function",
+    "topic": "线性表",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "434 / 习题2.5",
+    "pta_url": "https://pintia.cn/problem-sets/434/exam/problems/type/6?problemSetProblemId=5803",
+    "repo_file": "编程作业/4.两个有序链表序列的合并.cpp",
+    "required_symbols": [
+      "Merge"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "3\n1 3 5\n5\n2 4 6 8 10\n",
+        "out": "1 2 3 4 5 6 8 10\nNULL\nNULL\n"
+      },
+      {
+        "name": "含重复元素",
+        "in": "4\n1 2 2 5\n3\n1 2 3\n",
+        "out": "1 1 2 2 2 3 5\nNULL\nNULL\n"
+      },
+      {
+        "name": "其中一个为空表",
+        "in": "0\n3\n-5 0 9\n",
+        "out": "-5 0 9\nNULL\nNULL\n"
+      },
+      {
+        "name": "两个均为空表",
+        "in": "0\n0\n",
+        "out": "NULL\nNULL\nNULL\n"
+      }
+    ],
+    "driver": "#include <iostream>\n#include <unordered_set>\nusing namespace std;\n\ntypedef int ElementType;\ntypedef struct Node *PtrToNode;\nstruct Node {\n    ElementType Data;\n    PtrToNode   Next;\n};\ntypedef PtrToNode List;\n\nstatic unordered_set<PtrToNode> g_orig_nodes;\n\nList Read() {\n    int n;\n    List head = new Node{0, nullptr};\n    List tail = head;\n    if (!(cin >> n)) n = 0;\n    for (int i = 0; i < n; ++i) {\n        ElementType x;\n        cin >> x;\n        List node = new Node{x, nullptr};\n        tail->Next = node;\n        tail = node;\n        g_orig_nodes.insert(node);\n    }\n    return head;\n}\n\nvoid Print( List L ) {\n    List p = L ? L->Next : nullptr;\n    if (!p) {\n        cout << \"NULL\\n\";\n        return;\n    }\n    bool first = true;\n    while (p) {\n        if (!first) cout << ' ';\n        cout << p->Data;\n        first = false;\n        p = p->Next;\n    }\n    cout << '\\n';\n}\n\nstatic void CheckReuse( List L ) {\n    List p = L ? L->Next : nullptr;\n    size_t seen = 0;\n    while (p) {\n        if (!g_orig_nodes.count(p)) {\n            cout << \"REUSE_ERROR: 检测到未复用原链表结点\\n\";\n            return;\n        }\n        ++seen;\n        p = p->Next;\n    }\n    if (seen != g_orig_nodes.size()) {\n        cout << \"REUSE_ERROR: 结点数量不一致\\n\";\n    }\n}\n\nList Merge( List L1, List L2 );\n\nint main()\n{\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    List L1 = Read();\n    List L2 = Read();\n    List L = Merge(L1, L2);\n    CheckReuse(L);\n    Print(L);\n    Print(L1);\n    Print(L2);\n    return 0;\n}\n\n/* __USER_CODE__ */\n",
+    "cpp_only": true
+  },
+  "Q02_02": {
+    "title": "一元多项式的乘法与加法运算",
+    "chapter": "二、线性结构",
+    "chapter_num": 2,
+    "mode": "program",
+    "topic": "线性表",
+    "difficulty": "中等",
+    "extra": false,
+    "pta_label": "15 / 7-2",
+    "pta_url": "https://pintia.cn/problem-sets/15/exam/problems/type/7?problemSetProblemId=710",
+    "repo_file": "编程作业/5.一元多项式的乘法与加法运算.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "4 3 4 -5 2  6 1  -2 0\n3 5 20  -7 4  3 1\n",
+        "out": "15 24 -25 22 30 21 -10 20 -21 8 35 6 -33 5 14 4 -15 3 18 2 -6 1\n5 20 -4 4 -5 2 9 1 -2 0\n"
+      },
+      {
+        "name": "相加完全抵消（零多项式）",
+        "in": "2 3 2 -1 0\n2 -3 2 1 0\n",
+        "out": "-9 4 6 2 -1 0\n0 0\n"
+      },
+      {
+        "name": "含零多项式",
+        "in": "0\n2 4 3 -2 1\n",
+        "out": "0 0\n4 3 -2 1\n"
+      },
+      {
+        "name": "两个零多项式",
+        "in": "0\n0\n",
+        "out": "0 0\n0 0\n"
+      },
+      {
+        "name": "负指数多项式",
+        "in": "2 2 1 3 -2\n2 -1 1 4 -3\n",
+        "out": "-2 2 -3 -1 8 -2 12 -5\n1 1 3 -2 4 -3\n"
+      }
+    ]
+  },
+  "Q02_03": {
+    "title": "Reversing Linked List",
+    "chapter": "二、线性结构",
+    "chapter_num": 2,
+    "mode": "program",
+    "topic": "线性表",
+    "difficulty": "中等",
+    "extra": false,
+    "pta_label": "16 / 7-2",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=664",
+    "repo_file": "编程作业/6.Reversing Linked List.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例（K=4）",
+        "in": "00100 6 4\n00000 4 99999\n00100 1 12309\n68237 6 -1\n33218 3 00000\n99999 5 68237\n12309 2 33218\n",
+        "out": "00000 4 33218\n33218 3 12309\n12309 2 00100\n00100 1 99999\n99999 5 68237\n68237 6 -1\n"
+      },
+      {
+        "name": "含孤立结点（经典陷阱）",
+        "in": "00001 5 2\n00001 1 00002\n00002 2 00003\n00003 3 -1\n88888 8 99999\n99999 9 -1\n",
+        "out": "00002 2 00001\n00001 1 00003\n00003 3 -1\n"
+      },
+      {
+        "name": "整除反转（K=3, N=6）",
+        "in": "00001 6 3\n00001 1 00002\n00002 2 00003\n00003 3 00004\n00004 4 00005\n00005 5 00006\n00006 6 -1\n",
+        "out": "00003 3 00002\n00002 2 00001\n00001 1 00006\n00006 6 00005\n00005 5 00004\n00004 4 -1\n"
+      },
+      {
+        "name": "K=1（不变）",
+        "in": "00010 2 1\n00010 10 00020\n00020 20 -1\n",
+        "out": "00010 10 00020\n00020 20 -1\n"
+      }
+    ]
+  },
+  "Q02_04": {
+    "title": "Pop Sequence",
+    "chapter": "二、线性结构",
+    "chapter_num": 2,
+    "mode": "program",
+    "topic": "栈",
+    "difficulty": "中等",
+    "extra": false,
+    "pta_label": "16 / 7-3",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=665",
+    "repo_file": "编程作业/7.Pop Sequence.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "5 7 5\n1 2 3 4 5 6 7\n3 2 1 7 5 6 4\n7 6 5 4 3 2 1\n5 6 4 3 7 2 1\n1 7 6 5 4 3 2\n",
+        "out": "YES\nNO\nNO\nYES\nNO\n"
+      },
+      {
+        "name": "容量为1",
+        "in": "1 4 2\n1 2 3 4\n1 3 2 4\n",
+        "out": "YES\nNO\n"
+      },
+      {
+        "name": "容量等于N",
+        "in": "5 5 2\n5 4 3 2 1\n4 5 2 3 1\n",
+        "out": "YES\nNO\n"
+      }
+    ]
+  },
+  "Q03_01": {
+    "title": "树的同构",
+    "chapter": "三、树",
+    "chapter_num": 3,
+    "mode": "program",
+    "topic": "树的性质",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "15 / 7-3",
+    "pta_url": "https://pintia.cn/problem-sets/15/exam/problems/type/7?problemSetProblemId=711",
+    "repo_file": "编程作业/8.树的同构.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例1（同构）",
+        "in": "8\nA 1 2\nB 3 4\nC 5 -\nD - -\nE 6 -\nG 7 -\nF - -\nH - -\n8\nG - 4\nB 7 6\nF - -\nA 5 1\nH - -\nC 0 -\nD - -\nE 2 -\n",
+        "out": "Yes\n"
+      },
+      {
+        "name": "样例2（不同构）",
+        "in": "8\nB 5 7\nF - -\nA 0 3\nC 6 -\nH - -\nD - -\nG 4 -\nE 1 -\n8\nD 6 -\nB 5 -\nE - -\nH - -\nC 0 2\nG - 3\nF - -\nA 1 4\n",
+        "out": "No\n"
+      },
+      {
+        "name": "两棵空树",
+        "in": "0\n0\n",
+        "out": "Yes\n"
+      },
+      {
+        "name": "一空一非空",
+        "in": "0\n1\nA - -\n",
+        "out": "No\n"
+      },
+      {
+        "name": "单结点不同字母",
+        "in": "1\nA - -\n1\nB - -\n",
+        "out": "No\n"
+      },
+      {
+        "name": "左右互换且单边孩子",
+        "in": "2\nA 1 -\nB - -\n2\nB - -\nA - 0\n",
+        "out": "Yes\n"
+      }
+    ]
+  },
+  "Q03_02": {
+    "title": "List Leaves",
+    "chapter": "三、树",
+    "chapter_num": 3,
+    "mode": "program",
+    "topic": "树的建立与遍历",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "16 / 7-4",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=666",
+    "repo_file": "编程作业/9.List Leaves.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "8\n1 -\n- -\n0 -\n2 7\n- -\n- -\n5 -\n4 6\n",
+        "out": "4 1 5\n"
+      },
+      {
+        "name": "单结点树",
+        "in": "1\n- -\n",
+        "out": "0\n"
+      },
+      {
+        "name": "满二叉树",
+        "in": "7\n1 2\n3 4\n5 6\n- -\n- -\n- -\n- -\n",
+        "out": "3 4 5 6\n"
+      },
+      {
+        "name": "链状树（单叶）",
+        "in": "4\n- 1\n2 -\n- 3\n- -\n",
+        "out": "3\n"
+      }
+    ]
+  },
+  "Q03_03": {
+    "title": "Tree Traversals Again",
+    "chapter": "三、树",
+    "chapter_num": 3,
+    "mode": "program",
+    "topic": "树的遍历",
+    "difficulty": "中等",
+    "extra": false,
+    "pta_label": "16 / 7-5",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=667",
+    "repo_file": "编程作业/11.Tree Traversals Again.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "6\nPush 1\nPush 2\nPush 3\nPop\nPop\nPush 4\nPop\nPop\nPush 5\nPush 6\nPop\nPop\n",
+        "out": "3 4 2 6 5 1\n"
+      },
+      {
+        "name": "单结点",
+        "in": "1\nPush 1\nPop\n",
+        "out": "1\n"
+      },
+      {
+        "name": "左斜树",
+        "in": "3\nPush 1\nPush 2\nPush 3\nPop\nPop\nPop\n",
+        "out": "3 2 1\n"
+      },
+      {
+        "name": "右斜树",
+        "in": "3\nPush 1\nPop\nPush 2\nPop\nPush 3\nPop\n",
+        "out": "3 2 1\n"
+      },
+      {
+        "name": "非顺序编号根",
+        "in": "5\nPush 3\nPush 1\nPop\nPush 2\nPop\nPop\nPush 5\nPush 4\nPop\nPop\n",
+        "out": "2 1 4 5 3\n"
+      }
+    ]
+  },
+  "Q03_04": {
+    "title": "是否同一棵二叉搜索树",
+    "chapter": "三、树",
+    "chapter_num": 3,
+    "mode": "program",
+    "topic": "BST的建立与遍历",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "15 / 7-4",
+    "pta_url": "https://pintia.cn/problem-sets/15/exam/problems/type/7?problemSetProblemId=712",
+    "repo_file": "编程作业/10.是否为同一棵搜索树.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "4 2\n3 1 4 2\n3 4 1 2\n3 2 4 1\n2 1\n2 1\n1 2\n0\n",
+        "out": "Yes\nNo\nNo\n"
+      },
+      {
+        "name": "单元素",
+        "in": "1 1\n1\n1\n0\n",
+        "out": "Yes\n"
+      },
+      {
+        "name": "多序列同构",
+        "in": "3 3\n2 1 3\n2 3 1\n2 1 3\n1 2 3\n0\n",
+        "out": "Yes\nYes\nNo\n"
+      }
+    ]
+  },
+  "Q03_05": {
+    "title": "Root of AVL Tree",
+    "chapter": "三、树",
+    "chapter_num": 3,
+    "mode": "program",
+    "topic": "AVL的调整",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "16 / 7-6",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=668",
+    "repo_file": "编程作业/12.Root of AVL Tree.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例1",
+        "in": "5\n88 70 61 96 120\n",
+        "out": "70\n"
+      },
+      {
+        "name": "样例2",
+        "in": "7\n88 70 61 96 120 90 65\n",
+        "out": "88\n"
+      },
+      {
+        "name": "LL单旋",
+        "in": "3\n30 20 10\n",
+        "out": "20\n"
+      },
+      {
+        "name": "RR单旋",
+        "in": "3\n10 20 30\n",
+        "out": "20\n"
+      },
+      {
+        "name": "LR双旋",
+        "in": "3\n30 10 20\n",
+        "out": "20\n"
+      },
+      {
+        "name": "RL双旋",
+        "in": "3\n10 30 20\n",
+        "out": "20\n"
+      },
+      {
+        "name": "单结点",
+        "in": "1\n99\n",
+        "out": "99\n"
+      }
+    ]
+  },
+  "Q03_06": {
+    "title": "Complete Binary Search Tree",
+    "chapter": "三、树",
+    "chapter_num": 3,
+    "mode": "program",
+    "topic": "BST的花样建立",
+    "difficulty": "中等",
+    "extra": false,
+    "pta_label": "16 / 7-7",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=669",
+    "repo_file": "编程作业/13.Complete Binary Search Tree.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "10\n1 2 3 4 5 6 7 8 9 0\n",
+        "out": "6 3 8 1 5 7 9 0 2 4\n"
+      },
+      {
+        "name": "满二叉树(N=7)",
+        "in": "7\n7 3 5 1 2 6 4\n",
+        "out": "4 2 6 1 3 5 7\n"
+      },
+      {
+        "name": "单结点",
+        "in": "1\n100\n",
+        "out": "100\n"
+      },
+      {
+        "name": "N=2",
+        "in": "2\n5 10\n",
+        "out": "10 5\n"
+      }
+    ]
+  },
+  "Q03_07": {
+    "title": "二叉搜索树的操作集",
+    "chapter": "三、树",
+    "chapter_num": 3,
+    "mode": "function",
+    "topic": "BST的操作集合",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "15 / 6-12",
+    "pta_url": "https://pintia.cn/problem-sets/15/exam/problems/type/6?problemSetProblemId=927",
+    "repo_file": "编程作业/14.二叉搜索树的操作集.cpp",
+    "required_symbols": [
+      "Insert",
+      "Delete",
+      "Find",
+      "FindMin",
+      "FindMax"
+    ],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "10\n5 8 6 2 4 1 0 10 9 7\n5\n6 3 10 0 5\n5\n5 7 0 10 3\n",
+        "out": "Preorder: 5 2 1 0 4 8 6 7 10 9\n6 is found\n3 is not found\n10 is found\n10 is the largest key\n0 is found\n0 is the smallest key\n5 is found\nNot Found\nInorder: 1 2 4 6 8 9\n"
+      },
+      {
+        "name": "删空整棵树",
+        "in": "3\n2 1 3\n2\n1 3\n4\n2 1 3 9\n",
+        "out": "Preorder: 2 1 3\n1 is found\n1 is the smallest key\n3 is found\n3 is the largest key\nNot Found\nInorder:\n"
+      },
+      {
+        "name": "空树查找与删除",
+        "in": "0\n1\n5\n1\n5\n",
+        "out": "Preorder:\n5 is not found\nNot Found\nInorder:\n"
+      }
+    ],
+    "driver": "#include <iostream>\nusing namespace std;\n\ntypedef int ElementType;\ntypedef struct TNode *Position;\ntypedef Position BinTree;\nstruct TNode{\n    ElementType Data;\n    BinTree Left;\n    BinTree Right;\n};\n\nvoid PreorderTraversal( BinTree BT ) {\n    if (!BT) return;\n    cout << ' ' << BT->Data;\n    PreorderTraversal(BT->Left);\n    PreorderTraversal(BT->Right);\n}\n\nvoid InorderTraversal( BinTree BT ) {\n    if (!BT) return;\n    InorderTraversal(BT->Left);\n    cout << ' ' << BT->Data;\n    InorderTraversal(BT->Right);\n}\n\nBinTree Insert( BinTree BST, ElementType X );\nBinTree Delete( BinTree BST, ElementType X );\nPosition Find( BinTree BST, ElementType X );\nPosition FindMin( BinTree BST );\nPosition FindMax( BinTree BST );\n\nint main()\n{\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    BinTree BST = nullptr, MinP, MaxP, Tmp;\n    ElementType X;\n    int N;\n\n    cin >> N;\n    for (int i = 0; i < N; ++i) {\n        cin >> X;\n        BST = Insert(BST, X);\n    }\n    cout << \"Preorder:\"; PreorderTraversal(BST); cout << '\\n';\n    MinP = FindMin(BST);\n    MaxP = FindMax(BST);\n    cin >> N;\n    for (int i = 0; i < N; ++i) {\n        cin >> X;\n        Tmp = Find(BST, X);\n        if (Tmp == nullptr) cout << X << \" is not found\\n\";\n        else {\n            cout << Tmp->Data << \" is found\\n\";\n            if (Tmp == MinP) cout << Tmp->Data << \" is the smallest key\\n\";\n            if (Tmp == MaxP) cout << Tmp->Data << \" is the largest key\\n\";\n        }\n    }\n    cin >> N;\n    for (int i = 0; i < N; ++i) {\n        cin >> X;\n        BST = Delete(BST, X);\n    }\n    cout << \"Inorder:\"; InorderTraversal(BST); cout << '\\n';\n\n    return 0;\n}\n\n/* __USER_CODE__ */\n",
+    "cpp_only": true
+  },
+  "Q03_08": {
+    "title": "堆中的路径",
+    "chapter": "三、树",
+    "chapter_num": 3,
+    "mode": "program",
+    "topic": "最小堆的建立",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "15 / 7-5",
+    "pta_url": "https://pintia.cn/problem-sets/15/exam/problems/type/7?problemSetProblemId=713",
+    "repo_file": "编程作业/15.堆中的路径.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "5 3\n46 23 26 24 10\n5 4 3\n",
+        "out": "24 23 10\n46 23 10\n26 10\n"
+      },
+      {
+        "name": "含负数与根路径",
+        "in": "4 2\n10 -5 3 -10\n1 4\n",
+        "out": "-10\n10 -5 -10\n"
+      },
+      {
+        "name": "单元素",
+        "in": "1 1\n7\n1\n",
+        "out": "7\n"
+      }
+    ]
+  },
+  "Q03_09": {
+    "title": "File Transfer",
+    "chapter": "三、树",
+    "chapter_num": 3,
+    "mode": "program",
+    "topic": "并查集",
+    "difficulty": "中等",
+    "extra": false,
+    "pta_label": "16 / 7-8",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=670",
+    "repo_file": "编程作业/16.File Transfer.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例1（2个连通分量）",
+        "in": "5\nC 3 2\nI 3 2\nC 1 5\nI 4 5\nI 2 4\nC 3 5\nS\n",
+        "out": "no\nno\nyes\nThere are 2 components.\n"
+      },
+      {
+        "name": "样例2（全连通）",
+        "in": "5\nC 3 2\nI 3 2\nC 1 5\nI 4 5\nI 2 4\nC 3 5\nI 1 3\nC 1 5\nS\n",
+        "out": "no\nno\nyes\nyes\nThe network is connected.\n"
+      },
+      {
+        "name": "最小N且重复连边",
+        "in": "2\nI 1 2\nI 1 2\nC 2 1\nS\n",
+        "out": "yes\nThe network is connected.\n"
+      },
+      {
+        "name": "无任何连边",
+        "in": "4\nC 1 2\nS\n",
+        "out": "no\nThere are 4 components.\n"
+      }
+    ]
+  },
+  "Q03_10": {
+    "title": "Huffman Codes",
+    "chapter": "三、树",
+    "chapter_num": 3,
+    "mode": "program",
+    "topic": "哈夫曼树编码",
+    "difficulty": "中等",
+    "extra": false,
+    "pta_label": "16 / 7-9",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=671",
+    "repo_file": "编程作业/17.Huffman Codes.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "7\nA 1 B 1 C 1 D 3 E 3 F 6 G 6\n4\nA 00000\nB 00001\nC 0001\nD 001\nE 01\nF 10\nG 11\nA 01010\nB 01011\nC 0100\nD 011\nE 10\nF 11\nG 00\nA 000\nB 001\nC 010\nD 011\nE 100\nF 101\nG 110\nA 00000\nB 00001\nC 0001\nD 001\nE 00\nF 10\nG 11\n",
+        "out": "Yes\nYes\nNo\nNo\n"
+      },
+      {
+        "name": "非哈夫曼树但WPL最优且无前缀冲突",
+        "in": "4\na 4 x 2 u 1 z 1\n3\na 0\nx 11\nu 100\nz 101\na 0\nx 01\nu 011\nz 001\na 00\nx 01\nu 10\nz 11\n",
+        "out": "Yes\nNo\nNo\n"
+      },
+      {
+        "name": "重复编码(前缀冲突)",
+        "in": "2\nA 1 B 1\n2\nA 0\nB 0\nA 1\nB 0\n",
+        "out": "No\nYes\n"
+      }
+    ]
+  },
+  "Q04_01": {
+    "title": "列出连通集",
+    "chapter": "四、图",
+    "chapter_num": 4,
+    "mode": "program",
+    "topic": "图的遍历",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "15 / 7-6",
+    "pta_url": "https://pintia.cn/problem-sets/15/exam/problems/type/7?problemSetProblemId=714",
+    "repo_file": "编程作业/18.列出连通集.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "8 6\n0 7\n0 1\n2 0\n4 1\n2 4\n3 5\n",
+        "out": "{ 0 1 4 2 7 }\n{ 3 5 }\n{ 6 }\n{ 0 1 2 7 4 }\n{ 3 5 }\n{ 6 }\n"
+      },
+      {
+        "name": "无边全孤立点",
+        "in": "3 0\n",
+        "out": "{ 0 }\n{ 1 }\n{ 2 }\n{ 0 }\n{ 1 }\n{ 2 }\n"
+      },
+      {
+        "name": "单顶点",
+        "in": "1 0\n",
+        "out": "{ 0 }\n{ 0 }\n"
+      }
+    ]
+  },
+  "Q04_02": {
+    "title": "Saving James Bond - Easy Version",
+    "chapter": "四、图",
+    "chapter_num": 4,
+    "mode": "program",
+    "topic": "图的遍历",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "16 / 7-10",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=672",
+    "repo_file": "编程作业/19.Saving James Bond - Easy Version.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例1（可逃生）",
+        "in": "14 20\n25 -15\n-25 28\n8 49\n29 15\n-35 -2\n5 28\n27 -29\n-8 -28\n-20 -35\n-25 -20\n-13 29\n-30 15\n-35 40\n12 12\n",
+        "out": "Yes\n"
+      },
+      {
+        "name": "样例2（不可逃生）",
+        "in": "4 13\n-12 12\n12 12\n-12 -12\n12 -12\n",
+        "out": "No\n"
+      },
+      {
+        "name": "直接从岛跳上岸(D>=42.5)",
+        "in": "1 43\n0 10\n",
+        "out": "Yes\n"
+      },
+      {
+        "name": "无鳄鱼且无法直接上岸",
+        "in": "0 42\n",
+        "out": "No\n"
+      }
+    ]
+  },
+  "Q04_03": {
+    "title": "六度空间",
+    "chapter": "四、图",
+    "chapter_num": 4,
+    "mode": "program",
+    "topic": "图的遍历",
+    "difficulty": "中等",
+    "extra": false,
+    "pta_label": "15 / 7-7",
+    "pta_url": "https://pintia.cn/problem-sets/15/exam/problems/type/7?problemSetProblemId=715",
+    "repo_file": "编程作业/20.六度空间.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例（10点链）",
+        "in": "10 9\n1 2\n2 3\n3 4\n4 5\n5 6\n6 7\n7 8\n8 9\n9 10\n",
+        "out": "1: 70.00%\n2: 80.00%\n3: 90.00%\n4: 100.00%\n5: 100.00%\n6: 100.00%\n7: 100.00%\n8: 90.00%\n9: 80.00%\n10: 70.00%\n"
+      },
+      {
+        "name": "非连通图（含孤立点）",
+        "in": "4 1\n1 2\n",
+        "out": "1: 50.00%\n2: 50.00%\n3: 25.00%\n4: 25.00%\n"
+      }
+    ]
+  },
+  "Q04_04": {
+    "title": "哈利·波特的考试",
+    "chapter": "四、图",
+    "chapter_num": 4,
+    "mode": "program",
+    "topic": "最短路径",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "15 / 7-8",
+    "pta_url": "https://pintia.cn/problem-sets/15/exam/problems/type/7?problemSetProblemId=716",
+    "repo_file": "编程作业/21.哈利·波特的考试.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "6 11\n3 4 70\n1 2 1\n5 4 50\n2 6 50\n5 6 60\n1 3 70\n4 6 60\n3 6 80\n5 1 100\n2 4 60\n5 2 80\n",
+        "out": "4 70\n"
+      },
+      {
+        "name": "图不连通",
+        "in": "4 2\n1 2 10\n3 4 10\n",
+        "out": "0\n"
+      },
+      {
+        "name": "并列最小编号",
+        "in": "3 3\n1 2 5\n2 3 5\n1 3 5\n",
+        "out": "1 5\n"
+      },
+      {
+        "name": "单只动物",
+        "in": "1 0\n",
+        "out": "1 0\n"
+      }
+    ]
+  },
+  "Q04_05": {
+    "title": "Saving James Bond - Hard Version",
+    "chapter": "四、图",
+    "chapter_num": 4,
+    "mode": "program",
+    "topic": "最短路径（BFS）",
+    "difficulty": "困难",
+    "extra": true,
+    "pta_label": "16 / 7-11",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=673",
+    "repo_file": "编程作业/22.Saving James Bond - Hard Version.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例1（4跳最短路）",
+        "in": "17 15\n10 -21\n10 21\n-40 10\n30 -50\n20 40\n35 10\n0 -10\n-25 22\n40 -40\n-30 30\n-10 22\n0 11\n25 21\n25 10\n10 10\n10 35\n-30 10\n",
+        "out": "4\n0 11\n10 21\n10 35\n"
+      },
+      {
+        "name": "样例2（不可逃生）",
+        "in": "4 13\n-12 12\n12 12\n-12 -12\n12 -12\n",
+        "out": "0\n"
+      },
+      {
+        "name": "直接从岛跳上岸(1跳)",
+        "in": "2 43\n0 10\n0 20\n",
+        "out": "1\n"
+      },
+      {
+        "name": "两跳且比较第一跳距离",
+        "in": "2 25\n0 25\n0 -26\n",
+        "out": "2\n0 25\n"
+      }
+    ]
+  },
+  "Q04_06": {
+    "title": "旅游规划",
+    "chapter": "四、图",
+    "chapter_num": 4,
+    "mode": "program",
+    "topic": "最短路径",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "15 / 7-9",
+    "pta_url": "https://pintia.cn/problem-sets/15/exam/problems/type/7?problemSetProblemId=717",
+    "repo_file": "编程作业/23.旅游规划.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "4 5 0 3\n0 1 1 20\n1 3 2 30\n0 3 4 10\n0 2 2 20\n2 3 1 20\n",
+        "out": "3 40\n"
+      },
+      {
+        "name": "重边选更便宜",
+        "in": "3 3 0 2\n0 1 5 30\n0 1 5 10\n1 2 4 5\n",
+        "out": "9 15\n"
+      },
+      {
+        "name": "起点终点相同",
+        "in": "2 1 1 1\n0 1 10 20\n",
+        "out": "0 0\n"
+      }
+    ]
+  },
+  "Q04_07": {
+    "title": "公路村村通",
+    "chapter": "四、图",
+    "chapter_num": 4,
+    "mode": "program",
+    "topic": "最小生成树",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "15 / 7-10",
+    "pta_url": "https://pintia.cn/problem-sets/15/exam/problems/type/7?problemSetProblemId=718",
+    "repo_file": "编程作业/24.公路村村通.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "6 15\n1 2 5\n1 3 3\n1 4 7\n1 5 4\n1 6 2\n2 3 4\n2 4 6\n2 5 2\n2 6 6\n3 4 6\n3 5 1\n3 6 1\n4 5 10\n4 6 8\n5 6 3\n",
+        "out": "12\n"
+      },
+      {
+        "name": "无法连通",
+        "in": "4 2\n1 2 3\n3 4 5\n",
+        "out": "-1\n"
+      },
+      {
+        "name": "单城镇",
+        "in": "1 0\n",
+        "out": "0\n"
+      }
+    ]
+  },
+  "Q04_08": {
+    "title": "How Long Does It Take",
+    "chapter": "四、图",
+    "chapter_num": 4,
+    "mode": "program",
+    "topic": "拓扑排序（AOE网）",
+    "difficulty": "中等",
+    "extra": true,
+    "pta_label": "16 / 7-12",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=674",
+    "repo_file": "编程作业/25.How Long Does It Take.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例1（有向无环图，含0权边）",
+        "in": "9 12\n0 1 6\n0 2 4\n0 3 5\n1 4 1\n2 4 1\n3 5 2\n5 4 0\n4 6 9\n4 7 7\n5 7 4\n6 8 2\n7 8 4\n",
+        "out": "18\n"
+      },
+      {
+        "name": "样例2（存在回路）",
+        "in": "4 5\n0 1 1\n0 2 2\n2 1 3\n1 3 4\n3 2 5\n",
+        "out": "Impossible\n"
+      },
+      {
+        "name": "多源点与多汇点",
+        "in": "5 3\n0 1 4\n2 3 9\n3 4 2\n",
+        "out": "11\n"
+      },
+      {
+        "name": "非连通且局部成环",
+        "in": "4 3\n0 1 5\n2 3 2\n3 2 1\n",
+        "out": "Impossible\n"
+      }
+    ]
+  },
+  "Q04_09": {
+    "title": "关键活动",
+    "chapter": "四、图",
+    "chapter_num": 4,
+    "mode": "program",
+    "topic": "拓扑排序、关键路径",
+    "difficulty": "困难",
+    "extra": true,
+    "pta_label": "15 / 7-11",
+    "pta_url": "https://pintia.cn/problem-sets/15/exam/problems/type/7?problemSetProblemId=719",
+    "repo_file": "编程作业/26.关键活动.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "7 8\n1 2 4\n1 3 3\n2 4 5\n3 4 3\n4 5 1\n4 6 6\n5 7 5\n6 7 2\n",
+        "out": "17\n1->2\n2->4\n4->6\n6->7\n"
+      },
+      {
+        "name": "起点相同逆输入序输出",
+        "in": "4 4\n1 2 5\n1 3 5\n2 4 3\n3 4 3\n",
+        "out": "8\n1->3\n1->2\n2->4\n3->4\n"
+      },
+      {
+        "name": "存在回路（输出0）",
+        "in": "3 3\n1 2 2\n2 3 3\n3 1 4\n",
+        "out": "0\n"
+      },
+      {
+        "name": "多源多汇平行关键路径",
+        "in": "4 2\n1 2 6\n3 4 6\n",
+        "out": "6\n1->2\n3->4\n"
+      }
+    ]
+  },
+  "Q05_01": {
+    "title": "排序",
+    "chapter": "五、排序",
+    "chapter_num": 5,
+    "mode": "program",
+    "topic": "用来测试排序算法",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "15 / 7-12",
+    "pta_url": "https://pintia.cn/problem-sets/15/exam/problems/type/7?problemSetProblemId=720",
+    "repo_file": "编程作业/27.排序.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "11\n4 981 10 -17 0 -20 29 50 8 43 -5\n",
+        "out": "-20 -17 -5 0 4 8 10 29 43 50 981\n"
+      },
+      {
+        "name": "单元素",
+        "in": "1\n-99\n",
+        "out": "-99\n"
+      },
+      {
+        "name": "含long long极值",
+        "in": "4\n3000000000 -3000000000 0 1\n",
+        "out": "-3000000000 0 1 3000000000\n"
+      },
+      {
+        "name": "大规模随机(10^5)",
+        "gen": {
+          "type": "sort_array",
+          "n": 100000,
+          "mode": "random",
+          "seed": 2026
+        }
+      },
+      {
+        "name": "大规模逆序(10^5)",
+        "gen": {
+          "type": "sort_array",
+          "n": 100000,
+          "mode": "reversed",
+          "seed": 2026
+        }
+      },
+      {
+        "name": "大规模小范围重复(10^5)",
+        "gen": {
+          "type": "sort_array",
+          "n": 100000,
+          "mode": "small_range",
+          "seed": 2026
+        }
+      }
+    ]
+  },
+  "Q05_02": {
+    "title": "Insert or Merge",
+    "chapter": "五、排序",
+    "chapter_num": 5,
+    "mode": "program",
+    "topic": "插入排序、归并排序",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "16 / 7-13",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=675",
+    "repo_file": "编程作业/28.Insert or Merge.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例1（Insertion Sort）",
+        "in": "10\n3 1 2 8 7 5 9 4 6 0\n1 2 3 7 8 5 9 4 6 0\n",
+        "out": "Insertion Sort\n1 2 3 5 7 8 9 4 6 0\n"
+      },
+      {
+        "name": "样例2（Merge Sort）",
+        "in": "10\n3 1 2 8 7 5 9 4 0 6\n1 3 2 8 5 7 4 9 0 6\n",
+        "out": "Merge Sort\n1 2 3 8 4 5 7 9 0 6\n"
+      },
+      {
+        "name": "归并非2幂长度尾部合并",
+        "in": "5\n5 3 4 2 1\n3 5 2 4 1\n",
+        "out": "Merge Sort\n2 3 4 5 1\n"
+      }
+    ]
+  },
+  "Q05_03": {
+    "title": "Insertion or Heap Sort",
+    "chapter": "五、排序",
+    "chapter_num": 5,
+    "mode": "program",
+    "topic": "插入排序、堆排序",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "16 / 7-14",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=676",
+    "repo_file": "编程作业/29.Insertion or Heap Sort.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例1（Insertion Sort）",
+        "in": "10\n3 1 2 8 7 5 9 4 6 0\n1 2 3 7 8 5 9 4 6 0\n",
+        "out": "Insertion Sort\n1 2 3 5 7 8 9 4 6 0\n"
+      },
+      {
+        "name": "样例2（Heap Sort）",
+        "in": "10\n3 1 2 8 7 5 9 4 6 0\n6 4 5 1 0 3 2 7 8 9\n",
+        "out": "Heap Sort\n5 4 3 1 0 2 6 7 8 9\n"
+      },
+      {
+        "name": "堆排序刚建完堆后首步",
+        "in": "5\n1 2 3 4 5\n5 4 3 1 2\n",
+        "out": "Heap Sort\n4 2 3 1 5\n"
+      }
+    ]
+  },
+  "Q05_04": {
+    "title": "统计工龄",
+    "chapter": "五、排序",
+    "chapter_num": 5,
+    "mode": "program",
+    "topic": "桶排序",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "15 / 7-13",
+    "pta_url": "https://pintia.cn/problem-sets/15/exam/problems/type/7?problemSetProblemId=721",
+    "repo_file": "编程作业/30.统计工龄.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "8\n10 2 0 5 7 2 5 2\n",
+        "out": "0:1\n2:3\n5:2\n7:1\n10:1\n"
+      },
+      {
+        "name": "边界0与50",
+        "in": "3\n50 0 50\n",
+        "out": "0:1\n50:2\n"
+      }
+    ]
+  },
+  "Q05_05": {
+    "title": "PAT Judge",
+    "chapter": "五、排序",
+    "chapter_num": 5,
+    "mode": "program",
+    "topic": "结构体排序",
+    "difficulty": "中等",
+    "extra": false,
+    "pta_label": "16 / 7-15",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=677",
+    "repo_file": "编程作业/31.PAT Judge.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "7 4 20\n20 25 25 30\n00002 2 12\n00007 4 17\n00005 1 19\n00007 2 25\n00005 1 20\n00002 2 2\n00005 1 15\n00001 1 18\n00004 3 25\n00002 2 25\n00005 3 22\n00006 4 -1\n00001 2 18\n00002 1 20\n00004 1 15\n00002 4 18\n00001 3 4\n00001 4 2\n00005 2 -1\n00004 2 0\n",
+        "out": "1 00002 63 20 25 - 18\n2 00005 42 20 0 22 -\n2 00007 42 - 25 - 17\n2 00001 42 18 18 4 2\n5 00004 40 15 0 25 -\n"
+      },
+      {
+        "name": "仅编译通过0分也上榜；全-1不上榜",
+        "in": "3 2 3\n10 10\n00001 1 -1\n00002 1 0\n00003 2 10\n",
+        "out": "1 00003 10 - 10\n2 00002 0 0 -\n"
+      }
+    ]
+  },
+  "Q05_06": {
+    "title": "Sort with Swap(0, i)",
+    "chapter": "五、排序",
+    "chapter_num": 5,
+    "mode": "program",
+    "topic": "表排序",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "16 / 7-16",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=678",
+    "repo_file": "编程作业/32.Sort with Swap(0, i).cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "10\n3 5 7 2 6 4 9 0 8 1\n",
+        "out": "9\n"
+      },
+      {
+        "name": "已有序",
+        "in": "5\n0 1 2 3 4\n",
+        "out": "0\n"
+      },
+      {
+        "name": "0在位但有其他环",
+        "in": "5\n0 2 1 4 3\n",
+        "out": "6\n"
+      },
+      {
+        "name": "大规模随机排列(10^5)",
+        "gen": {
+          "type": "swap_zero",
+          "n": 100000,
+          "seed": 2026
+        }
+      }
+    ]
+  },
+  "Q06_01": {
+    "title": "电话聊天狂人",
+    "chapter": "六、散列查找",
+    "chapter_num": 6,
+    "mode": "program",
+    "topic": "散列查找",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "15 / 7-14",
+    "pta_url": "https://pintia.cn/problem-sets/15/exam/problems/type/7?problemSetProblemId=722",
+    "repo_file": "编程作业/33.电话聊天狂人.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例（唯一狂人）",
+        "in": "4\n13005711862 13588625832\n13505711862 13088625832\n13588625832 18087925832\n15005713862 13588625832\n",
+        "out": "13588625832 3\n"
+      },
+      {
+        "name": "多人并列狂人（取最小号码+人数）",
+        "in": "3\n13005711862 13588625832\n13588625832 13005711862\n18000000001 18000000002\n",
+        "out": "13005711862 2 2\n"
+      },
+      {
+        "name": "三人并列（注意字符串字典序/数字序）",
+        "in": "2\n13000000002 13000000001\n13000000003 13000000004\n",
+        "out": "13000000001 1 4\n"
+      }
+    ]
+  },
+  "Q06_02": {
+    "title": "Hashing",
+    "chapter": "六、散列查找",
+    "chapter_num": 6,
+    "mode": "program",
+    "topic": "散列查找",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "16 / 7-17",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=679",
+    "repo_file": "编程作业/34.Hashing.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "4 4\n10 6 4 15\n",
+        "out": "0 1 4 -\n"
+      },
+      {
+        "name": "MSize=1（最小素数为2）",
+        "in": "1 1\n5\n",
+        "out": "1\n"
+      },
+      {
+        "name": "MSize本身为素数5",
+        "in": "5 5\n0 5 10 15 20\n",
+        "out": "0 1 4 - -\n"
+      }
+    ]
+  },
+  "Q06_03": {
+    "title": "QQ帐户的申请与登陆",
+    "chapter": "六、散列查找",
+    "chapter_num": 6,
+    "mode": "program",
+    "topic": "散列查找",
+    "difficulty": "简单",
+    "extra": false,
+    "pta_label": "15 / 7-15",
+    "pta_url": "https://pintia.cn/problem-sets/15/exam/problems/type/7?problemSetProblemId=723",
+    "repo_file": "编程作业/35.QQ帐户的申请与登陆.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "5\nL 1234567890 myQQ@qq.com\nN 1234567890 myQQ@qq.com\nN 1234567890 myQQ@qq.com\nL 1234567890 myQQ@qq\nL 1234567890 myQQ@qq.com\n",
+        "out": "ERROR: Not Exist\nNew: OK\nERROR: Exist\nERROR: Wrong PW\nLogin: OK\n"
+      },
+      {
+        "name": "10位大QQ号(超32位int范围)",
+        "in": "4\nN 9999999999 Abcdef\nL 9999999999 abcdef\nL 9999999999 Abcdef\nN 1001 123456\n",
+        "out": "New: OK\nERROR: Wrong PW\nLogin: OK\nNew: OK\n"
+      }
+    ]
+  },
+  "Q06_04": {
+    "title": "Hashing - Hard Version",
+    "chapter": "六、散列查找",
+    "chapter_num": 6,
+    "mode": "program",
+    "topic": "散列查找、拓扑排序",
+    "difficulty": "中等",
+    "extra": false,
+    "pta_label": "16 / 7-18",
+    "pta_url": "https://pintia.cn/problem-sets/16/exam/problems/type/7?problemSetProblemId=680",
+    "repo_file": "编程作业/36.Hashing - Hard Version.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "11\n33 1 13 12 34 38 27 22 32 -1 21\n",
+        "out": "1 13 12 21 33 34 38 27 22 32\n"
+      },
+      {
+        "name": "循环回绕冲突（跨越表尾到表头）",
+        "in": "5\n4 0 -1 3 8\n",
+        "out": "3 8 4 0\n"
+      },
+      {
+        "name": "无冲突全在原位",
+        "in": "5\n10 6 2 -1 9\n",
+        "out": "2 6 9 10\n"
+      }
+    ]
+  },
+  "Q07_01": {
+    "title": "KMP 串的模式匹配",
+    "chapter": "七、KMP",
+    "chapter_num": 7,
+    "mode": "program",
+    "topic": "串的匹配",
+    "difficulty": "中等",
+    "extra": false,
+    "pta_label": "MOOC 11-KMP",
+    "pta_url": "https://pintia.cn/problem-sets/dashboard",
+    "repo_file": "编程作业/37.KMP 串的模式匹配.cpp",
+    "required_symbols": [],
+    "float_tol": null,
+    "cases": [
+      {
+        "name": "样例用例",
+        "in": "abcabcabcabcacabxy\n3\nabcabcacab\ncabcabcd\nabcabcabcabcacabxyz\n",
+        "out": "abcabcacabxy\nNot Found\nNot Found\n"
+      },
+      {
+        "name": "模式串长于主串与完全匹配",
+        "in": "hello\n3\nhello\nhelloworld\nllo\n",
+        "out": "hello\nNot Found\nllo\n"
+      },
+      {
+        "name": "卡暴力匹配压力用例(10^5 × 5×10^4)",
+        "gen": {
+          "type": "kmp_stress",
+          "n": 100000,
+          "m": 50000
+        },
+        "timeout": 2.0
+      }
+    ]
+  }
+}
