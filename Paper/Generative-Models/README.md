@@ -40,7 +40,7 @@
 | FlowDPS: Flow-Driven Posterior Sampling | [阅读笔记](./Inverse-Problems/FlowDPS/FlowDPS.md) | [arXiv:2503.08136](https://arxiv.org/abs/2503.08136) | — | 待确认 | 未复现 |
 | FlowLPS: Langevin-Proximal Sampling | [阅读笔记](./Inverse-Problems/FlowLPS/FlowLPS.md) | [arXiv:2512.07150](https://arxiv.org/abs/2512.07150) | — | 待确认 | 未复现 |
 
-## 二、扩散与流待读/参考论文（按子方向分组，共 23 篇）
+## 二、扩散与流待读/参考论文（按子方向分组，共 26 篇）
 
 > 原文 PDF 仅留本地 `Diffusion-and-Flow/PDFs/` 归档，仓库不分发 PDF 原文件；决定精读时按 [Paper/AGENTS.md](../AGENTS.md) 升格为独立短名目录。
 
@@ -87,9 +87,17 @@
 | Scalable Diffusion Models with Transformers（DiT） | [arXiv:2212.09748](https://arxiv.org/abs/2212.09748) |
 | FLUX（`FLUX_2506.15742v2`） | [arXiv:2506.15742](https://arxiv.org/abs/2506.15742) |
 
-## 三、逆问题求解待读/参考论文（9 篇）
+### 5. 特征涌现、临界窗口与可解释性（3 篇）
 
-详见 [逆问题求解总览](./Inverse-Problems/README.md)（含 DPS、RED-Diff、PSLD、MPGD、DAPS、PnP-Flow、FLOWER、Posterior-Transport-View、CLIMB-Flow）。
+| 论文 | 原文链接 |
+| --- | --- |
+| Critical windows: non-asymptotic theory for feature emergence in diffusion models（ICML 2024） | [arXiv:2403.01633v1](https://arxiv.org/abs/2403.01633v1) |
+| Emergence and Evolution of Interpretable Concepts in Diffusion Models | [arXiv:2504.15473v1](https://arxiv.org/abs/2504.15473v1) |
+| Measuring Semantic Information Production in Generative Diffusion Models（ICLR DeLTa 2025） | [arXiv:2506.10433v1](https://arxiv.org/abs/2506.10433v1) |
+
+## 三、逆问题求解待读/参考论文（10 篇）
+
+详见 [逆问题求解总览](./Inverse-Problems/README.md)（含 DPS、RED-Diff、PSLD、MPGD、DAPS、PnP-Flow、FLOWER、Posterior-Transport-View、CLIMB-Flow、StrDiffusion）。
 
 ## 资料来源
 

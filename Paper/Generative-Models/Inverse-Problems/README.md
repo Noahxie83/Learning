@@ -19,10 +19,11 @@
 | FlowDPS: Flow-Driven Posterior Sampling for Inverse Problems | [阅读笔记](./FlowDPS/FlowDPS.md) | [arXiv:2503.08136](https://arxiv.org/abs/2503.08136) | — | 待确认 | 未复现 |
 | FlowLPS: Langevin-Proximal Sampling for Flow-based Inverse Problem Solvers | [阅读笔记](./FlowLPS/FlowLPS.md) | [arXiv:2512.07150](https://arxiv.org/abs/2512.07150) | — | 待确认 | 未复现 |
 
-## 待读与参考论文（9 篇）
+## 待读与参考论文（10 篇）
 
 | 论文简称 | 原文链接 | 本地 PDF 文件名 |
 | --- | --- | --- |
+| StrDiffusion（Structure Matters，CVPR 2024） | [arXiv:2403.19898v1](https://arxiv.org/abs/2403.19898v1) | `StrDiffusion_2403.19898v1.pdf` |
 | DPS | [arXiv:2209.14687](https://arxiv.org/abs/2209.14687) | `DPS_2209.14687.pdf` |
 | RED-Diff | [arXiv:2305.04391](https://arxiv.org/abs/2305.04391) | `RED-Diff_2305.04391.pdf` |
 | PSLD | [arXiv:2307.00619](https://arxiv.org/abs/2307.00619) | `PSLD_2307.00619.pdf` |
