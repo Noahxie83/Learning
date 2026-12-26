@@ -2,6 +2,10 @@
 
 本知识库是长期学习档案。本地 `D:\Learning` 是主要事实来源；GitHub 只代表已经提交并推送的内容。遵守用户显式提供的本机规则，不把本机绝对路径当作跨机器依赖。
 
+## 2026-12-27 每日维护任务迁移至 Orca（优先于下文旧平台说明）
+
+- **日常维护平台迁移（2026-12-27 用户明确授权）**：每日 21:00 维护任务（`Learning 知识库每日维护`）由原 Antigravity 定时任务迁移至 **Orca Automations** 运行（绑定现有主工作区 `D:/Learning`，每日 `21:00 Asia/Shanghai`，全新会话，执行引擎 `antigravity` · `Gemini Helium (High)`，并开启本地零 token 预检 `C:\Users\noahx\.orca\scripts\learning-daily-precheck.ps1`：无 `Inbox/` 新文件、无 `.agents/` 之外的 Git 改动、无未推送提交且无 `.git/index.lock`/分支异常时直接跳过）。其余 `main` 分支白名单同步、双导航分离、忽略边界与安全底线完全延续 2026-12-06 规则；`.gitignore` 并新增覆盖 `/CS Learning/DSA/ZJU DSA/test.cpp` 与 `/CS Learning/DSA/ZJU DSA/作业/.progress.json`。
+
 ## 2026-12-06 日常维护分支切换至 `main` 与进度基线更新（优先于下文旧条款）
 
 - **获准日常同步分支改为 `main`（2026-12-06 用户明确授权）**：每日 21:00 Antigravity 维护任务（`Learning 知识库每日维护`）直接在 `main` 分支上经逐项白名单审核后提交并执行普通推送 `git push origin main`（取代 2026-11-25 固定 `codex/daily-maintenance-20261125` 的限制）。仍严禁 `git add .`、`git add -A`、`git add -f`、强制推送、自动 `fetch`/`pull`/`reset`/`clean`/`rebase` 或重写历史。
