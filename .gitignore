@@ -117,3 +117,7 @@ Thumbs.db
 /CS Learning/C/C xjtu/课件/*.pptx
 /CS Learning/C/C xjtu/复习/练习题/
 /CS Learning/C/C xjtu/复习/编程题库/test.c
+
+# ZJU DSA local scratch file and judge progress state stay local
+/CS Learning/DSA/ZJU DSA/test.cpp
+/CS Learning/DSA/ZJU DSA/作业/.progress.json
