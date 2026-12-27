@@ -73,9 +73,11 @@
 </tr>
 <tr>
 <td valign="top">
-<h3>电路与电子学</h3>
-<p>已学完前两章，跟随本校教学进度。</p>
-<a href="./电路与电子学/README.md">笔记导航 →</a>
+<h3>Hardware / 硬件与物理</h3>
+<p>电路与电子学（已学完前两章）、大学物理（大物下全六章已归档）及后续数电等课程。</p>
+<a href="./Hardware/README.md">领域总览 →</a> ·
+<a href="./Hardware/%E7%94%B5%E8%B7%AF%E4%B8%8E%E7%94%B5%E5%AD%90%E5%AD%A6/README.md">电路与电子学 →</a> ·
+<a href="./Hardware/%E5%A4%A7%E5%AD%A6%E7%89%A9%E7%90%86/README.md">大学物理 →</a>
 </td>
 <td valign="top">
 <h3>跨课程索引与线上专栏</h3>
@@ -87,7 +89,6 @@
 </tr>
 </table>
 
-电路与电子学的[学校 LMS](https://lms.xjtu.edu.cn/course/34529/learning-activity#/1370021) 需要学校账号与课程权限，非本校用户可能无法访问。
 
 ## AI Learning
 
@@ -109,7 +110,7 @@
 
 ## CS Learning
 
-以程序设计和计算机基础为主线。C 语言两门来源与两门 DSA 课程均按来源分别归档，详见 [CS Learning 总览](./CS%20Learning/README.md)、[C 语言总览](./CS%20Learning/C/README.md) 和 [数据结构与算法总览](./CS%20Learning/DSA/README.md)。
+以程序设计和计算机基础为主线。C 语言两门来源与三门 DSA 课程均按来源分别归档，详见 [CS Learning 总览](./CS%20Learning/README.md)、[C 语言总览](./CS%20Learning/C/README.md) 和 [数据结构与算法总览](./CS%20Learning/DSA/README.md)。
 
 <details>
 <summary><strong>展开课程、学习状态与资料入口</strong></summary>
@@ -117,11 +118,12 @@
 | 课程或专题 | 学习状态与内容 | 本地入口 | 课程网站或参考 |
 | --- | --- | --- | --- |
 | **C wengkai** | 已学完；C 语言基础与进阶，配套源码与笔记 | [章节导航](./CS%20Learning/C/C%20wengkai/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/ZJU-9001?tid=9001#/learn/announce) |
-| **C xjtu** | 已学完（期末考试已结束）；平时作业、上机测试、期末复习手册与严格 C89 编程题库 | [课程导航](./CS%20Learning/C/C%20xjtu/README.md) | 本校课程（无公开网址） |
+| **C xjtu** | 已学完（期末考试已结束）；平时作业、上机测试、期末复习手册与严格 C89 编程题库 | [课程导航](./CS%20Learning/C/C%20xjtu/README.md) | 系统课程笔记 |
 | **C++ PKU** | 已学完；C/C++ 过渡、程序设计基础与代码练习 | [主题导航](./CS%20Learning/C++/C++%20PKU/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/PKU-1001553023?tid=1474162490#/learn/announce) |
 | **C++ STL** | 本专题已学完；容器、迭代器、算法和适配器 | [专题导航](./CS%20Learning/C++/STL/README.md) | [标准库参考](https://en.cppreference.com/cpp/standard_library)，非课程官网 |
 | **ZJU DSA** | 尚未学完，具体章节进度待补充；已归档基本概念与线性结构课件及第 1–2 章笔记 | [课程导航](./CS%20Learning/DSA/ZJU%20DSA/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/ZJU-93001?tid=1487509453#/learn/announce) |
 | **THU Advanced DSA** | 尚未学完，具体章节进度待补充；绪论、向量笔记与示例 | [课程导航](./CS%20Learning/DSA/THU%20Advanced%20DSA/README.md) | [课程与资料](https://dsa.cs.tsinghua.edu.cn/~deng/ds/dsacpp/) |
+| **DSA Course** | 系统课程资料整合归档；8 章笔记、8 项专题实验源码、20 道编程练习与书面题解 | [课程导航](./CS%20Learning/DSA/DSA%20Course/README.md) | 系统课程（[实验仓](https://github.com/Noahxie83/DSA)） |
 | **Python MIT6.100L** | 已学完；课堂示例、练习、Problem Set 与配套资源 | [讲次导航](./CS%20Learning/Python/MIT%20Python/README.md) | [MIT OCW](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/pages/material-by-lecture/) |
 | **MIT Missing Semester** | 已学习 L1-3、L5、L7；其余部分待学习 | [讲次与状态](./CS%20Learning/MIT%20missing%20semester/README.md) | [课程官网](https://missing.csail.mit.edu/) |
 
@@ -137,7 +139,7 @@
 | --- | --- | --- | --- |
 | **概率论 · Kira** | 已学完前两章，整门课程尚未学完 | [章节与课件](./Math%20Learning/Probability%20and%20Stochastic%20Processes/Probability%20Kira/README.md) | [Kira · Bilibili](https://www.bilibili.com/video/BV1T6VFzAE1c/) |
 | **MIT 6.041SC** | 仅学习了 U3 随机过程部分；其余单元待学校正式开课时学习 | [U3 随机过程](./Math%20Learning/Probability%20and%20Stochastic%20Processes/6.041SC/U3/README.md) · [全课程资料](./Math%20Learning/Probability%20and%20Stochastic%20Processes/6.041SC/README.md) | [MIT OCW](https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/) |
-| **离散数学** | 已学完前三章；结合东北大学与本校课程内容补充学习 | [材料导航](./Math%20Learning/%E7%A6%BB%E6%95%A3%E6%95%B0%E5%AD%A6/README.md) | [东北大学 · 中国大学 MOOC](https://www.icourse163.org/learn/NEU-1205984813?tid=1206281216#/learn/content) |
+| **离散数学** | 已学完前三章；结合东北大学公开课与系统课程内容补充学习 | [材料导航](./Math%20Learning/%E7%A6%BB%E6%95%A3%E6%95%B0%E5%AD%A6/README.md) | [东北大学 · 中国大学 MOOC](https://www.icourse163.org/learn/NEU-1205984813?tid=1206281216#/learn/content) |
 
 ## 资料与来源
 
@@ -150,4 +152,4 @@
 
 [Noahxie83 / Learning](https://github.com/Noahxie83/Learning) · 持续学习，逐步积累
 
-<sub>最后更新：2026-12-19</sub>
+<sub>最后更新：2026-12-27</sub>
