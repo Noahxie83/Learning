@@ -10,7 +10,7 @@
 
 《数据结构与算法》系统课程全套 8 章结构化笔记、8 项专题实验实现总结与最终版 C++ 源码、20 道编程练习源码与 5 章书面题解整理。
 
-> 独立实验完整仓库（含可视化演示 HTML 与多版本测试数据）：[Noahxie83/DSA](https://github.com/Noahxie83/DSA)。本目录保留精选结构化笔记与脱敏后的最终版干净源码（原始授课 PPTX、复习 PDF 题集及实验 `.git` 元数据均未拷贝）。
+> 独立公开实验项目仓库（基于课程实验扩展整理，含 CMake/CI 自动化测试）：[Noahxie83/DSA](https://github.com/Noahxie83/DSA) · 在线交互可视化演示：[GitHub Pages Live Demo](https://noahxie83.github.io/DSA/)。本目录保留精选结构化笔记与英文变量名重构后的最终版干净源码（原始授课 PPTX、复习 PDF 题集及实验 `.git` 元数据均未拷贝）。
 
 ## 学习状态
 

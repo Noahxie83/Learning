@@ -31,11 +31,11 @@ cssclasses:
 > [!tip]- 核心要点速查
 > | 实验主题 | 核心协议 / 工具 / 配置 | 关键实测结论 |
 > | :--- | :--- | :--- |
-| **名称解析优先级** | `/etc/hosts` $\to$ DNS（`/etc/resolv.conf`） | `127.0.0.1 www.google.com` 劫持明文 HTTP 返回本机 Apache2；HTTPS 因证书校验仍会拦截告警 |
-| **分级解析与资源记录** | `dig +norecurse` / `dig +trace` / `nslookup -type=mx` | 完整迭代经过「根服务器 $\to$ TLD（`.com`）$\to$ 权威服务器」；RR 四元组 `(Name, Value, Type, TTL)` |
-| **递归缓存投毒条件** | 未缓存查询 + 源 IP/端口 + 16 位 TXID + 抢先时序 + 无 DNSSEC | 盲发 4067 轮零命中（30.8 位熵 + 低时延）；在可观测路径 + 1.2 s 模拟延迟下首轮命中并写入 `dump.db` |
-| **AXFR 区域传送风险** | `QTYPE=AXFR (252)` 基于 **TCP 53**，由 `allow-transfer` 独立管控 | `any` 下单次请求泄露区域全部 7 条不同记录（首尾 SOA 共 8 行）；改 `none` 后 AXFR 返回 `REFUSED (5)` |
-| **策略隔离与生产加固** | `allow-transfer` vs. `allow-query`；IP ACL / TSIG / DNSSEC / SPR / DoT·DoH | 关闭 `allow-transfer` 不影响普通 UDP/TCP A 与 MX 解析；生产含从库时应配白名单 + TSIG + 隐藏主库 |
+> | **名称解析优先级** | `/etc/hosts` $\to$ DNS（`/etc/resolv.conf`） | `127.0.0.1 www.google.com` 劫持明文 HTTP 返回本机 Apache2；HTTPS 因证书校验仍会拦截告警 |
+> | **分级解析与资源记录** | `dig +norecurse` / `dig +trace` / `nslookup -type=mx` | 完整迭代经过「根服务器 $\to$ TLD（`.com`）$\to$ 权威服务器」；RR 四元组 `(Name, Value, Type, TTL)` |
+> | **递归缓存投毒条件** | 未缓存查询 + 源 IP/端口 + 16 位 TXID + 抢先时序 + 无 DNSSEC | 盲发 4067 轮零命中（30.8 位熵 + 低时延）；在可观测路径 + 1.2 s 模拟延迟下首轮命中并写入 `dump.db` |
+> | **AXFR 区域传送风险** | `QTYPE=AXFR (252)` 基于 **TCP 53**，由 `allow-transfer` 独立管控 | `any` 下单次请求泄露区域全部 7 条不同记录（首尾 SOA 共 8 行）；改 `none` 后 AXFR 返回 `REFUSED (5)` |
+> | **策略隔离与生产加固** | `allow-transfer` vs. `allow-query`；IP ACL / TSIG / DNSSEC / SPR / DoT·DoH | 关闭 `allow-transfer` 不影响普通 UDP/TCP A 与 MX 解析；生产含从库时应配白名单 + TSIG + 隐藏主库 |
 
 ---
 

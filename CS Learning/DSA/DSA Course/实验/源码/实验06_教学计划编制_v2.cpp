@@ -11,97 +11,97 @@ const int MAX_COURSE = 100;
 const int MAX_TERM = 12;
 
 struct CourseInfo {
-    string kch;
-    int xf;
-    int xx[MAX_COURSE];
-    int xxs;
-    int sd;     // 从这门课往后最少还要几个学期
-    int xq;
+    string id;
+    int credit;
+    int pre[MAX_COURSE];
+    int preCount;
+    int deep;               // 从这门课往后最少还要几个学期
+    int term;
 };
 
 struct PlanLimit {
-    int mxq;
-    int zdf;
-    int zgf;
+    int lastTerm;
+    int low;
+    int high;
 };
 
-CourseInfo kc[MAX_COURSE];
-int xqs, sxf, kcs;
-int cl = 0;     // 0 是两种都排，1 均匀，2 靠前
-long long zxf = 0;
+CourseInfo course[MAX_COURSE];
+int termNum, creditLimit, courseNum;
+int strategy = 0;               // 0 是两种都排，1 均匀，2 靠前
+long long totalCredit = 0;
 
-int kcx[MAX_COURSE];
-int gys[MAX_COURSE + 1];   // 第 i 门到最后一门学分的最大公约数
-int xqf[MAX_TERM + 1];
+int courseOrder[MAX_COURSE];
+int creditGcd[MAX_COURSE + 1];   // 第 i 门到最后一门学分的最大公约数
+int termCredit[MAX_TERM + 1];
 
 int gcd(int a, int b) {
     return b == 0 ? a : gcd(b, a % b);
 }
 
-int findCourse(const string& kch) {
-    for (int i = 0; i < kcs; i++)
-        if (kc[i].kch == kch) return i;
+int findCourse(const string& id) {
+    for (int i = 0; i < courseNum; i++)
+        if (course[i].id == id) return i;
     return -1;
 }
 
-bool validId(const string& kch) {
-    if (kch.size() != 3) return false;
+bool validId(const string& id) {
+    if (id.size() != 3) return false;
     for (int i = 0; i < 3; i++)
-        if (!isalnum((unsigned char)kch[i])) return false;
+        if (!isalnum((unsigned char)id[i])) return false;
     return true;
 }
 
-bool readLine(ifstream& sr, string& yh) {
-    while (getline(sr, yh))
-        if (yh.find_first_not_of(" \t\r") != string::npos) return true;
+bool readLine(ifstream& fin, string& line) {
+    while (getline(fin, line))
+        if (line.find_first_not_of(" \t\r") != string::npos) return true;
     return false;
 }
 
-bool readData(ifstream& sr, string& ts) {
-    string yh, xxw[MAX_COURSE];
-    ts = "输入有误：数据格式或范围不对。";
+bool readData(ifstream& fin, string& msg) {
+    string line, preText[MAX_COURSE];
+    msg = "输入有误：数据格式或范围不对。";
 
-    if (!readLine(sr, yh)) return false;
-    istringstream sh(yh);
-    if (!(sh >> xqs >> sxf >> kcs)) return false;
-    if (xqs < 1 || xqs > MAX_TERM || sxf < 1) return false;
-    if (kcs < 1 || kcs >= MAX_COURSE) return false;
-    string lx;
-    if (sh >> lx) {             // 没写第 4 个数就按 0 算
-        if (lx != "0" && lx != "1" && lx != "2") return false;
-        cl = lx[0] - '0';
+    if (!readLine(fin, line)) return false;
+    istringstream head(line);
+    if (!(head >> termNum >> creditLimit >> courseNum)) return false;
+    if (termNum < 1 || termNum > MAX_TERM || creditLimit < 1) return false;
+    if (courseNum < 1 || courseNum >= MAX_COURSE) return false;
+    string kind;
+    if (head >> kind) {             // 没写第 4 个数就按 0 算
+        if (kind != "0" && kind != "1" && kind != "2") return false;
+        strategy = kind[0] - '0';
     }
 
-    for (int i = 0; i < kcs; i++) {
-        if (!readLine(sr, yh)) return false;
-        istringstream hl(yh);
-        if (!(hl >> kc[i].kch >> kc[i].xf)) return false;
-        if (!validId(kc[i].kch) || kc[i].xf <= 0) return false;
+    for (int i = 0; i < courseNum; i++) {
+        if (!readLine(fin, line)) return false;
+        istringstream row(line);
+        if (!(row >> course[i].id >> course[i].credit)) return false;
+        if (!validId(course[i].id) || course[i].credit <= 0) return false;
         for (int j = 0; j < i; j++) {
-            if (kc[j].kch == kc[i].kch) {
-                ts = "输入有误：课程号 " + kc[i].kch + " 重复。";
+            if (course[j].id == course[i].id) {
+                msg = "输入有误：课程号 " + course[i].id + " 重复。";
                 return false;
             }
         }
-        getline(hl, xxw[i]);
-        zxf += kc[i].xf;
+        getline(row, preText[i]);
+        totalCredit += course[i].credit;
     }
 
     // 先修课可能写在后面，读完再转下标
-    for (int i = 0; i < kcs; i++) {
-        CourseInfo& c = kc[i];
-        istringstream hl(xxw[i]);
-        string mz;
-        c.xxs = 0;
-        while (hl >> mz) {
-            int k = findCourse(mz);
+    for (int i = 0; i < courseNum; i++) {
+        CourseInfo& c = course[i];
+        istringstream row(preText[i]);
+        string name;
+        c.preCount = 0;
+        while (row >> name) {
+            int k = findCourse(name);
             if (k == -1) {
-                ts = "输入有误：" + c.kch + " 的先修课 " + mz + " 不在课程表中。";
+                msg = "输入有误：" + c.id + " 的先修课 " + name + " 不在课程表中。";
                 return false;
             }
-            for (int j = 0; j < c.xxs; j++)
-                if (c.xx[j] == k) return false;
-            c.xx[c.xxs++] = k;
+            for (int j = 0; j < c.preCount; j++)
+                if (c.pre[j] == k) return false;
+            c.pre[c.preCount++] = k;
         }
     }
     return true;
@@ -109,206 +109,206 @@ bool readData(ifstream& sr, string& ts) {
 
 // 倒着拓扑排序，先放没有后续课的，有环就返回 false
 bool sortCourses() {
-    int hxs[MAX_COURSE] = {0};
-    bool wc[MAX_COURSE] = {false};
-    for (int i = 0; i < kcs; i++) {
-        kc[i].sd = 1;
-        for (int j = 0; j < kc[i].xxs; j++)
-            hxs[kc[i].xx[j]]++;
+    int nextCount[MAX_COURSE] = {0};
+    bool done[MAX_COURSE] = {false};
+    for (int i = 0; i < courseNum; i++) {
+        course[i].deep = 1;
+        for (int j = 0; j < course[i].preCount; j++)
+            nextCount[course[i].pre[j]]++;
     }
 
-    gys[kcs] = 0;
-    for (int wz = kcs - 1; wz >= 0; wz--) {
+    creditGcd[courseNum] = 0;
+    for (int pos = courseNum - 1; pos >= 0; pos--) {
         int k = -1;
-        for (int i = 0; i < kcs; i++) {
-            if (wc[i] || hxs[i] > 0) continue;
-            if (k == -1 || kc[i].sd < kc[k].sd ||
-                (kc[i].sd == kc[k].sd && kc[i].xf < kc[k].xf))
+        for (int i = 0; i < courseNum; i++) {
+            if (done[i] || nextCount[i] > 0) continue;
+            if (k == -1 || course[i].deep < course[k].deep ||
+                (course[i].deep == course[k].deep && course[i].credit < course[k].credit))
                 k = i;
         }
         if (k == -1) return false;
 
-        wc[k] = true;
-        kcx[wz] = k;
-        gys[wz] = gcd(kc[k].xf, gys[wz + 1]);
-        for (int j = 0; j < kc[k].xxs; j++) {
-            CourseInfo& p = kc[kc[k].xx[j]];
-            hxs[kc[k].xx[j]]--;
-            if (p.sd < kc[k].sd + 1) p.sd = kc[k].sd + 1;
+        done[k] = true;
+        courseOrder[pos] = k;
+        creditGcd[pos] = gcd(course[k].credit, creditGcd[pos + 1]);
+        for (int j = 0; j < course[k].preCount; j++) {
+            CourseInfo& p = course[course[k].pre[j]];
+            nextCount[course[k].pre[j]]--;
+            if (p.deep < course[k].deep + 1) p.deep = course[k].deep + 1;
         }
     }
     return true;
 }
 
-// 剪枝：剩下的学分都是 dw 的倍数，看各学期还能不能正好放下
-bool hasRoom(int wz, long long syf, const PlanLimit& xz) {
-    long long dw = wz == kcs ? 1 : gys[wz];
-    long long zs = 0, zd = 0;
-    for (int t = 1; t <= xz.mxq; t++) {
-        long long kf = (xz.zgf - xqf[t]) / dw;
-        long long qs = 0;
-        if (xqf[t] < xz.zdf)
-            qs = (xz.zdf - xqf[t] + dw - 1) / dw;
-        if (qs > kf) return false;
-        zs += qs * dw;
-        zd += kf * dw;
+// 剪枝：剩下的学分都是 unit 的倍数，看各学期还能不能正好放下
+bool hasRoom(int pos, long long remain, const PlanLimit& limit) {
+    long long unit = pos == courseNum ? 1 : creditGcd[pos];
+    long long least = 0, most = 0;
+    for (int t = 1; t <= limit.lastTerm; t++) {
+        long long room = (limit.high - termCredit[t]) / unit;
+        long long lack = 0;
+        if (termCredit[t] < limit.low)
+            lack = (limit.low - termCredit[t] + unit - 1) / unit;
+        if (lack > room) return false;
+        least += lack * unit;
+        most += room * unit;
     }
-    return zs <= syf && syf <= zd;
+    return least <= remain && remain <= most;
 }
 
-bool placeCourse(int wz, long long syf, const PlanLimit& xz, int dcl) {
-    if (!hasRoom(wz, syf, xz)) return false;
-    if (wz == kcs) return true;
+bool placeCourse(int pos, long long remain, const PlanLimit& limit, int curStrategy) {
+    if (!hasRoom(pos, remain, limit)) return false;
+    if (pos == courseNum) return true;
 
-    CourseInfo& c = kc[kcx[wz]];
-    int zz = 1;
-    int zw = xz.mxq - c.sd + 1;    // 要给后续课留出学期
-    for (int j = 0; j < c.xxs; j++)
-        if (kc[c.xx[j]].xq >= zz) zz = kc[c.xx[j]].xq + 1;
+    CourseInfo& c = course[courseOrder[pos]];
+    int first = 1;
+    int last = limit.lastTerm - c.deep + 1;    // 要给后续课留出学期
+    for (int j = 0; j < c.preCount; j++)
+        if (course[c.pre[j]].term >= first) first = course[c.pre[j]].term + 1;
 
-    long long pjf = zxf / xqs;
-    bool ysg[MAX_TERM + 1] = {false};
+    long long average = totalCredit / termNum;
+    bool tried[MAX_TERM + 1] = {false};
     while (true) {
         // 均匀安排先挑没到平均学分的学期，都到了就挑学分最少的
         int t = 0;
-        for (int i = zz; i <= zw; i++) {
-            if (ysg[i] || c.xf > xz.zgf - xqf[i]) continue;
+        for (int i = first; i <= last; i++) {
+            if (tried[i] || c.credit > limit.high - termCredit[i]) continue;
             if (t == 0) t = i;
-            else if (dcl == 1 && xqf[t] >= pjf && xqf[i] < xqf[t]) t = i;
+            else if (curStrategy == 1 && termCredit[t] >= average && termCredit[i] < termCredit[t]) t = i;
         }
         if (t == 0) return false;
 
-        ysg[t] = true;
-        c.xq = t;
-        xqf[t] += c.xf;
-        if (placeCourse(wz + 1, syf - c.xf, xz, dcl)) return true;
-        xqf[t] -= c.xf;
+        tried[t] = true;
+        c.term = t;
+        termCredit[t] += c.credit;
+        if (placeCourse(pos + 1, remain - c.credit, limit, curStrategy)) return true;
+        termCredit[t] -= c.credit;
     }
 }
 
-// 策略 1 的 mb 是离平均学分的最大偏差，策略 2 的是用几个学期
-bool tryPlan(int mb, int dcl) {
-    PlanLimit xz = {xqs, 0, sxf};
-    if (dcl == 1) {
-        long long zdf = zxf / xqs - mb;
-        long long zgf = (zxf + xqs - 1) / xqs + mb;
-        if (zdf > 0) xz.zdf = (int)zdf;
-        if (zgf < sxf) xz.zgf = (int)zgf;
+// 策略 1 的 value 是离平均学分的最大偏差，策略 2 的是用几个学期
+bool tryPlan(int value, int curStrategy) {
+    PlanLimit limit = {termNum, 0, creditLimit};
+    if (curStrategy == 1) {
+        long long low = totalCredit / termNum - value;
+        long long high = (totalCredit + termNum - 1) / termNum + value;
+        if (low > 0) limit.low = (int)low;
+        if (high < creditLimit) limit.high = (int)high;
     } else {
-        xz.mxq = mb;
+        limit.lastTerm = value;
     }
 
-    if (kc[kcx[0]].sd > xz.mxq) return false;
-    for (int i = 0; i < kcs; i++) {
-        int gs = 0;
-        for (int j = 0; j < kcs; j++)
-            if (kc[j].xf >= kc[i].xf) gs++;
-        if (gs > (long long)xz.mxq * (xz.zgf / kc[i].xf)) return false;
+    if (course[courseOrder[0]].deep > limit.lastTerm) return false;
+    for (int i = 0; i < courseNum; i++) {
+        int count = 0;
+        for (int j = 0; j < courseNum; j++)
+            if (course[j].credit >= course[i].credit) count++;
+        if (count > (long long)limit.lastTerm * (limit.high / course[i].credit)) return false;
     }
 
-    for (int t = 1; t <= xqs; t++) xqf[t] = 0;
-    return placeCourse(0, zxf, xz, dcl);
+    for (int t = 1; t <= termNum; t++) termCredit[t] = 0;
+    return placeCourse(0, totalCredit, limit, curStrategy);
 }
 
-bool makePlan(int dcl) {
-    int zb = dcl == 1 ? 0 : 1;
-    int yb = dcl == 1 ? sxf : xqs;
-    if (!tryPlan(yb, dcl)) return false;
-    while (zb < yb) {
-        int zj = zb + (yb - zb) / 2;
-        if (tryPlan(zj, dcl)) yb = zj;
-        else zb = zj + 1;
+bool makePlan(int curStrategy) {
+    int left = curStrategy == 1 ? 0 : 1;
+    int right = curStrategy == 1 ? creditLimit : termNum;
+    if (!tryPlan(right, curStrategy)) return false;
+    while (left < right) {
+        int mid = left + (right - left) / 2;
+        if (tryPlan(mid, curStrategy)) right = mid;
+        else left = mid + 1;
     }
-    return tryPlan(zb, dcl);
+    return tryPlan(left, curStrategy);
 }
 
-void printPlan(ofstream& sc, int dcl) {
-    int zgf = *max_element(xqf + 1, xqf + xqs + 1);
-    int zdf = *min_element(xqf + 1, xqf + xqs + 1);
-    int yys = 0;
-    for (int t = 1; t <= xqs; t++)
-        if (xqf[t] > 0) yys++;
+void printPlan(ofstream& fout, int curStrategy) {
+    int most = *max_element(termCredit + 1, termCredit + termNum + 1);
+    int least = *min_element(termCredit + 1, termCredit + termNum + 1);
+    int used = 0;
+    for (int t = 1; t <= termNum; t++)
+        if (termCredit[t] > 0) used++;
 
-    sc << "策略 " << dcl << ": ";
-    sc << (dcl == 1 ? "各学期负担均匀" : "课程尽量集中在前几个学期");
-    sc << "（实际使用 " << yys << " 个学期）" << endl;
-    if (dcl == 1) {
-        double pjf = (double)zxf / xqs;
-        sc << "每学期 " << zdf << " ~ " << zgf << " 学分，平均 " << fixed << setprecision(2)
-           << pjf << "，最大偏差 " << max(zgf - pjf, pjf - zdf) << endl;
+    fout << "策略 " << curStrategy << ": ";
+    fout << (curStrategy == 1 ? "各学期负担均匀" : "课程尽量集中在前几个学期");
+    fout << "（实际使用 " << used << " 个学期）" << endl;
+    if (curStrategy == 1) {
+        double average = (double)totalCredit / termNum;
+        fout << "每学期 " << least << " ~ " << most << " 学分，平均 " << fixed << setprecision(2)
+             << average << "，最大偏差 " << max(most - average, average - least) << endl;
     }
 
     // 一个汉字占两格，"学分/上限" 正好 9 格
-    string hx(68, '-');
-    int kd = max(9, (int)(to_string(zgf) + "/" + to_string(sxf)).size());
-    sc << hx << endl;
-    sc << "学期 | 学分/上限" << string(kd - 9, ' ') << " | 开设课程" << endl;
-    sc << hx << endl;
-    for (int t = 1; t <= xqs; t++) {
-        sc << setw(4) << t << " | ";
-        sc << setw(kd) << to_string(xqf[t]) + "/" + to_string(sxf) << " |";
-        int gs = 0;
-        for (int i = 0; i < kcs; i++) {
-            if (kc[i].xq != t) continue;
-            if (gs > 0 && gs % 6 == 0) sc << endl << string(4, ' ') << " | " << string(kd, ' ') << " |";
-            sc << " " << kc[i].kch << "(" << kc[i].xf << ")";
-            gs++;
+    string line(68, '-');
+    int width = max(9, (int)(to_string(most) + "/" + to_string(creditLimit)).size());
+    fout << line << endl;
+    fout << "学期 | 学分/上限" << string(width - 9, ' ') << " | 开设课程" << endl;
+    fout << line << endl;
+    for (int t = 1; t <= termNum; t++) {
+        fout << setw(4) << t << " | ";
+        fout << setw(width) << to_string(termCredit[t]) + "/" + to_string(creditLimit) << " |";
+        int cnt = 0;
+        for (int i = 0; i < courseNum; i++) {
+            if (course[i].term != t) continue;
+            if (cnt > 0 && cnt % 6 == 0) fout << endl << string(4, ' ') << " | " << string(width, ' ') << " |";
+            fout << " " << course[i].id << "(" << course[i].credit << ")";
+            cnt++;
         }
-        if (gs == 0) sc << " 无";
-        sc << endl;
+        if (cnt == 0) fout << " 无";
+        fout << endl;
     }
-    sc << hx << endl;
-    sc << "总计: " << kcs << " 门课程，" << zxf << " 学分" << endl;
+    fout << line << endl;
+    fout << "总计: " << courseNum << " 门课程，" << totalCredit << " 学分" << endl;
 }
 
 int main(int argc, char* argv[]) {
-    string srm = argc > 1 ? argv[1] : "input.txt";
-    string scm = argc > 2 ? argv[2] : "output.txt";
-    if (srm == scm) {
+    string inName = argc > 1 ? argv[1] : "input.txt";
+    string outName = argc > 2 ? argv[2] : "output.txt";
+    if (inName == outName) {
         cout << "输入文件和输出文件不能同名" << endl;
         return 1;
     }
 
-    ifstream sr(srm);
-    if (!sr) {
-        cout << "打不开输入文件 " << srm << endl;
+    ifstream fin(inName);
+    if (!fin) {
+        cout << "打不开输入文件 " << inName << endl;
         return 1;
     }
-    string ts;
-    bool zq = readData(sr, ts);
-    sr.close();
+    string msg;
+    bool ok = readData(fin, msg);
+    fin.close();
 
-    ofstream sc(scm);
-    if (!sc) {
-        cout << "无法写入 " << scm << endl;
+    ofstream fout(outName);
+    if (!fout) {
+        cout << "无法写入 " << outName << endl;
         return 1;
     }
-    if (!zq) {
-        sc << ts << endl;
+    if (!ok) {
+        fout << msg << endl;
         return 0;
     }
     if (!sortCourses()) {
-        sc << "无解：先修关系中有环。" << endl;
+        fout << "无解：先修关系中有环。" << endl;
         return 0;
     }
-    if (zxf > (long long)xqs * sxf) {
-        sc << "无解：总学分 " << zxf << " 超过了所有学期的学分上限之和。" << endl;
+    if (totalCredit > (long long)termNum * creditLimit) {
+        fout << "无解：总学分 " << totalCredit << " 超过了所有学期的学分上限之和。" << endl;
         return 0;
     }
 
     // 策略 0 就两种各排一遍，每次 makePlan 都会重新排
-    int cl1 = cl == 2 ? 2 : 1, cl2 = cl == 1 ? 1 : 2;
-    for (int s = cl1; s <= cl2; s++) {
+    int from = strategy == 2 ? 2 : 1, to = strategy == 1 ? 1 : 2;
+    for (int s = from; s <= to; s++) {
         if (!makePlan(s)) {
-            sc << "无解：在给定的学期数和学分上限内排不下所有课程。" << endl;
+            fout << "无解：在给定的学期数和学分上限内排不下所有课程。" << endl;
             return 0;
         }
-        if (s == cl1) {
-            sc << "【教学计划编排结果】学期数: " << xqs << " | 学分上限: " << sxf;
-            sc << " | 课程数: " << kcs << endl;
+        if (s == from) {
+            fout << "【教学计划编排结果】学期数: " << termNum << " | 学分上限: " << creditLimit;
+            fout << " | 课程数: " << courseNum << endl;
         }
-        sc << endl;
-        printPlan(sc, s);
+        fout << endl;
+        printPlan(fout, s);
     }
     return 0;
 }

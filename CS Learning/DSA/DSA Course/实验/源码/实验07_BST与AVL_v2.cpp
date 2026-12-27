@@ -8,283 +8,283 @@ using namespace std;
 const int MAXN = 5000;
 
 struct TreeNode {
-    int zhi;
-    int gd;     // 只有 AVL 用
-    TreeNode* zz;
-    TreeNode* yz;
+    int data;
+    int height;     // 只有 AVL 用
+    TreeNode* left;
+    TreeNode* right;
 };
 
-// 静态链表，zz、yz 存下标，0 为空
+// 静态链表，left、right 存下标，0 为空
 struct StaticNode {
-    int zhi;
-    int zz;
-    int yz;
+    int data;
+    int left;
+    int right;
 };
 
-StaticNode jts[MAXN + 1];
-int jds = 0;
+StaticNode st[MAXN + 1];
+int stCount = 0;
 
-TreeNode* newNode(int gjz) {
+TreeNode* newNode(int key) {
     TreeNode* p = new TreeNode;
-    p->zhi = gjz;
-    p->gd = 1;
-    p->zz = p->yz = nullptr;
+    p->data = key;
+    p->height = 1;
+    p->left = p->right = nullptr;
     return p;
 }
 
-TreeNode* insertNode(TreeNode* gen, int gjz) {
-    if (gen == nullptr) return newNode(gjz);
-    if (gjz < gen->zhi) gen->zz = insertNode(gen->zz, gjz);
-    else if (gjz > gen->zhi) gen->yz = insertNode(gen->yz, gjz);
-    return gen;
+TreeNode* insertNode(TreeNode* root, int key) {
+    if (root == nullptr) return newNode(key);
+    if (key < root->data) root->left = insertNode(root->left, key);
+    else if (key > root->data) root->right = insertNode(root->right, key);
+    return root;
 }
 
-void inorder(TreeNode* gen, ofstream& sc) {
-    if (gen == nullptr) return;
-    inorder(gen->zz, sc);
-    sc << gen->zhi << " ";
-    inorder(gen->yz, sc);
+void inorder(TreeNode* root, ofstream& fout) {
+    if (root == nullptr) return;
+    inorder(root->left, fout);
+    fout << root->data << " ";
+    inorder(root->right, fout);
 }
 
-void sumDepth(TreeNode* gen, int sd, int& zh, int& gs) {
-    if (gen == nullptr) return;
-    zh += sd;
-    gs++;
-    sumDepth(gen->zz, sd + 1, zh, gs);
-    sumDepth(gen->yz, sd + 1, zh, gs);
+void sumDepth(TreeNode* root, int depth, int& sum, int& count) {
+    if (root == nullptr) return;
+    sum += depth;
+    count++;
+    sumDepth(root->left, depth + 1, sum, count);
+    sumDepth(root->right, depth + 1, sum, count);
 }
 
-double getASL(TreeNode* gen) {
-    int zh = 0, gs = 0;
-    sumDepth(gen, 1, zh, gs);
-    return gs == 0 ? 0 : (double)zh / gs;
+double getASL(TreeNode* root) {
+    int sum = 0, count = 0;
+    sumDepth(root, 1, sum, count);
+    return count == 0 ? 0 : (double)sum / count;
 }
 
-bool deleteNode(TreeNode*& gen, int scz) {
-    TreeNode* p = gen;
-    TreeNode* fq = nullptr;
-    while (p != nullptr && p->zhi != scz) {
-        fq = p;
-        p = scz < p->zhi ? p->zz : p->yz;
+bool deleteNode(TreeNode*& root, int key) {
+    TreeNode* p = root;
+    TreeNode* parent = nullptr;
+    while (p != nullptr && p->data != key) {
+        parent = p;
+        p = key < p->data ? p->left : p->right;
     }
     if (p == nullptr) return false;
 
-    if (p->zz != nullptr && p->yz != nullptr) {
+    if (p->left != nullptr && p->right != nullptr) {
         // 双孩子用右子树最小结点替换
-        TreeNode* hj = p->yz;
-        fq = p;
-        while (hj->zz != nullptr) {
-            fq = hj;
-            hj = hj->zz;
+        TreeNode* next = p->right;
+        parent = p;
+        while (next->left != nullptr) {
+            parent = next;
+            next = next->left;
         }
-        p->zhi = hj->zhi;
-        p = hj;
+        p->data = next->data;
+        p = next;
     }
 
     // 到这里 p 最多一个孩子，直接接到父结点上
-    TreeNode* hz = p->zz != nullptr ? p->zz : p->yz;
-    if (fq == nullptr) gen = hz;
-    else if (fq->zz == p) fq->zz = hz;
-    else fq->yz = hz;
+    TreeNode* child = p->left != nullptr ? p->left : p->right;
+    if (parent == nullptr) root = child;
+    else if (parent->left == p) parent->left = child;
+    else parent->right = child;
     delete p;
     return true;
 }
 
-void freeTree(TreeNode* gen) {
-    if (gen == nullptr) return;
-    freeTree(gen->zz);
-    freeTree(gen->yz);
-    delete gen;
+void freeTree(TreeNode* root) {
+    if (root == nullptr) return;
+    freeTree(root->left);
+    freeTree(root->right);
+    delete root;
 }
 
-int insertStatic(int gen, int gjz) {
-    if (gen == 0) {
-        jds++;
-        jts[jds].zhi = gjz;
-        jts[jds].zz = jts[jds].yz = 0;
-        return jds;
+int insertStatic(int root, int key) {
+    if (root == 0) {
+        stCount++;
+        st[stCount].data = key;
+        st[stCount].left = st[stCount].right = 0;
+        return stCount;
     }
-    if (gjz < jts[gen].zhi) jts[gen].zz = insertStatic(jts[gen].zz, gjz);
-    else if (gjz > jts[gen].zhi) jts[gen].yz = insertStatic(jts[gen].yz, gjz);
-    return gen;
+    if (key < st[root].data) st[root].left = insertStatic(st[root].left, key);
+    else if (key > st[root].data) st[root].right = insertStatic(st[root].right, key);
+    return root;
 }
 
-void inorderStatic(int gen, ofstream& sc) {
-    if (gen == 0) return;
-    inorderStatic(jts[gen].zz, sc);
-    sc << jts[gen].zhi << " ";
-    inorderStatic(jts[gen].yz, sc);
+void inorderStatic(int root, ofstream& fout) {
+    if (root == 0) return;
+    inorderStatic(st[root].left, fout);
+    fout << st[root].data << " ";
+    inorderStatic(st[root].right, fout);
 }
 
-void sumDepthStatic(int gen, int sd, int& zh, int& gs) {
-    if (gen == 0) return;
-    zh += sd;
-    gs++;
-    sumDepthStatic(jts[gen].zz, sd + 1, zh, gs);
-    sumDepthStatic(jts[gen].yz, sd + 1, zh, gs);
+void sumDepthStatic(int root, int depth, int& sum, int& count) {
+    if (root == 0) return;
+    sum += depth;
+    count++;
+    sumDepthStatic(st[root].left, depth + 1, sum, count);
+    sumDepthStatic(st[root].right, depth + 1, sum, count);
 }
 
-double getASLStatic(int gen) {
-    int zh = 0, gs = 0;
-    sumDepthStatic(gen, 1, zh, gs);
-    return gs == 0 ? 0 : (double)zh / gs;
+double getASLStatic(int root) {
+    int sum = 0, count = 0;
+    sumDepthStatic(root, 1, sum, count);
+    return count == 0 ? 0 : (double)sum / count;
 }
 
-bool deleteStatic(int& gen, int scz) {
-    int p = gen, fq = 0;
-    while (p != 0 && jts[p].zhi != scz) {
-        fq = p;
-        p = scz < jts[p].zhi ? jts[p].zz : jts[p].yz;
+bool deleteStatic(int& root, int key) {
+    int p = root, parent = 0;
+    while (p != 0 && st[p].data != key) {
+        parent = p;
+        p = key < st[p].data ? st[p].left : st[p].right;
     }
     if (p == 0) return false;
 
-    if (jts[p].zz != 0 && jts[p].yz != 0) {
-        int hj = jts[p].yz;
-        fq = p;
-        while (jts[hj].zz != 0) {
-            fq = hj;
-            hj = jts[hj].zz;
+    if (st[p].left != 0 && st[p].right != 0) {
+        int next = st[p].right;
+        parent = p;
+        while (st[next].left != 0) {
+            parent = next;
+            next = st[next].left;
         }
-        jts[p].zhi = jts[hj].zhi;
-        p = hj;
+        st[p].data = st[next].data;
+        p = next;
     }
 
-    int hz = jts[p].zz != 0 ? jts[p].zz : jts[p].yz;
-    if (fq == 0) gen = hz;
-    else if (jts[fq].zz == p) jts[fq].zz = hz;
-    else jts[fq].yz = hz;
+    int child = st[p].left != 0 ? st[p].left : st[p].right;
+    if (parent == 0) root = child;
+    else if (st[parent].left == p) st[parent].left = child;
+    else st[parent].right = child;
     return true;
 }
 
 int getHeight(TreeNode* p) {
-    return p == nullptr ? 0 : p->gd;
+    return p == nullptr ? 0 : p->height;
 }
 
 void updateHeight(TreeNode* p) {
-    int l = getHeight(p->zz), r = getHeight(p->yz);
-    p->gd = (l > r ? l : r) + 1;
+    int l = getHeight(p->left), r = getHeight(p->right);
+    p->height = (l > r ? l : r) + 1;
 }
 
-TreeNode* rotateRight(TreeNode* gen) {
-    TreeNode* p = gen->zz;
-    gen->zz = p->yz;
-    p->yz = gen;
-    updateHeight(gen);
+TreeNode* rotateRight(TreeNode* root) {
+    TreeNode* p = root->left;
+    root->left = p->right;
+    p->right = root;
+    updateHeight(root);
     updateHeight(p);
     return p;
 }
 
-TreeNode* rotateLeft(TreeNode* gen) {
-    TreeNode* p = gen->yz;
-    gen->yz = p->zz;
-    p->zz = gen;
-    updateHeight(gen);
+TreeNode* rotateLeft(TreeNode* root) {
+    TreeNode* p = root->right;
+    root->right = p->left;
+    p->left = root;
+    updateHeight(root);
     updateHeight(p);
     return p;
 }
 
-TreeNode* insertAVL(TreeNode* gen, int gjz) {
-    if (gen == nullptr) return newNode(gjz);
-    if (gjz < gen->zhi) gen->zz = insertAVL(gen->zz, gjz);
-    else if (gjz > gen->zhi) gen->yz = insertAVL(gen->yz, gjz);
-    else return gen;
+TreeNode* insertAVL(TreeNode* root, int key) {
+    if (root == nullptr) return newNode(key);
+    if (key < root->data) root->left = insertAVL(root->left, key);
+    else if (key > root->data) root->right = insertAVL(root->right, key);
+    else return root;
 
-    updateHeight(gen);
-    int ph = getHeight(gen->zz) - getHeight(gen->yz);
-    if (ph > 1) {
+    updateHeight(root);
+    int balance = getHeight(root->left) - getHeight(root->right);
+    if (balance > 1) {
         // LR，先左旋变成 LL
-        if (gjz > gen->zz->zhi) gen->zz = rotateLeft(gen->zz);
-        gen = rotateRight(gen);
-    } else if (ph < -1) {
+        if (key > root->left->data) root->left = rotateLeft(root->left);
+        root = rotateRight(root);
+    } else if (balance < -1) {
         // RL，先右旋变成 RR
-        if (gjz < gen->yz->zhi) gen->yz = rotateRight(gen->yz);
-        gen = rotateLeft(gen);
+        if (key < root->right->data) root->right = rotateRight(root->right);
+        root = rotateLeft(root);
     }
-    return gen;
+    return root;
 }
 
 // 读一行整数，太多或有非法字符返回 -1
-int readInts(ifstream& sr, int a[], int sx) {
-    string yh;
-    if (!getline(sr, yh)) return 0;
-    istringstream hl(yh);
+int readInts(ifstream& fin, int a[], int maxCount) {
+    string line;
+    if (!getline(fin, line)) return 0;
+    istringstream iss(line);
     int n = 0, v;
-    while (hl >> v) {
-        if (n == sx) return -1;
+    while (iss >> v) {
+        if (n == maxCount) return -1;
         a[n++] = v;
     }
-    if (!hl.eof()) return -1;
+    if (!iss.eof()) return -1;
     return n;
 }
 
 int main(int argc, char* argv[]) {
-    string srm = argc > 1 ? argv[1] : "input.txt";
-    string scm = argc > 2 ? argv[2] : "output.txt";
-    if (srm == scm) {
+    string inName = argc > 1 ? argv[1] : "input.txt";
+    string outName = argc > 2 ? argv[2] : "output.txt";
+    if (inName == outName) {
         cout << "输入文件和输出文件不能同名" << endl;
         return 1;
     }
-    ifstream sr(srm);
-    if (!sr) {
-        cout << "打不开输入文件 " << srm << endl;
+    ifstream fin(inName);
+    if (!fin) {
+        cout << "打不开输入文件 " << inName << endl;
         return 1;
     }
-    static int xl[MAXN];
-    int scz;
-    int n = readInts(sr, xl, MAXN);
-    bool zq = n > 0 && readInts(sr, &scz, 1) == 1;
-    sr.close();
+    static int num[MAXN];
+    int x;
+    int n = readInts(fin, num, MAXN);
+    bool ok = n > 0 && readInts(fin, &x, 1) == 1;
+    fin.close();
 
-    ofstream sc(scm);
-    if (!sc) {
-        cout << "无法写入 " << scm << endl;
+    ofstream fout(outName);
+    if (!fout) {
+        cout << "无法写入 " << outName << endl;
         return 1;
     }
-    if (!zq) {
-        sc << "输入有误：第一行应为整数数列，第二行应为要删除的一个整数\n";
+    if (!ok) {
+        fout << "输入有误：第一行应为整数数列，第二行应为要删除的一个整数\n";
         return 1;
     }
 
-    TreeNode* pxs = nullptr;
-    TreeNode* phs = nullptr;
-    int gen = 0;
+    TreeNode* bst = nullptr;
+    TreeNode* avl = nullptr;
+    int root = 0;
     for (int i = 0; i < n; i++) {
-        pxs = insertNode(pxs, xl[i]);
-        gen = insertStatic(gen, xl[i]);
-        phs = insertAVL(phs, xl[i]);
+        bst = insertNode(bst, num[i]);
+        root = insertStatic(root, num[i]);
+        avl = insertAVL(avl, num[i]);
     }
 
-    sc << fixed << setprecision(3);
+    fout << fixed << setprecision(3);
 
-    sc << "[一] 二叉链表 - 二叉排序树\n中序结果: ";
-    inorder(pxs, sc);
-    sc << "\n平均查找长度(ASL): " << getASL(pxs) << "\n";
-    if (deleteNode(pxs, scz)) {
-        sc << "删除 " << scz << " 后中序: ";
-        if (pxs == nullptr) sc << "(空)";
-        inorder(pxs, sc);
-        sc << "\n";
+    fout << "[一] 二叉链表 - 二叉排序树\n中序结果: ";
+    inorder(bst, fout);
+    fout << "\n平均查找长度(ASL): " << getASL(bst) << "\n";
+    if (deleteNode(bst, x)) {
+        fout << "删除 " << x << " 后中序: ";
+        if (bst == nullptr) fout << "(空)";
+        inorder(bst, fout);
+        fout << "\n";
     } else {
-        sc << "无" << scz << "\n";
+        fout << "无" << x << "\n";
     }
 
-    sc << "\n[二] 静态链表 - 二叉排序树\n中序结果: ";
-    inorderStatic(gen, sc);
-    sc << "\n平均查找长度(ASL): " << getASLStatic(gen) << "\n";
-    if (deleteStatic(gen, scz)) {
-        sc << "删除 " << scz << " 后中序: ";
-        if (gen == 0) sc << "(空)";
-        inorderStatic(gen, sc);
-        sc << "\n";
+    fout << "\n[二] 静态链表 - 二叉排序树\n中序结果: ";
+    inorderStatic(root, fout);
+    fout << "\n平均查找长度(ASL): " << getASLStatic(root) << "\n";
+    if (deleteStatic(root, x)) {
+        fout << "删除 " << x << " 后中序: ";
+        if (root == 0) fout << "(空)";
+        inorderStatic(root, fout);
+        fout << "\n";
     } else {
-        sc << "无" << scz << "\n";
+        fout << "无" << x << "\n";
     }
 
-    sc << "\n[三] 平衡二叉树 (AVL)\n中序结果: ";
-    inorder(phs, sc);
-    sc << "\n平均查找长度(ASL): " << getASL(phs) << "\n";
+    fout << "\n[三] 平衡二叉树 (AVL)\n中序结果: ";
+    inorder(avl, fout);
+    fout << "\n平均查找长度(ASL): " << getASL(avl) << "\n";
 
-    freeTree(pxs);
-    freeTree(phs);
+    freeTree(bst);
+    freeTree(avl);
     return 0;
 }
