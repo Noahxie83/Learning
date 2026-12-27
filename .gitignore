@@ -25,6 +25,7 @@ Thumbs.db
 # Local review-plugin state and sync conversation metadata
 /.agent-review/
 /.agents/nutstore-sync/
+/.agents/skills/
 
 # Local Copilot cache and skills
 /.copilot/
@@ -121,3 +122,7 @@ Thumbs.db
 # ZJU DSA local scratch file and judge progress state stay local
 /CS Learning/DSA/ZJU DSA/test.cpp
 /CS Learning/DSA/ZJU DSA/作业/.progress.json
+
+# Campus-specific transfer exam prep and course exam-scope docs stay local
+/Math Learning/转专业数学/
+/Math Learning/数学建模/课堂笔记/数学建模第3次课_考试范围与考查要求复核说明.md
