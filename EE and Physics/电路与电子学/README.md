@@ -2,7 +2,7 @@
 <details>
 <summary>笔记导航</summary>
 
-目录：[Hardware · 硬件与物理](../README.md)
+目录：[EE and Physics · 电子与物理](../README.md)
 
 </details>
 
@@ -28,4 +28,4 @@
 
 资料归档与笔记内容不代表已完成整门课程。教材的来源与许可信息待补充。
 
-上级入口：[Hardware](../README.md) · [Learning](../../README.md)。
+上级入口：[EE and Physics](../README.md) · [Learning](../../README.md)。

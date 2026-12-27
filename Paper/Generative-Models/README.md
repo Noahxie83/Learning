@@ -40,11 +40,11 @@
 | FlowDPS: Flow-Driven Posterior Sampling | [阅读笔记](./Inverse-Problems/FlowDPS/FlowDPS.md) | [arXiv:2503.08136](https://arxiv.org/abs/2503.08136) | — | 待确认 | 未复现 |
 | FlowLPS: Langevin-Proximal Sampling | [阅读笔记](./Inverse-Problems/FlowLPS/FlowLPS.md) | [arXiv:2512.07150](https://arxiv.org/abs/2512.07150) | — | 待确认 | 未复现 |
 
-## 二、扩散与流待读/参考论文（按子方向分组，共 26 篇）
+## 二、扩散与流待读/参考论文（按子方向分组，共 27 篇）
 
 > 原文 PDF 仅留本地 `Diffusion-and-Flow/PDFs/` 归档，仓库不分发 PDF 原文件；决定精读时按 [Paper/AGENTS.md](../AGENTS.md) 升格为独立短名目录。
 
-### 1. 扩散与 Score 基础理论（6 篇）
+### 1. 扩散与 Score 基础理论（7 篇）
 
 | 论文 | 原文链接 |
 | --- | --- |
@@ -54,6 +54,7 @@
 | Generative Modeling by Estimating Gradients of the Data Distribution（NCSN） | [arXiv:1907.05600](https://arxiv.org/abs/1907.05600) |
 | Understanding Diffusion Models: A Unified Perspective | [arXiv:2208.11970](https://arxiv.org/abs/2208.11970) |
 | Elucidating the Design Space of Diffusion-Based Generative Models（EDM） | [arXiv:2206.00364](https://arxiv.org/abs/2206.00364) |
+| Generative AI and Stochastic Thermodynamics: A Tale of Free Energies（Welling, Lu, Holdijk；专著参考） | [Cambridge University Press](https://www.cambridge.org/core/product/587CF490D44BAF5A763EFA90F2E9AB2B) |
 
 ### 2. 连续流 / ODE / 随机插值统一框架（4 篇）
 

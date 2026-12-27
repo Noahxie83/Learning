@@ -17,7 +17,7 @@
 | 专题目录 | 范围说明 | 入口 |
 | --- | --- | --- |
 | `Foundations/` | 视觉、序列/语言与图神经网络 7 篇经典基础论文（均已归档三遍精读笔记） | 见下表 |
-| `Generative-Models/` | 生成模型总专题：含 GAN、扩散/分数模型与流匹配（4 篇精读 + 26 篇参考论文）、逆问题求解（4 篇精读 + 10 篇参考论文） | [生成模型资料导航](./Generative-Models/README.md) |
+| `Generative-Models/` | 生成模型总专题：含 GAN、扩散/分数模型与流匹配（4 篇精读 + 27 篇参考论文/专著）、逆问题求解（4 篇精读 + 10 篇参考论文） | [生成模型资料导航](./Generative-Models/README.md) |
 
 ## 经典基础论文（Foundations）
 
@@ -35,7 +35,7 @@
 
 ## 生成模型专题（Generative-Models）
 
-- [生成模型论文总览](./Generative-Models/README.md)：共归档 9 篇精读笔记（GAN、DDPM、Score-SDE、Flow Matching、Rectified Flow、HDPS、FLAIR、FlowDPS、FlowLPS）与 36 篇专题参考论文索引。
+- [生成模型论文总览](./Generative-Models/README.md)：共归档 9 篇精读笔记（GAN、DDPM、Score-SDE、Flow Matching、Rectified Flow、HDPS、FLAIR、FlowDPS、FlowLPS）与 37 篇专题参考论文/专著索引。
 - [扩散、分数与流匹配（Diffusion-and-Flow）](./Generative-Models/README.md#%E6%89%A9%E6%95%A3%E5%88%86%E6%95%B0%E4%B8%8E%E6%B5%81%E5%8C%B9%E9%85%8Ddiffusion-and-flow)：Flow Matching 已确认完成阅读，Score-SDE / OT-CFM / Rectified Flow 三项 CIFAR-10 基线复现已确认完成（2026-12-06）；其余阅读与复现阶段见各笔记元数据。
 - [基于扩散/流的逆问题求解（Inverse-Problems）](./Generative-Models/Inverse-Problems/README.md)：当前学习主线（HDPS、FLAIR 阅读中，配套 FlowDPS、FlowLPS 及 10 篇逆问题参考论文）。
 

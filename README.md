@@ -47,14 +47,14 @@
 </td>
 <td width="50%" valign="top">
 <h3>CS Learning / 计算机基础</h3>
-<p>C/C++、数据结构与算法、Python 及开发工具。</p>
+<p>编程语言（C/C++/Python）、数据结构与算法、网络与信息安全、物联网及工程工具。</p>
 <a href="./CS%20Learning/README.md">课程总览 →</a>
 </td>
 </tr>
 <tr>
 <td colspan="2" valign="top">
 <h3>Math Learning / 数学基础</h3>
-<p>概率论、随机过程与离散数学，连接数学基础与计算机学习。</p>
+<p>高等数学、线性代数、概率论与随机过程、离散数学、数学建模与竞赛专题。</p>
 <a href="./Math%20Learning/README.md">课程总览 →</a>
 </td>
 </tr>
@@ -73,11 +73,11 @@
 </tr>
 <tr>
 <td valign="top">
-<h3>Hardware / 硬件与物理</h3>
-<p>电路与电子学（已学完前两章）、大学物理（大物下全六章已归档）及后续数电等课程。</p>
-<a href="./Hardware/README.md">领域总览 →</a> ·
-<a href="./Hardware/%E7%94%B5%E8%B7%AF%E4%B8%8E%E7%94%B5%E5%AD%90%E5%AD%A6/README.md">电路与电子学 →</a> ·
-<a href="./Hardware/%E5%A4%A7%E5%AD%A6%E7%89%A9%E7%90%86/README.md">大学物理 →</a>
+<h3>EE and Physics / 电子与物理</h3>
+<p>电路与电子学（已学完前两章）、大学物理（大物下全六章已归档）及后续数电/大物上等课程。</p>
+<a href="./EE%20and%20Physics/README.md">领域总览 →</a> ·
+<a href="./EE%20and%20Physics/%E7%94%B5%E8%B7%AF%E4%B8%8E%E7%94%B5%E5%AD%90%E5%AD%A6/README.md">电路与电子学 →</a> ·
+<a href="./EE%20and%20Physics/%E5%A4%A7%E5%AD%A6%E7%89%A9%E7%90%86/README.md">大学物理 →</a>
 </td>
 <td valign="top">
 <h3>跨课程索引与线上专栏</h3>
@@ -125,6 +125,9 @@
 | **THU Advanced DSA** | 尚未学完，具体章节进度待补充；绪论、向量笔记与示例 | [课程导航](./CS%20Learning/DSA/THU%20Advanced%20DSA/README.md) | [课程与资料](https://dsa.cs.tsinghua.edu.cn/~deng/ds/dsacpp/) |
 | **DSA Course** | 系统课程资料整合归档；8 章笔记、8 项专题实验源码、20 道编程练习与书面题解 | [课程导航](./CS%20Learning/DSA/DSA%20Course/README.md) | 系统课程（[实验仓](https://github.com/Noahxie83/DSA)） |
 | **Python MIT6.100L** | 已学完；课堂示例、练习、Problem Set 与配套资源 | [讲次导航](./CS%20Learning/Python/MIT%20Python/README.md) | [MIT OCW](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/pages/material-by-lecture/) |
+| **网络与信息安全** | 课程实验笔记归档（`2026-11` 至 `2026-12`）；DNS 投毒、DDoS、AES/RSA 与 TLS、Web 安全、区块链存证 | [实验导航](./CS%20Learning/%E7%BD%91%E7%BB%9C%E4%B8%8E%E4%BF%A1%E6%81%AF%E5%AE%89%E5%85%A8/README.md) | 网络与信息安全实验笔记 |
+| **物联网应用概论** | 课程笔记归档（`2026-10` 至 `2026-11`）；体系架构、RFID/LBS、安全隐私、鸿蒙讨论与温室监测大作业 | [课程导航](./CS%20Learning/%E7%89%A9%E8%81%94%E7%BD%91%E5%BA%94%E7%94%A8%E6%A6%82%E8%AE%BA/README.md) | 物联网系统专题笔记 |
+| **大学计算机基础** | 课程笔记归档（`2025-12` 至 `2026-01`）；计算机组成、编码与数字逻辑、网络、Python、数据分析与 SQLite | [课程导航](./CS%20Learning/%E5%A4%A7%E5%AD%A6%E8%AE%A1%E7%AE%97%E6%9C%BA%E5%9F%BA%E7%A1%80/README.md) | 计算机基础专题笔记 |
 | **MIT Missing Semester** | 已学习 L1-3、L5、L7；其余部分待学习 | [讲次与状态](./CS%20Learning/MIT%20missing%20semester/README.md) | [课程官网](https://missing.csail.mit.edu/) |
 
 中国大学 MOOC 链接保留所选学期，部分页面需要登录或选课。
@@ -133,13 +136,17 @@
 
 ## Math Learning
 
-概率论、随机过程与离散数学统一归档在 [Math Learning 总览](./Math%20Learning/README.md)。MIT 6.041SC 的全课程资料已按 U1–U4 分类，资料归档与实际学习进度分别记录。
+高等数学、线性代数、概率论与随机过程、离散数学、数学建模与竞赛专题统一归档在 [Math Learning 总览](./Math%20Learning/README.md)。MIT 6.041SC 的全课程资料已按 U1–U4 分类，资料归档与实际学习进度分别记录。
 
-| 课程或方向 | 学习状态 | 本地入口 | 课程网站 |
+| 课程或方向 | 学习状态 | 本地入口 | 课程网站或来源 |
 | --- | --- | --- | --- |
+| **高等数学** | 课程笔记归档（`2025-12` 至 `2026-06`）；高数上/下笔记、综合练习与 MATLAB 数学实验 | [课程导航](./Math%20Learning/%E9%AB%98%E7%AD%89%E6%95%B0%E5%AD%A6/README.md) | 高等数学专题笔记 |
+| **线性代数** | 课程与专项笔记归档（`2025-12` 至 `2026-07`）；核心知识体系与线性变换专项 | [课程导航](./Math%20Learning/%E7%BA%BF%E6%80%A7%E4%BB%A3%E6%95%B0/README.md) | 线性代数与解析几何专题 |
 | **概率论 · Kira** | 已学完前两章，整门课程尚未学完 | [章节与课件](./Math%20Learning/Probability%20and%20Stochastic%20Processes/Probability%20Kira/README.md) | [Kira · Bilibili](https://www.bilibili.com/video/BV1T6VFzAE1c/) |
 | **MIT 6.041SC** | 仅学习了 U3 随机过程部分；其余单元待学校正式开课时学习 | [U3 随机过程](./Math%20Learning/Probability%20and%20Stochastic%20Processes/6.041SC/U3/README.md) · [全课程资料](./Math%20Learning/Probability%20and%20Stochastic%20Processes/6.041SC/README.md) | [MIT OCW](https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/) |
 | **离散数学** | 已学完前三章；结合东北大学公开课与系统课程内容补充学习 | [材料导航](./Math%20Learning/%E7%A6%BB%E6%95%A3%E6%95%B0%E5%AD%A6/README.md) | [东北大学 · 中国大学 MOOC](https://www.icourse163.org/learn/NEU-1205984813?tid=1206281216#/learn/content) |
+| **数学建模** | 课程笔记归档（`2026-10` 至 `2026-11`）；12 讲核心笔记、专题案例与微网优化方案 | [课程导航](./Math%20Learning/%E6%95%B0%E5%AD%A6%E5%BB%BA%E6%A8%A1/README.md) | 数学建模专题笔记 |
+| **CMC 数学竞赛** | 备赛真题专题梳理归档（`2026-10` 至 `2026-11`） | [专题导航](./Math%20Learning/CMC%E6%95%B0%E5%AD%A6%E7%AB%9E%E8%B5%9B/README.md) | 全国大学生数学竞赛（非数学类） |
 
 ## 资料与来源
 

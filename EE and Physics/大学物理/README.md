@@ -2,7 +2,7 @@
 <details>
 <summary>笔记导航</summary>
 
-目录：[Hardware · 硬件与物理](../README.md)
+目录：[EE and Physics · 电子与物理](../README.md)
 
 </details>
 
@@ -17,4 +17,4 @@
 | **大学物理（上）** | 力学、电磁学等基础模块 | 待补充 | 计划后续整理归档 |
 | **大学物理（下）** | 机械振动、机械波、波动光学、热力学基础、气体动理论、量子物理基础及专题演练 | [大物下导航](./%E5%A4%A7%E7%89%A9%E4%B8%8B/README.md) | 已完成全部 6 单元知识整理与专题演练归档（`2026-11` 至 `2026-12`） |
 
-上级入口：[Hardware](../README.md) · [Learning](../../README.md)。
+上级入口：[EE and Physics](../README.md) · [Learning](../../README.md)。
