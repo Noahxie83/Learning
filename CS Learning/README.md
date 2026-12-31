@@ -8,7 +8,7 @@
 
 | 课程 / 专题 | 状态与内容 | 本地入口 | 来源 |
 | --- | --- | --- | --- |
-| **C wengkai** | 已学完；C 语言基础、指针、结构体与多文件程序 | [导航](./C/C%20wengkai/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/ZJU-9001?tid=9001#/learn/announce) |
+| **C wengkai_zju** | 已学完；C 语言基础、指针、结构体与多文件程序 | [导航](./C/C%20wengkai_zju/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/ZJU-9001?tid=9001#/learn/announce) |
 | **C xjtu** | 已学完；作业、上机测试、复习手册与严格 C89 编程题库 | [导航](./C/C%20xjtu/README.md) | 系统课程笔记 |
 | **C++ PKU** | 已学完；C++ 与程序设计基础 | [导航](./C++/C++%20PKU/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/PKU-1001553023?tid=1474162490#/learn/announce) |
 | **C++ STL** | 已学完；容器、迭代器、算法与适配器 | [导航](./C++/STL/README.md) | [cppreference](https://en.cppreference.com/cpp/standard_library) |
@@ -18,9 +18,9 @@
 
 | 课程 / 专题 | 状态与内容 | 本地入口 | 来源 |
 | --- | --- | --- | --- |
-| **DSA Course** | 归档完成（`2026-09`–`12`）；8 章笔记、8 项实验源码、20 道练习与题解 | [导航](./DSA/DSA%20Course/README.md) | 系统课程 · [实验仓](https://github.com/Noahxie83/DSA) |
-| **ZJU DSA** | 学习中；基本概念与线性结构课件、第 1–2 章笔记与 37 题判题库 | [导航](./DSA/ZJU%20DSA/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/ZJU-93001?tid=1487509453#/learn/announce) |
-| **THU Advanced DSA** | 学习中；绪论与向量笔记及示例代码 | [导航](./DSA/THU%20Advanced%20DSA/README.md) | [清华大学课程页](https://dsa.cs.tsinghua.edu.cn/~deng/ds/dsacpp/) |
+| **DSA XJTU** | 归档完成（`2026-09`–`12`）；8 章笔记、8 项实验源码、可视化演示与 20 道练习题解 | [导航](./DSA/DSA%20XJTU/README.md) | 系统课程 · [实验仓](https://github.com/Noahxie83/DSA) |
+| **DSA ZJU** | 学习中；基本概念与线性结构课件、全 7 章课堂笔记与 37 题判题库 | [导航](./DSA/DSA%20ZJU/README.md) | [中国大学 MOOC](https://www.icourse163.org/learn/ZJU-93001?tid=1487509453#/learn/announce) |
+| **DSA advanced THU** | 学习中；绪论与向量笔记及示例代码 | [导航](./DSA/DSA%20advanced%20THU/README.md) | [清华大学课程页](https://dsa.cs.tsinghua.edu.cn/~deng/ds/dsacpp/) |
 
 ## 3. 系统、网络与安全
 

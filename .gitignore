@@ -101,7 +101,7 @@ Thumbs.db
 /Paper/Generative-Models/Inverse-Problems/paper-37143-pdfs/
 
 # Third-party copyrighted textbooks stay local (never redistribute on GitHub)
-/EE and Physics/电路与电子学/电路与电子学基础 (唐胜安, 刘晔) (z-library.sk, 1lib.sk, z-lib.sk).pdf
+/EE and Physics/电路与电子学/教材/电路与电子学基础 (唐胜安, 刘晔) (z-library.sk, 1lib.sk, z-lib.sk).pdf
 **/*z-lib*
 **/*1lib*
 **/*libgen*
@@ -109,20 +109,26 @@ Thumbs.db
 # Prevent new large binary PDFs from bloating Git history (existing tracked PDFs remain unaffected)
 *.pdf
 
-# Keep previously tracked PDFs tracked after CS Learning folder renames (zero blob duplication)
-!CS Learning/DSA/ZJU DSA/课件/基本概念/*.pdf
-!CS Learning/DSA/ZJU DSA/课件/线性结构/2.*.pdf
+# Keep previously tracked PDFs tracked after folder renames (zero blob duplication)
+!CS Learning/DSA/DSA ZJU/课件/基本概念/*.pdf
+!CS Learning/DSA/DSA ZJU/课件/线性结构/2.*.pdf
 !CS Learning/Python/MIT Python/**/*.pdf
+!Math Learning/概率统计与随机过程/Probability and Stochastic Processes/6.041SC/**/*.pdf
+!Math Learning/概率统计与随机过程/概率统计/概率论与数理统计 Kira/*.pdf
+!Math Learning/离散数学/离散数学 东北大学/课件/**/*.pdf
+!Math Learning/离散数学/离散数学 东北大学/作业/**/*.pdf
 
-# School C course slides, past exam attachments, and scratch test file stay local
+# School course slides, past exam attachments, and scratch test files stay local
 /CS Learning/C/C xjtu/课件/*.pptx
 /CS Learning/C/C xjtu/复习/练习题/
 /CS Learning/C/C xjtu/复习/编程题库/test.c
+/CS Learning/DSA/DSA XJTU/课件/*.pptx
 
-# ZJU DSA local scratch file and judge progress state stay local
-/CS Learning/DSA/ZJU DSA/test.cpp
-/CS Learning/DSA/ZJU DSA/作业/.progress.json
+# DSA ZJU local scratch file and judge progress state stay local
+/CS Learning/DSA/DSA ZJU/test.cpp
+/CS Learning/DSA/DSA ZJU/作业/.progress.json
 
-# Campus-specific transfer exam prep and course exam-scope docs stay local
+# Local-only raw slide copies and campus-specific exam-scope docs stay local
+/EE and Physics/大学物理/大物下/课件/
 /Math Learning/转专业数学/
-/Math Learning/数学建模/课堂笔记/数学建模第3次课_考试范围与考查要求复核说明.md
+/Math Learning/数学建模/笔记/数学建模第3次课_考试范围与考查要求复核说明.md

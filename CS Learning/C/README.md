@@ -8,20 +8,20 @@
 
 # C 语言
 
-C 语言学习总入口，按 `C wengkai`（翁恺 C 语言课程）和 `C xjtu`（本校《C 语言程序设计》课程）两个来源分别归档，保留各自的课程顺序、源码、笔记与练习题库，不混用两门课程的章节或进度。
+C 语言学习总入口，按 `C wengkai_zju`（翁恺 C 语言课程）和 `C xjtu`（本校《C 语言程序设计》课程）两个来源分别归档，保留各自的课程顺序、源码、笔记与练习题库，不混用两门课程的章节或进度。
 
 ## 课程分区
 
 | 课程来源 | 课程入口 | 本地导航 | 学习状态与归档情况 |
 | --- | --- | --- | --- |
-| C wengkai | [中国大学 MOOC 学习入口](https://www.icourse163.org/learn/ZJU-9001?tid=9001#/learn/announce) | [C wengkai README](./C%20wengkai/README.md) | 已学完；50 个 C 语言源码与配套 Markdown 笔记（基础语法、指针、结构体、链表与多文件程序） |
+| C wengkai_zju | [中国大学 MOOC 学习入口](https://www.icourse163.org/learn/ZJU-9001?tid=9001#/learn/announce) | [C wengkai_zju README](./C%20wengkai_zju/README.md) | 已学完；50 个 C 语言源码与配套 Markdown 笔记（基础语法、指针、结构体、链表与多文件程序） |
 | C xjtu | 本校课程（无公开网址） | [C xjtu README](./C%20xjtu/README.md) | 已学完（期末考试已结束）；平时作业 Task 1–7、上机测试、期末复习手册与严格 C89 编程题库（课件 PPT 与练习题附件仅留本地） |
 
 ## 目录结构
 
 ```text
 C/
-├── C wengkai/
+├── C wengkai_zju/
 │   ├── 02-0 整数的和、差、积、商/ ... 14-2 按位输出二进制/
 │   ├── array/
 │   ├── node/

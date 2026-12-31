@@ -27,7 +27,7 @@
 | **当前主线** | 扩散/流逆问题求解论文精读（[HDPS](./Paper/Generative-Models/Inverse-Problems/HDPS/HDPS.md) · [FLAIR](./Paper/Generative-Models/Inverse-Problems/FLAIR/FLAIR.md)）；数据结构与算法、电路与电子学持续学习 |
 | **已复现基线** | CIFAR-10 生成动力学：[Score-SDE](./Paper/Generative-Models/Diffusion-and-Flow/Score-SDE/CIFAR10_Score_SDE_Training_Config.md) · [OT-CFM](./Paper/Generative-Models/Diffusion-and-Flow/Flow-Matching/CIFAR10_OTCFM_Training_Config.md) · [2-Rectified Flow](./Paper/Generative-Models/Diffusion-and-Flow/Rectified-Flow/CIFAR10_Rectified_Flow_Training_Config.md)（`2026-12-06`） |
 | **已完成课程** | [D2L 李沐](./AI%20learning/D2L-%E6%9D%8E%E6%B2%90/README.md) · [ML C1](./AI%20learning/Machine%20Learning%20Specialization%20Coursera/README.md) · [AI for Everyone](./AI%20learning/AI%20for%20everyone/README.md) · [C 语言](./CS%20Learning/C/README.md) · [C++ / STL](./CS%20Learning/C++/STL/README.md) · [MIT 6.100L](./CS%20Learning/Python/MIT%20Python/README.md) |
-| **阶段归档** | [概率论与随机过程](./Math%20Learning/Probability%20and%20Stochastic%20Processes/README.md)（Kira Ch1–2 / MIT 6.041SC U3）· [离散数学](./Math%20Learning/%E7%A6%BB%E6%95%A3%E6%95%B0%E5%AD%A6/README.md)（Ch1–3）· [Missing Semester](./CS%20Learning/MIT%20missing%20semester/README.md)（L1–3 / L5 / L7） |
+| **阶段归档** | [概率统计与随机过程](./Math%20Learning/%E6%A6%82%E7%8E%87%E7%BB%9F%E8%AE%A1%E4%B8%8E%E9%9A%8F%E6%9C%BA%E8%BF%87%E7%A8%8B/README.md)（Kira Ch1–2 / MIT 6.041SC U3）· [离散数学](./Math%20Learning/%E7%A6%BB%E6%95%A3%E6%95%B0%E5%AD%A6/README.md)（Ch1–3，XJTU Ch3–8 笔记已归档）· [Missing Semester](./CS%20Learning/MIT%20missing%20semester/README.md)（L1–3 / L5 / L7） |
 | **后续方向** | 强化学习 · 计算机组成原理 / 操作系统 / 计算机网络 · 数字电子技术 · 大学物理（上） |
 
 ## 知识库总览
@@ -76,10 +76,10 @@
 <p>
   <a href="./Math%20Learning/%E9%AB%98%E7%AD%89%E6%95%B0%E5%AD%A6/README.md">高等数学</a> ·
   <a href="./Math%20Learning/%E7%BA%BF%E6%80%A7%E4%BB%A3%E6%95%B0/README.md">线性代数</a> ·
-  <a href="./Math%20Learning/Probability%20and%20Stochastic%20Processes/README.md">概率论与随机过程</a><br>
+  <a href="./Math%20Learning/%E6%A6%82%E7%8E%87%E7%BB%9F%E8%AE%A1%E4%B8%8E%E9%9A%8F%E6%9C%BA%E8%BF%87%E7%A8%8B/README.md">概率统计与随机过程</a><br>
   <a href="./Math%20Learning/%E7%A6%BB%E6%95%A3%E6%95%B0%E5%AD%A6/README.md">离散数学</a> ·
   <a href="./Math%20Learning/%E6%95%B0%E5%AD%A6%E5%BB%BA%E6%A8%A1/README.md">数学建模</a> ·
-  <a href="./Math%20Learning/CMC%E6%95%B0%E5%AD%A6%E7%AB%9E%E8%B5%9B/README.md">CMC 竞赛</a>
+  <a href="./Math%20Learning/CMC/README.md">CMC 竞赛</a>
 </p>
 </td>
 </tr>
@@ -111,4 +111,4 @@
 
 ---
 
-<p align="center"><sub><a href="https://github.com/Noahxie83/Learning">Noahxie83 / Learning</a> · 最后更新 2026-12-27</sub></p>
+<p align="center"><sub><a href="https://github.com/Noahxie83/Learning">Noahxie83 / Learning</a> · 最后更新 2026-12-31</sub></p>

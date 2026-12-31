@@ -25,7 +25,7 @@ cssclasses:
 > [!abstract]- 笔记导航
 > 目录：[[CS Learning/C++/STL/C++ STL导航|C++ STL 导航]]
 > 上一篇：[[CS Learning/C++/STL/Containers/Sequence containers/string/string|string — string 字符串容器]] · 下一篇：[[CS Learning/C++/STL/Containers/Unordered associative containers/unordered_map unordered_multimap/unordered_map unordered_multimap|unordered_map unordered_multimap — 无序键值映射]]
-> 相关：[[CS Learning/C++/STL/Containers/Sequence containers/deque/deque|deque — 双端队列容器]] · [[CS Learning/DSA/THU Advanced DSA/2. Vector/2.向量|2.向量]] · [[CS Learning/C/C wengkai/12-1 可变长数组与封装/12-1-learning resizble array|12-1-learning resizble array — 可变长数组与封装]]
+> 相关：[[CS Learning/C++/STL/Containers/Sequence containers/deque/deque|deque — 双端队列容器]] · [[CS Learning/DSA/DSA advanced THU/2. Vector/2.向量|2.向量]] · [[CS Learning/C/C wengkai_zju/12-1 可变长数组与封装/12-1-learning resizble array|12-1-learning resizble array — 可变长数组与封装]]
 > 源码：[[CS Learning/C++/STL/Containers/Sequence containers/vector/vector.cpp|查看源码]]
 
 > [!abstract] 本节概览
